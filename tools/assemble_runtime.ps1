@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$SteamCmdDir = (Join-Path (Split-Path $PSScriptRoot -Parent) 'steamcmd'),
     [string]$RuntimeDir = (Join-Path (Split-Path $PSScriptRoot -Parent) 'runtime'),
     [string]$BuildRuntimeDir = (Join-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) 'game'),
@@ -86,6 +86,7 @@ foreach ($file in Get-ChildItem $RuntimeDir -Recurse -File | Where-Object { $_.E
 
 $rows | Export-Csv -NoTypeInformation -Encoding UTF8 $InventoryPath
 $counts = $rows | Group-Object Provenance | Sort-Object Name | ForEach-Object { "$($_.Name)=$($_.Count)" }
-Write-Host "Assembled runtime at $RuntimeDir"
-Write-Host "Wrote provenance inventory to $InventoryPath"
-Write-Host "DLL/EXE provenance: $($counts -join ', ')"
+Write-Output "Assembled runtime at $RuntimeDir"
+Write-Output "Wrote provenance inventory to $InventoryPath"
+Write-Output "DLL/EXE provenance: $($counts -join ', ')"
+$global:LASTEXITCODE = 0

@@ -8,7 +8,7 @@ This branch contains the Windows reconstruction overlay and build notes for the 
 
 ## Current status
 
-The Windows branch is not yet a working game runtime, but compilation is now proven on the reference Windows worker. Visual C++ 2010/MSVC 10.0 builds the generated 65-project `game.sln` for `Release|Win32` with exit code 0. Published local outputs include `portal2.exe`, `engine.dll`, `vphysics.dll`, `client.dll`, `server.dll`, `matchmaking.dll`, and `gc.dll`. The separate compile-tools solution also builds `vbsp.exe`, `vvis.exe`, `vvis_dll.dll`, `vrad.exe`, and `vrad_dll.dll` with MSVC 10.0.
+The Windows branch is not yet a working game runtime, but compilation is now proven on the reference Windows worker. Visual C++ 2010/MSVC 10.0 builds the generated 65-project `game.sln` for `Release|Win32` with exit code 0. Published local outputs include `portal2.exe`, `engine.dll`, `vphysics.dll`, `client.dll`, `server.dll`, `matchmaking.dll`, and `gc.dll`. The separate compile-tools solution also builds `vbsp.exe`, `vvis.exe`, `vvis_dll.dll`, `vrad.exe`, and `vrad_dll.dll` with MSVC 10.0. A separate audio project set builds `soundsystem.dll` and `vaudio_speex.dll`; `vaudio_miles` remains a depot fallback because its Miles SDK headers are absent.
 
 What is already here:
 
