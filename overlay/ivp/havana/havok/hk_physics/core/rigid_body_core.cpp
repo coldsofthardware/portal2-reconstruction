@@ -1,6 +1,11 @@
 #include <ivp_physics.hxx>
 #include <hk_physics/physics.h>
 
+#if defined(_MSC_VER) && _MSC_VER < 1800
+#include <float.h>
+#define isnan _isnan
+#endif
+
 
 void hk_Rigid_Body_Core::add_to_mass_matrix_inv(
 		hk_Core_VMQ_Input &input,
