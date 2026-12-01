@@ -66,4 +66,31 @@ foreach ($project in Get-ChildItem -Path $SourceRoot -Recurse -Filter '*.vcxproj
     }
 }
 
+# VPC 2010/2013 solution output omits the Global solution-configuration
+# sections. MSBuild accepts that malformed file as an empty no-op solution, so
+# add the standard Win32 Debug/Release mappings explicitly.
+$solutionText = [System.IO.File]::ReadAllText($solutionPath)
+if ($solutionText -notmatch '(?m)^Global\r?$') {
+    $builder = New-Object System.Text.StringBuilder
+    [void]$builder.AppendLine('Global')
+    [void]$builder.AppendLine("`tGlobalSection(SolutionConfigurationPlatforms) = preSolution")
+    [void]$builder.AppendLine("`t`tDebug|Win32 = Debug|Win32")
+    [void]$builder.AppendLine("`t`tRelease|Win32 = Release|Win32")
+    [void]$builder.AppendLine("`tEndGlobalSection")
+    [void]$builder.AppendLine("`tGlobalSection(ProjectConfigurationPlatforms) = postSolution")
+    foreach ($match in [regex]::Matches($solutionText, '(?m)^Project\("\{[^}]+\}"\) = "[^"]+", "[^"]+", "(\{[^}]+\})"')) {
+        $guid = $match.Groups[1].Value
+        foreach ($configuration in @('Debug|Win32', 'Release|Win32')) {
+            [void]$builder.AppendLine("`t`t$guid.$configuration.ActiveCfg = $configuration")
+            [void]$builder.AppendLine("`t`t$guid.$configuration.Build.0 = $configuration")
+        }
+    }
+    [void]$builder.AppendLine("`tEndGlobalSection")
+    [void]$builder.AppendLine("`tGlobalSection(SolutionProperties) = preSolution")
+    [void]$builder.AppendLine("`t`tHideSolutionNode = FALSE")
+    [void]$builder.AppendLine("`tEndGlobalSection")
+    [void]$builder.AppendLine('EndGlobal')
+    [System.IO.File]::AppendAllText($solutionPath, $builder.ToString())
+}
+
 Write-Host "Generated $solutionPath (stamped $stamped project(s) with PlatformToolset $toolset)"
