@@ -44,7 +44,7 @@ The reconstructed runtime can currently reach the localized main menu, start nor
 - The replacement Havok memory code emits an unresolved memory-pool warning.
 - Steam stats, achievements, workshop publishing, matchmaking, and online functionality are not proven.
 - Queued material rendering remains effectively single-threaded on Linux.
-- This repository's build scripts are a faithful automation of the commands used during development. Overlay application and a clean-copy support-library build (`mathlib` through `vstdlib`) have been smoke-tested, but the complete game build has not yet been validated end-to-end from a completely fresh machine.
+- This repository's build scripts are a faithful automation of the commands used during development. Overlay application, a clean-copy support-library build (`mathlib` through `vstdlib`), and a clean-copy modern-ABI protobuf build have been smoke-tested, but the complete game build has not yet been validated end-to-end from a completely fresh machine.
 
 ## Repository contents
 
