@@ -1,4 +1,4 @@
-﻿[Linux](https://github.com/coldsofthardware/portal2-reconstruction/tree/linux) | Windows
+[Linux](https://github.com/coldsofthardware/portal2-reconstruction/tree/linux) | Windows
 
 # Portal 2 Reconstruction for Windows
 
@@ -14,7 +14,9 @@ A clean hybrid runtime assembled from the legal depots plus the locally built bi
 
 - the localized main menu, rendered in software on a VM with no D3D9 adapter (`docs/evidence/menu-localized.png`);
 - menu-driven single-player into `sp_a1_intro1` with the intro room rendering (`docs/evidence/sp_a1_intro1-intro-room.png`);
-- mouse look, keyboard movement, Escape pause menu, and portal firing on portalable surfaces (`docs/evidence/portal-fired-chamber.png`).
+- mouse look, keyboard movement, Escape pause menu, and portal firing on portalable surfaces (`docs/evidence/portal-fired-chamber.png`);
+- the PuzzleMaker editor UI with item palette and chamber viewport (`docs/evidence/puzzlemaker-editor.png`), including `.p2c` autosave to `portal2\puzzles\0\autosave.p2c`;
+- the PuzzleMaker compile pipeline: `preview.vmf` export (622,888 bytes), then VBSP and VVIS completing with the locally rebuilt `vbsp.exe`/`vvis.exe` — including `preview.prt` generation with **no leak**, which is past the point where the Linux build currently blocks — and the locally rebuilt `vrad.exe` validated standalone on the exported map (exit code 0, lighting written to `preview.bsp`).
 
 The renderer chain is depot 622's `dxvk_d3d9.dll` in front of a 32-bit Vulkan loader and Mesa Lavapipe x86, installed by `tools\install_software_renderer.ps1`. None of those binaries are committed; sources, hashes, and licenses are pinned in that script.
 
@@ -26,8 +28,8 @@ What is already here:
 
 What is not proven yet:
 
-- the PuzzleMaker editor UI, `.p2c` autosave, and the F9 compile pipeline;
-- stability across map transitions: the process currently exits silently on some transitions under the software renderer;
+- one uninterrupted in-game compile reaching VRAD completion: the pipeline stages all pass, but Lavapipe intermittently crashes the 32-bit process (WER-confirmed `vulkan_lvp.dll` access violations) during heavy shader work, and the continuous compile-to-preview run has not survived past VVIS yet;
+- overall runtime stability under the software renderer, including a rarer `tier0.dll` fatal exit during heavy loads;
 - fresh-machine end-to-end reproduction.
 
 ## Why Windows may be easier in one place
