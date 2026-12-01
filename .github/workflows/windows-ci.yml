@@ -97,6 +97,40 @@ jobs:
           powershell -ExecutionPolicy Bypass -File tools\ci_build_windows.ps1 -WorkRoot "$env:P2_WORKROOT\work"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: Stage compiled binaries artifact
+        if: success()
+        shell: pwsh
+        run: |
+          $outputRoot = Join-Path "$env:P2_WORKROOT\work" 'game'
+          $stageRoot = Join-Path "$env:P2_WORKROOT\artifact" 'game'
+          if (!(Test-Path $outputRoot)) { throw "Build output root missing: $outputRoot" }
+          New-Item -ItemType Directory -Force $stageRoot | Out-Null
+          $files = Get-ChildItem $outputRoot -Recurse -File | Where-Object {
+            '.exe','.dll' -contains $_.Extension.ToLowerInvariant()
+          } | Sort-Object FullName
+          if (!$files -or $files.Count -eq 0) { throw "No compiled exe/dll outputs found under $outputRoot" }
+          $hashLines = New-Object System.Collections.Generic.List[string]
+          foreach ($file in $files) {
+            $relative = $file.FullName.Substring($outputRoot.Length).TrimStart('\', '/')
+            $target = Join-Path $stageRoot $relative
+            New-Item -ItemType Directory -Force (Split-Path $target -Parent) | Out-Null
+            Copy-Item $file.FullName $target -Force
+            $hash = (Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            $hashLines.Add("$hash  $($relative -replace '\\', '/')")
+          }
+          $hashLines | Set-Content (Join-Path $stageRoot 'SHA256SUMS.txt') -Encoding ascii
+          $totalBytes = ($files | Measure-Object Length -Sum).Sum
+          Write-Output "staged $($files.Count) compiled exe/dll files, $totalBytes uncompressed bytes"
+
+      - name: Upload compiled binaries artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: portal2-windows-binaries-${{ github.sha }}
+          path: C:\p2ci-build\artifact\game
+          retention-days: 7
+          compression-level: 9
+
       - name: Cleanup source tree, toolchain payload, and build tree
         if: always()
         shell: pwsh
