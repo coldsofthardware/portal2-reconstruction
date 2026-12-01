@@ -29,7 +29,7 @@ The Windows build is at parity when all of these are true:
 
 - The archive contains a working Windows VPC binary at `devtools/bin/vpc.exe` (`PE32` console executable).
 - `vpc_scripts/default.vgc` defines only `PORTAL2`.
-- VPC supports `/2013`, `/2012`, `/2010`, and `/2005`; `/2013` is the default in this tree. Prefer the oldest available toolset that can link the archive's existing `.lib` files. Visual Studio 2013 is the first thing to try.
+- VPC supports `/2013`, `/2012`, `/2010`, and `/2005`; `/2013` is the default in this tree. Prefer the oldest available toolset that can link the archive's existing `.lib` files. Toolchain evidence is stronger than the project-format default: `lib/common/puzzlemaker_lib.lib` contains 219 embedded `Visual Studio 10.0` path references and `lib/public/libprotobuf.lib` contains 128, so those objects were built with the VS2010 toolchain. If VS2010/v100 is legally obtainable quickly, try it first. Otherwise try VS2013, then VS2022 as an experiment, and classify CRT/link failures as cross-toolset incompatibility rather than source errors.
 - The `game` group contains 74 projects. These project scripts are referenced but missing from the archive and should initially be excluded:
   - `engine_xlsp/engine_xlsp.vpc`
   - `missionchooser/missionchooser.vpc`
@@ -106,7 +106,7 @@ Start with source generation, not random file edits:
    ```
 
    If `/2013` generation or compilation fails for toolset reasons, compare `/2010` output before patching source.
-5. Inspect generated `.vcxproj` files before building. Confirm output names, library paths, whether `newdat` is invoked, and which projects are actually present.
+5. Inspect generated `.vcxproj` files before building. Confirm output names, library paths, whether `newdat` is invoked, and which projects are actually present. If `vpc.exe` accepts `/checkfiles`, run that mode or inspect project inputs before compiling so missing archive files are separated from compiler failures.
 6. Build in dependency order. Start with `tier0`, `vstdlib`, `interfaces`, `mathlib`, `tier1`, `tier2`, `tier3`, `bitmap`, `jpeglib`, `lzma`, `bzip2`, `ivp`/`hk` libraries, `vphysics`, `responserules_runtime`, then client/server and core runtime modules.
 7. Treat generated build output as data. Missing source files mean incomplete archive/replacement work. Missing `.lib` outputs usually mean dependency order, not middleware.
 8. Patch `launcher_main` post-build to remove the missing `newdat` invocation for reconstruction builds.
