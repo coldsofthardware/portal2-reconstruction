@@ -17,8 +17,13 @@
 # without downloading anything. ISO/mount cleanup always runs.
 
 param(
-    [string]$CacheDir = (Join-Path $env:TEMP 'vc2010-express')
+    [string]$CacheDir = (Join-Path $env:TEMP 'vc2010-express'),
+    # Escape hatch: set -NoDetectionSkip (or env P2_NO_DETECTION_SKIP=1) for a
+    # genuine full install including the optional chained components.
+    [switch]$NoDetectionSkip
 )
+
+if ($env:P2_NO_DETECTION_SKIP -eq '1') { $NoDetectionSkip = $true }
 
 $ErrorActionPreference = 'Stop'
 
@@ -52,6 +57,45 @@ try {
     if (!$driveLetter) { throw 'ISO mounted but no drive letter assigned.' }
     $setupExe = "${driveLetter}:\setup.exe"
     if (!(Test-Path $setupExe)) { throw "setup.exe not found at $setupExe" }
+
+    if (!$NoDetectionSkip) {
+        # CI-only build-toolchain optimization: pre-create the exact registry
+        # detection keys for optional chained components that are irrelevant to
+        # command-line compilation (SQL Server Express, Silverlight, Help
+        # Viewer). The ISO baseline.dat documents these keys; the SQL Express
+        # keyset mirrors the genuine install on the reference worker. The
+        # chainer then treats them as already installed and skips them. They
+        # are the largest install cost (SQL Express alone: EstInstallTime 540,
+        # 109 MB payload) and the prime hang surface on modern Windows Server.
+        # SQL Server Compact is deliberately left genuine. Keys are written in
+        # both the 64-bit and Wow6432Node registry views because the chainer's
+        # bitness is not guaranteed.
+        Write-Output 'Writing detection keys to skip irrelevant optional components (SQL Express, Silverlight, Help)...'
+        $hives = @('HKLM:\SOFTWARE', 'HKLM:\SOFTWARE\Wow6432Node')
+        foreach ($hive in $hives) {
+            # Silverlight 3.0 (baseline.dat gencomp36 FileRegVerCheck)
+            $slv = Join-Path $hive 'Microsoft\Silverlight'
+            New-Item -Path $slv -Force | Out-Null
+            New-ItemProperty -Path $slv -Name 'Version' -Value '3.0.40818.0' -PropertyType String -Force | Out-Null
+            # Help Viewer 1.0 x86/x64 (baseline.dat gencomp49/89 FileRegVerCheck)
+            $hlp = Join-Path $hive 'Microsoft\Help\v1.0\Setup\1033'
+            New-Item -Path $hlp -Force | Out-Null
+            New-ItemProperty -Path $hlp -Name 'Version' -Value '1.0.30319' -PropertyType String -Force | Out-Null
+            # SQL Server 2008 Express (baseline.dat RegSSEVersion; keys mirror
+            # the genuine reference-worker install, Version/PatchLevel 10.1.2531.0)
+            $sqlBase = Join-Path $hive 'Microsoft\Microsoft SQL Server'
+            $instNames = Join-Path $sqlBase 'Instance Names\SQL'
+            New-Item -Path $instNames -Force | Out-Null
+            New-ItemProperty -Path $instNames -Name 'SQLEXPRESS' -Value 'MSSQL10.SQLEXPRESS' -PropertyType String -Force | Out-Null
+            $sqlSetup = Join-Path $sqlBase 'MSSQL10.SQLEXPRESS\Setup'
+            New-Item -Path $sqlSetup -Force | Out-Null
+            New-ItemProperty -Path $sqlSetup -Name 'Version' -Value '10.1.2531.0' -PropertyType String -Force | Out-Null
+            New-ItemProperty -Path $sqlSetup -Name 'PatchLevel' -Value '10.1.2531.0' -PropertyType String -Force | Out-Null
+            New-ItemProperty -Path $sqlSetup -Name 'Edition' -Value 'Express Edition' -PropertyType String -Force | Out-Null
+        }
+    } else {
+        Write-Output 'Detection-skip disabled: performing genuine full install of all optional components.'
+    }
 
     Write-Output "Running silent install: $setupExe /q /full /norestart"
     $proc = Start-Process -FilePath $setupExe -ArgumentList '/q', '/full', '/norestart' -Wait -PassThru
