@@ -6,7 +6,8 @@ param(
     [string]$VisualStudioVersion = '2013',
 
     [string]$GroupName = 'game',
-    [string]$SolutionName = 'game'
+    [string]$SolutionName = 'game',
+    [string[]]$ProjectName = @()
 )
 
 $ErrorActionPreference = 'Stop'
@@ -20,9 +21,18 @@ if (!(Test-Path $vpcExe)) {
 Push-Location $SourceRoot
 try {
     $env:VALVE_NO_AUTO_P4 = '1'
-    & $vpcExe "/$VisualStudioVersion" /portal2 /f /mksln $SolutionName "+$GroupName" `
-        -vjobs -missionchooser -engine_xlsp -p2map_publish `
-        -puzzlemaker -puzzlemaker_lib -puzzlemaker_dll -simdtest
+    $vpcArgs = @("/$VisualStudioVersion", '/portal2', '/f', '/mksln', $SolutionName)
+    if ($GroupName) {
+        $vpcArgs += "+$GroupName"
+    }
+    foreach ($projectName in $ProjectName) {
+        $vpcArgs += "+$projectName"
+    }
+    if ($ProjectName.Count -eq 0) {
+        $vpcArgs += @('-vjobs', '-missionchooser', '-engine_xlsp', '-p2map_publish',
+            '-puzzlemaker', '-puzzlemaker_lib', '-puzzlemaker_dll', '-simdtest')
+    }
+    & $vpcExe @vpcArgs
     if ($LASTEXITCODE -ne 0) {
         throw "vpc.exe exited with code $LASTEXITCODE"
     }

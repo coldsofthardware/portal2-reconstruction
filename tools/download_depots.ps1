@@ -2,7 +2,7 @@ param(
     [Parameter(Mandatory=$true)]
     [string]$SteamUserName,
 
-    [string]$SteamCmdDir = (Join-Path $PSScriptRoot 'steamcmd')
+    [string]$SteamCmdDir = (Join-Path (Split-Path $PSScriptRoot -Parent) 'steamcmd')
 )
 
 $ErrorActionPreference = 'Stop'

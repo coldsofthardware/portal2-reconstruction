@@ -8,20 +8,19 @@ This branch contains the Windows reconstruction overlay and build notes for the 
 
 ## Current status
 
-The Windows branch is not yet a working game build. The current work is toolchain setup, project generation, and replacement-source preparation.
+The Windows branch is not yet a working game runtime, but compilation is now proven on the reference Windows worker. Visual C++ 2010/MSVC 10.0 builds the generated 65-project `game.sln` for `Release|Win32` with exit code 0. Published local outputs include `portal2.exe`, `engine.dll`, `vphysics.dll`, `client.dll`, `server.dll`, `matchmaking.dll`, and `gc.dll`. The separate compile-tools solution also builds `vbsp.exe`, `vvis.exe`, `vvis_dll.dll`, `vrad.exe`, and `vrad_dll.dll` with MSVC 10.0.
 
 What is already here:
 
 - a curated `overlay/` directory with replacement `ivp`, `vphysics`, `responserules`, generated protobuf, JSON parser/unit-test support, and selected offline matchmaking fixes;
-- PowerShell scripts for applying the overlay and downloading the required depots;
+- PowerShell scripts for applying the overlay, generating projects, downloading the required depots, and assembling a provenance-inventoried runtime;
 - a technical handoff in `docs/windows-reconstruction-brief.md` with verified depot IDs, manifests, toolchain evidence, and the parity checklist.
 
 What is not proven yet:
 
-- Visual Studio project generation on a clean Windows machine;
-- compilation with VS2013, VS2010, or VS2022;
-- a locally built `client.dll`, `server.dll`, or `portal2.exe`;
-- menu startup, input, gameplay, or PuzzleMaker on Windows.
+- clean hybrid runtime assembly from legal depots;
+- menu startup, input, gameplay, or PuzzleMaker on Windows;
+- fresh-machine end-to-end reproduction.
 
 ## Why Windows may be easier in one place
 
@@ -35,7 +34,10 @@ Embedded build paths show that `puzzlemaker_lib.lib` and `libprotobuf.lib` were 
 overlay/                    Windows source overlay
 overlay/MANIFEST.txt        overlay inventory
 tools/apply_overlay.ps1     copy the overlay into a source tree
+tools/generate_projects.ps1 generate and repair VPC solutions
+tools/build_projects.ps1    ordered incremental project build helper
 tools/download_depots.ps1   download required Steam depots with SteamCMD
+tools/assemble_runtime.ps1  assemble a clean hybrid runtime and provenance inventory
 docs/                       Windows build notes and handoff documentation
 ```
 
