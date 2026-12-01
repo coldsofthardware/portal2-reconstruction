@@ -75,8 +75,11 @@ jobs:
     # job because the operator requires CI to build, not merely validate.
     # Requires no secrets: no Steam login, no depot download, no runtime
     # assembly. Produces no binary artifacts: only console inventory text.
-    runs-on: blacksmith-2vcpu-windows-2025
-    timeout-minutes: 180
+    # Uses 4 vCPU because the first 2-vCPU run spent 68 minutes inside the
+    # legacy VS2010 installer before cancellation and could not plausibly fit
+    # the compile into the same job budget.
+    runs-on: blacksmith-4vcpu-windows-2025
+    timeout-minutes: 240
     env:
       P2_WORKROOT: C:\p2ci-build
     steps:
