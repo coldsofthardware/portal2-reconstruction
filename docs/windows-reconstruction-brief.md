@@ -17,6 +17,18 @@ The Windows build is at parity when all of these are true:
 9. Every source or script change is committed to this branch. Proprietary depot files are not committed.
 10. Every stage is documented in Grimoire and pushed.
 
+## Current implementation checkpoint
+
+As of commit `61d0bfd`, the reference Windows worker has proven compilation but not runtime behavior:
+
+- Visual C++ 2010/MSVC 10.0 builds the full generated 65-project `game.sln` as `Release|Win32` with exit code 0 (`871b197`).
+- Published local outputs include `portal2.exe`, `engine.dll`, `vphysics.dll`, `client.dll`, `server.dll`, `matchmaking.dll`, and `gc.dll`.
+- A separate six-project compile-tools solution builds `vbsp.exe`, `vvis.exe`, `vvis_dll.dll`, `vrad.exe`, and `vrad_dll.dll` with MSVC 10.0 (`61d0bfd`).
+- `tools/assemble_runtime.ps1` now implements controlled depot/local runtime assembly and writes `runtime-provenance.csv`.
+- SteamCMD is installed on the worker, but the first depot download is waiting on Steam Guard verification.
+
+Treat the remainder of this brief as a mixture of verified history and forward-looking instructions. The active next checkpoint is legal depot download, provenance-reviewed runtime assembly, and first menu render.
+
 ## Repository and documentation rules
 
 - Work on `coldsofthardware/portal2-reconstruction`, branch `windows`.
@@ -29,7 +41,7 @@ The Windows build is at parity when all of these are true:
 
 - The archive contains a working Windows VPC binary at `devtools/bin/vpc.exe` (`PE32` console executable).
 - `vpc_scripts/default.vgc` defines only `PORTAL2`.
-- VPC supports `/2013`, `/2012`, `/2010`, and `/2005`; `/2013` is the default in this tree. Prefer the oldest available toolset that can link the archive's existing `.lib` files. Toolchain evidence is stronger than the project-format default: `lib/common/puzzlemaker_lib.lib` contains 219 embedded `Visual Studio 10.0` path references and `lib/public/libprotobuf.lib` contains 128, so those objects were built with the VS2010 toolchain. If VS2010/v100 is legally available from a trusted copy, try it first. The old official VS2010 Express ISO URL now returns 404, so do not burn time hunting it. The best practical fallback is Visual Studio Community 2013 with Update 5 because its official Microsoft CDN ISO is still live: `https://download.microsoft.com/download/A/A/D/AAD1AA11-FF9A-4B3C-8601-054E89260B78/vs2013.5_ce_enu.iso` (5,115,258,880 bytes; commonly published SHA-256 `7de2340d9570895451c5f5d9f2081db860a4f753e7596e31b2742390a6d0e6bc`). VS2022 remains a later experiment; classify CRT/link failures as cross-toolset incompatibility rather than source errors.
+- VPC supports `/2013`, `/2012`, `/2010`, and `/2005`; `/2013` is the project-format default in this tree, but `/2010` is now the proven compatibility target. Toolchain evidence is stronger than the project-format default: `lib/common/puzzlemaker_lib.lib` contains 219 embedded `Visual Studio 10.0` path references and `lib/public/libprotobuf.lib` contains 128, so those objects were built with the VS2010 toolchain. The reference worker used a hash-verified Visual C++ 2010 Express ISO (SHA-256 `75252dd4464c5e1f67886215262c6a401f0e5653a6880813f034acfd64f9a946`) and MSVC 10.0/v100. Visual Studio Community 2013 Update 5 remains officially hosted at `https://download.microsoft.com/download/A/A/D/AAD1AA11-FF9A-4B3C-8601-054E89260B78/vs2013.5_ce_enu.iso` (SHA-256 `7de2340d9570895451c5f5d9f2081db860a4f753e7596e31b2742390a6d0e6bc`), but VS2013/v120 hit `_MSC_VER` archive-object mismatches and should not be the first choice. VS2022/v143 is not suitable for this tree without substantial CRT/source adaptation.
 - The `game` group contains 74 projects. These project scripts are referenced but missing from the archive and should initially be excluded:
   - `engine_xlsp/engine_xlsp.vpc`
   - `missionchooser/missionchooser.vpc`
@@ -102,7 +114,7 @@ Start with source generation, not random file edits:
 
    ```bat
    set VALVE_NO_AUTO_P4=1
-   devtools\bin\vpc.exe /2013 /portal2 /f /mksln +game -vjobs -missionchooser -engine_xlsp -p2map_publish -puzzlemaker -puzzlemaker_lib -puzzlemaker_dll -simdtest
+   devtools\bin\vpc.exe /2010 /portal2 /f /mksln game +game -vjobs -missionchooser -engine_xlsp -p2map_publish -puzzlemaker -puzzlemaker_lib -puzzlemaker_dll -simdtest
    ```
 
    If `/2013` generation or compilation fails for toolset reasons, compare `/2010` output before patching source.
