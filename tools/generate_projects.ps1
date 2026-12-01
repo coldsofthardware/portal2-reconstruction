@@ -93,4 +93,9 @@ if ($solutionText -notmatch '(?m)^Global\r?$') {
     [System.IO.File]::AppendAllText($solutionPath, $builder.ToString())
 }
 
+$runtimeRoot = Join-Path (Split-Path $SourceRoot -Parent) 'game'
+foreach ($relativeOutputDir in @('bin', 'portal2\bin', 'portal2\bin\gc')) {
+    New-Item -ItemType Directory -Force (Join-Path $runtimeRoot $relativeOutputDir) | Out-Null
+}
+
 Write-Host "Generated $solutionPath (stamped $stamped project(s) with PlatformToolset $toolset)"

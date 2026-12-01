@@ -6,7 +6,7 @@
 #include "interfaces/interfaces.h"
 #include "tier1/interface.h"
 
-class CBikStub final : public CBaseAppSystem<IBik>
+class CBikStub : public CBaseAppSystem<IBik>
 {
 public:
 	BIKMaterial_t CreateMaterial( const char *, const char *, const char *, int ) OVERRIDE { return BIKMATERIAL_INVALID; }
@@ -28,7 +28,10 @@ public:
 	int GetFrameCount( BIKMaterial_t ) OVERRIDE { return 0; }
 	int GetFrame( BIKMaterial_t ) OVERRIDE { return 0; }
 	void SetFrame( BIKMaterial_t, float ) OVERRIDE {}
-#if defined( LINUX )
+#if defined( WIN32 ) && !defined( _X360 )
+	bool SetDirectSoundDevice( void * ) OVERRIDE { return false; }
+	bool SetMilesSoundDevice( void * ) OVERRIDE { return false; }
+#elif defined( LINUX )
 	bool SetSDLDevice( int, uint16, int ) OVERRIDE { return false; }
 	bool SDLMixerAudioCallback( void *, int ) OVERRIDE { return false; }
 #endif

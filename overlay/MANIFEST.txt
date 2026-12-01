@@ -488,6 +488,7 @@ overlay/matchmaking/playermanager.cpp
 overlay/matchmaking/portal2/mm_title.cpp
 overlay/matchmaking/portal2/mm_title_gamesettingsmgr.cpp
 overlay/matchmaking/steam_apihook.cpp
+overlay/materialsystem/shaderapidx9/wmi.cpp
 overlay/public/afxres.h
 overlay/public/tier0/memoverride.cpp
 overlay/responserules/runtime/criteriaset.cpp
@@ -501,6 +502,13 @@ overlay/responserules/runtime/rrbase.h
 overlay/responserules/runtime/rrrlib.cpp
 overlay/thirdparty/JSON_parser/JSON_parser.c
 overlay/thirdparty/JSON_parser/JSON_parser.h
+overlay/thirdparty/libpng-1.5.2/LICENSE
+overlay/thirdparty/libpng-1.5.2/png.h
+overlay/thirdparty/libpng-1.5.2/pngconf.h
+overlay/thirdparty/libpng-1.5.2/pnglibconf.h
+overlay/thirdparty/libpng-1.5.2/pngstruct.h
+overlay/thirdparty/libpng-1.5.2/zconf.h
+overlay/thirdparty/libpng-1.5.2/zlib.h
 overlay/unitlib/unitlib.cpp
 overlay/unitlib/unitlib.vpc
 overlay/vphysics/cbase.h
