@@ -1,0 +1,72 @@
+name: Linux overlay CI
+
+on:
+  push:
+    branches: [linux]
+  pull_request:
+    branches: [linux]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check shell script syntax
+        run: bash -n tools/*.sh
+
+      - name: Check Python script syntax
+        run: python3 -m py_compile tools/generate_overlay.py
+
+      - name: Validate overlay manifest
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          root = Path.cwd()
+          manifest = root / 'overlay' / 'MANIFEST.txt'
+          if not manifest.is_file():
+              raise SystemExit('missing overlay/MANIFEST.txt')
+
+          bad = []
+          missing = []
+          total = 0
+          for line_number, line in enumerate(manifest.read_text(errors='replace').splitlines(), 1):
+              if not line.strip() or line.startswith('#'):
+                  continue
+              total += 1
+              parts = line.split('\t')
+              if len(parts) != 2 or parts[0] not in {'added', 'changed'}:
+                  bad.append(f'{line_number}: malformed entry')
+                  continue
+              relative = parts[1]
+              path = Path(relative)
+              if path.is_absolute() or '..' in path.parts:
+                  bad.append(f'{line_number}: unsafe path {relative}')
+                  continue
+              if not (root / 'overlay' / relative).is_file():
+                  missing.append(relative)
+
+          forbidden_suffixes = {'.vpk', '.bsp', '.dll', '.exe', '.so', '.wav', '.mp3'}
+          forbidden = [
+              path for path in root.rglob('*')
+              if path.is_file()
+              and '.git' not in path.parts
+              and path.suffix.lower() in forbidden_suffixes
+          ]
+
+          if bad or missing or forbidden:
+              for item in bad[:20]:
+                  print(f'BAD: {item}')
+              for item in missing[:20]:
+                  print(f'MISSING: {item}')
+              for item in forbidden[:20]:
+                  print(f'FORBIDDEN BINARY/ASSET: {item}')
+              raise SystemExit(1)
+
+          print(f'validated {total} overlay entries; no proprietary runtime assets committed')
+          PY
