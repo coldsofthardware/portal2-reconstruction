@@ -1,10 +1,12 @@
+Linux | [Windows](https://github.com/coldsofthardware/portal2-reconstruction/tree/windows)
+
 ![Portal 2 reconstruction banner](docs/screenshots/banner.png)
 
-# Portal 2 Reconstruction
+# Portal 2 Reconstruction for Linux
 
 An open build overlay for reconstructing a hybrid 32-bit Linux Portal 2 runtime from the incomplete Portal 2 source archive, legally downloaded Steam depot content, replacement engine components, and selected official Linux binaries.
 
-This branch, `linux`, contains the Linux reconstruction. Windows reconstruction work is planned on a separate branch.
+This branch, `linux`, contains the Linux reconstruction. The Windows reconstruction is on the [`windows`](https://github.com/coldsofthardware/portal2-reconstruction/tree/windows) branch.
 
 > **Legal notice:** this repository does **not** contain the Portal 2 source archive, game assets, Steam depot content, or Valve's proprietary binaries. You must independently have the legal right to possess and use those materials. Depot downloads use your own Steam account through SteamCMD. No Valve content is redistributed here.
 
