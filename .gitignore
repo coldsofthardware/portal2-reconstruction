@@ -20,3 +20,6 @@ build-linux32/
 .DS_Store
 *.swp
 *~
+
+# Generated local runtime provenance inventory.
+/runtime-provenance.csv
