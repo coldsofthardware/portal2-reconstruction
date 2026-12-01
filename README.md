@@ -23,11 +23,12 @@ Verified behavior includes:
 - Mouse look, keyboard movement, and portal firing in tested chambers.
 - Hybrid loading of Valve's native Linux `puzzlemaker_dll.so`.
 - PuzzleMaker editor UI, item palette, viewport rendering, autosave, and VMF export.
+- Successful in-game VBSP, VVIS, and VRAD compilation of the exported default PuzzleMaker chamber.
 - Reconstructed `vbsp_linux`, `vvis_linux`, `vrad_linux`, `vvis_dll_linux.so`, and `vrad_dll_linux.so`.
 
 Known limitations include:
 
-- PuzzleMaker F9 preview still fails because the exported default chamber compiles as leaky; both the reconstructed VBSP and Valve's official Linux VBSP agree on that result.
+- PuzzleMaker compilation now reaches completion, but uninterrupted compile-to-preview handoff is still being validated.
 - Console text input is not fully verified and may crash.
 - Some HUD, material, and gesture content is mismatched or missing.
 - Replacement Havok memory code still emits an unresolved memory-pool warning.
@@ -66,7 +67,7 @@ tools/sync_linux_runtime.sh
 docs/screenshots/         banner and verification screenshots
 ```
 
-The overlay currently contains 725 source-level additions or changes. It excludes generated objects, runtime binaries, depot content, credentials, and proprietary redistributables.
+The overlay currently contains 726 source-level additions or changes. It excludes generated objects, runtime binaries, depot content, credentials, and proprietary redistributables.
 
 ## Source archive
 
@@ -248,9 +249,11 @@ export PORTAL2_NO_LAUNCHERMGR_REQUIRED_IN_MATERIAL_SYSTEM=1
 
 ### PuzzleMaker compile layout
 
-The native editor expects compile tools under `bin/linux32` and writes VMFs below `sdk_content/maps`. The setup script creates compatibility symlinks, a legacy nested `bin/linux32/bin` module directory, and this additional game path when absent:
+The native editor expects compile tools under `bin/linux32` and writes VMFs below `sdk_content/maps`. The setup script creates compatibility symlinks, a legacy nested `bin/linux32/bin` module directory, the `portal2/maps/puzzlemaker` preview destination, and this additional game path when absent:
 
 The FGD set is required, not optional. `portal2.fgd` includes `base.fgd`, `portal.fgd`, and `halflife2.fgd`; without those files VBSP cannot remap instanced entity origins correctly and reports false leaks inside otherwise valid PuzzleMaker door/elevator instances.
+
+The compile tools also need the `filesystem_init.cpp` overlay fix. Source-era filesystem logic treated `bin/linux32` as a non-bin executable directory and appended another `bin` component, which broke content/VPK lookup when the editor launched `vbsp_linux` through the Linux compatibility path. The overlay maps `bin/linux32` back to the parent `bin` directory.
 
 
 ```text
@@ -267,14 +270,14 @@ Game    |gameinfo_path|../sdk_content
 | `Can't find background image` | depot content absent or incomplete | verify depot 621 copied into the runtime root |
 | `shaderapiempty` initialization failure in compile tools | missing launcher-manager override | export `PORTAL2_NO_LAUNCHERMGR_REQUIRED_IN_MATERIAL_SYSTEM=1` |
 | VBSP cannot write output | `sdk_content` not mounted writable | confirm the `../sdk_content` game path |
-| PuzzleMaker compile reports leak | missing FGD includes or a real chamber leak | confirm `base.fgd`, `halflife2.fgd`, `portal.fgd`, and `portal2.fgd` exist in both `runtime/bin` and `runtime/bin/linux32/bin` |
+| PuzzleMaker compile reports leak | missing FGD includes, stale unpatched compile tools, or a real chamber leak | confirm the FGD set and rebuild VBSP/VVIS/VRAD after applying the overlay |
 
 ## Development roadmap
 
 Near-term goals:
 
 1. Validate the complete build end-to-end from a fresh extraction.
-2. Diagnose PuzzleMaker instance expansion and the exported chamber leak.
+2. Validate uninterrupted PuzzleMaker compile-to-preview handoff from a clean runtime.
 3. Continue Windows reconstruction on the `windows` branch.
 4. Inventory and reverse engineer `missionchooser`, `vjobs`, `engine_xlsp`, `p2map_publish`, and SchemaCompiler behavior where relevant.
 5. Investigate console input, Havok memory-pool warnings, HUD/material mismatches, stats persistence, and Linux queued rendering.

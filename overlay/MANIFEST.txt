@@ -581,6 +581,7 @@ added	mathlib/mathlib_linux.vpj
 added	mathlib/mathlib_linux32.mak
 added	meshutils/meshutils_linux32.mak
 added	particles/particles_linux32.mak
+changed	public/filesystem_init.cpp
 changed	public/puzzlemaker/puzzlemaker.h
 changed	public/togl/linuxwin/glmdisplay.h
 added	puzzlemaker/puzzlemaker_stub.cpp

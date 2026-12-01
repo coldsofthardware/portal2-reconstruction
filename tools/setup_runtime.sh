@@ -138,9 +138,10 @@ elif [ -f /usr/lib/i386-linux-gnu/libSDL2-2.0.so.0 ]; then
   cp -a /usr/lib/i386-linux-gnu/libSDL2-2.0.so.0 "$RUNTIME_ROOT/bin/libSDL2-2.0.so.0"
 fi
 
-# PuzzleMaker compile tools expect bin/linux32. The source-era tools also have
-# a legacy executable-dir quirk, so provide the nested compatibility directory.
-mkdir -p "$RUNTIME_ROOT/bin/linux32/bin"
+# PuzzleMaker compile tools expect bin/linux32. Keep the nested compatibility
+# directory for unpatched depot-era tool binaries; rebuilt tools resolve the
+# parent bin directory directly through the filesystem_init.cpp fix.
+mkdir -p "$RUNTIME_ROOT/bin/linux32/bin" "$RUNTIME_ROOT/portal2/maps/puzzlemaker"
 for tool in vbsp_linux vvis_linux vrad_linux; do
   if [ -f "$RUNTIME_ROOT/bin/$tool" ]; then
     ln -sf "../$tool" "$RUNTIME_ROOT/bin/linux32/$tool"
