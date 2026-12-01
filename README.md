@@ -23,12 +23,12 @@ Verified behavior includes:
 - Mouse look, keyboard movement, and portal firing in tested chambers.
 - Hybrid loading of Valve's native Linux `puzzlemaker_dll.so`.
 - PuzzleMaker editor UI, item palette, viewport rendering, autosave, and VMF export.
-- Successful in-game VBSP, VVIS, and VRAD compilation of the exported default PuzzleMaker chamber.
+- Successful in-game VBSP, VVIS, and VRAD compilation of the exported default PuzzleMaker chamber, followed by compile-to-preview map launch.
 - Reconstructed `vbsp_linux`, `vvis_linux`, `vrad_linux`, `vvis_dll_linux.so`, and `vrad_dll_linux.so`.
 
 Known limitations include:
 
-- PuzzleMaker compilation now reaches completion, but uninterrupted compile-to-preview handoff is still being validated.
+- PuzzleMaker compile-to-preview works for the default exported chamber; richer custom chambers still need broader validation.
 - Console text input is not fully verified and may crash.
 - Some HUD, material, and gesture content is mismatched or missing.
 - Replacement Havok memory code still emits an unresolved memory-pool warning.
