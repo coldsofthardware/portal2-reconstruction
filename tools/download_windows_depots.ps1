@@ -21,7 +21,7 @@ $steamCmdExe = (Resolve-Path $steamCmdExe).Path
 # SteamCMD may prompt for the password or Steam Guard on first use. That prompt
 # must be answered interactively; do not put credentials in this script or in
 # command-line arguments.
-$args = @(
+$steamCmdArgs = @(
     '+@sSteamCmdForcePlatformType', 'windows',
     '+login', $SteamUserName,
     '+download_depot', '620', '621', '4599777261270266522',
@@ -31,7 +31,7 @@ $args = @(
     '+quit'
 )
 
-& $steamCmdExe @args
+& $steamCmdExe @steamCmdArgs
 if ($LASTEXITCODE -ne 0) {
     throw "steamcmd exited with code $LASTEXITCODE"
 }
