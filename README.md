@@ -1,277 +1,103 @@
-![Portal 2 reconstruction banner](docs/screenshots/banner.png)
+[Linux](https://github.com/coldsofthardware/portal2-reconstruction/tree/linux) | Windows
 
-# Portal 2 Reconstruction
+# Portal 2 Reconstruction for Windows
 
-An open build overlay for reconstructing a hybrid 32-bit Linux Portal 2 runtime from the incomplete Portal 2 source archive, legally downloaded Steam depot content, replacement engine components, and selected official Linux binaries.
+This branch contains the Windows reconstruction overlay and build notes for the incomplete Portal 2 source archive. It is a work in progress. The Linux branch already reaches menu-driven single-player and the PuzzleMaker editor; this branch is being built to reach the same behavior on Windows.
 
-This branch, `linux`, contains the Linux reconstruction. Windows reconstruction work is planned on a separate branch.
-
-> **Legal notice:** this repository does **not** contain the Portal 2 source archive, game assets, Steam depot content, or Valve's proprietary binaries. You must independently have the legal right to possess and use those materials. Depot downloads use your own Steam account through SteamCMD. No Valve content is redistributed here.
+> Legal notice: this repository does not contain the Portal 2 source archive, game assets, Steam depot content, credentials, or Valve's proprietary binaries. You must already have the legal right to use those materials. Steam depot downloads happen through your own Steam account with SteamCMD.
 
 ## Current status
 
-The Linux reconstruction is a working research build, not a retail-equivalent port.
+The Windows branch is not yet a working game build. The current work is toolchain setup, project generation, and replacement-source preparation.
 
-Verified behavior includes:
+What is already here:
 
-- 32-bit `portal2_linux` launcher startup.
-- Rebuilt `engine_linux.so`, `client.so`, `server.so`, replacement `vphysics.so`, and core runtime modules.
-- Localized main menu and pause menu.
-- Normal menu-driven single-player initialization into `sp_a1_intro1`.
-- Mouse look, keyboard movement, and portal firing in tested chambers.
-- Hybrid loading of Valve's native Linux `puzzlemaker_dll.so`.
-- PuzzleMaker editor UI, item palette, viewport rendering, autosave, and VMF export.
-- Reconstructed `vbsp_linux`, `vvis_linux`, `vrad_linux`, `vvis_dll_linux.so`, and `vrad_dll_linux.so`.
+- a curated 549-file `overlay/` directory with replacement `ivp`, `vphysics`, `responserules`, generated protobuf, and selected offline matchmaking fixes;
+- PowerShell scripts for applying the overlay and downloading the required depots;
+- a technical handoff in `docs/windows-reconstruction-brief.md` with verified depot IDs, manifests, toolchain evidence, and the parity checklist.
 
-Known limitations include:
+What is not proven yet:
 
-- PuzzleMaker F9 preview still fails because the exported default chamber compiles as leaky; both the reconstructed VBSP and Valve's official Linux VBSP agree on that result.
-- Console text input is not fully verified and may crash.
-- Some HUD, material, and gesture content is mismatched or missing.
-- Replacement Havok memory code still emits an unresolved memory-pool warning.
-- Steam stats, achievements, workshop publishing, matchmaking, and online functionality are unproven.
-- Linux queued material rendering remains effectively single-threaded.
-- The build scripts are smoke-tested but not yet proven end-to-end from a completely fresh machine.
+- Visual Studio project generation on a clean Windows machine;
+- compilation with VS2013, VS2010, or VS2022;
+- a locally built `client.dll`, `server.dll`, or `portal2.exe`;
+- menu startup, input, gameplay, or PuzzleMaker on Windows.
 
-## Screenshots
+## Why Windows may be easier in one place
 
-### Menu
+The archive already includes several Windows libraries that were missing or harder to use on Linux. The most important one is `lib/common/puzzlemaker_lib.lib`, a 64 MiB static library containing the PuzzleMaker implementation. The original client project file already links it on Win32, so the Windows build should use that path instead of the Linux `dlopen` integration.
 
-![Localized main menu](docs/screenshots/menu-main.png)
-![In-game pause menu](docs/screenshots/menu-pause.png)
-
-### In game
-
-![Intro chamber](docs/screenshots/ingame-intro.png)
-![Blue portal test](docs/screenshots/ingame-portal.png)
-
-### PuzzleMaker
-
-![Native PuzzleMaker editor](docs/screenshots/puzzlemaker-editor.png)
-![PuzzleMaker compile attempt](docs/screenshots/puzzlemaker-compile.png)
+Embedded build paths show that `puzzlemaker_lib.lib` and `libprotobuf.lib` were compiled with Visual Studio 2010. The archive's project generator defaults to Visual Studio 2013 project files. That difference matters when diagnosing linker errors.
 
 ## Repository layout
 
 ```text
-overlay/                  source-level additions and edits
-overlay/MANIFEST.txt      authoritative overlay inventory
-tools/apply_overlay.sh    apply the overlay to a source tree
-tools/install_deps_ubuntu.sh
-tools/build_linux.sh      Linux build automation
-tools/download_depots.sh  SteamCMD depot downloader
-tools/setup_runtime.sh    runtime assembler
-tools/sync_linux_runtime.sh
-docs/screenshots/         banner and verification screenshots
+overlay/                    Windows source overlay
+overlay/MANIFEST.txt        overlay inventory
+tools/apply_overlay.ps1     copy the overlay into a source tree
+tools/download_depots.ps1   download required Steam depots with SteamCMD
+docs/                       Windows build notes and handoff documentation
 ```
 
-The overlay currently contains 725 source-level additions or changes. It excludes generated objects, runtime binaries, depot content, credentials, and proprietary redistributables.
+This branch intentionally excludes the Linux overlay, Linux makefiles, SDL/TOGL changes, and Linux runtime screenshots.
 
 ## Source archive
 
-You need a Portal 2 source tree containing the expected root directories, including `engine/`, `game/`, `public/`, and `vpc_scripts/`.
+You need a Portal 2 source tree containing the expected root directories, including `engine/`, `game/`, `public/`, `lib/`, and `vpc_scripts/`.
 
 A public mirror referenced for convenience is:
 
 - <https://github.com/3kh0/portal-2>
 
-That mirror is unverified, unaffiliated with this project, and may change or disappear. Its observed `main` commit while this repository was prepared was `cbd804efac775f8b8a2d64b8b4d8960a3a8712bb`. If you already possess the original archive, use that instead.
+That mirror is unverified, unaffiliated with this project, and may change or disappear. If you already possess the original archive, use that instead.
 
-## Requirements
+## Toolchain direction
 
-Tested development environment:
+The preferred first experiment is Visual Studio Community 2013 with Update 5 because `vpc.exe` generates VS2013 project files by default and the official Microsoft CDN ISO is still available. If a trusted VS2010 installation is available, it is also worth testing because important archive libraries were compiled with VS2010.
 
-- Ubuntu 22.04 x86_64
-- GCC/G++ 11 multilib
-- 32-bit libc, SDL2, OpenGL, X11, compression, UUID, and audio development packages
-- Python 3
-- SteamCMD
-- A Steam account that owns Portal 2
-- About 20 GB free disk space
+Visual Studio 2022 can be tried as a fallback, but CRT and linker errors there may come from mixing modern MSVC with objects built in 2010. Those errors should be recorded as toolchain incompatibility before anyone rewrites source code around them.
 
-Install Ubuntu build dependencies with:
+The detailed installer URL, size, hash, and project-generation command are in `docs/windows-reconstruction-brief.md`.
 
-```bash
-sudo ./tools/install_deps_ubuntu.sh
-```
+## Expected workflow
 
-## Quick start
+The scripts are present but still being validated on Windows. Read them before running them.
 
-Create a scratch workspace:
+1. Clone this repository and check out `windows`.
+2. Put a legal Portal 2 source tree in a separate work directory.
+3. Apply the overlay:
 
-```bash
-mkdir -p ~/portal2-reconstruction
-cd ~/portal2-reconstruction
-```
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File tools\apply_overlay.ps1 -SourceRoot C:\path\to\portal2-source
+   ```
 
-### 1. Obtain the source tree
+4. Download depots through SteamCMD with your own account:
 
-Use your existing archive:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File tools\download_depots.ps1 -SteamUserName your_steam_name
+   ```
 
-```bash
-mkdir portal2-src
-7z x /path/to/portal2_src.7z -oportal2-src
-```
+   Steam Guard may require an interactive code. Do not put your password or guard code in the script, shell history, git, or logs.
 
-Or clone the public mirror linked above:
+5. Generate Visual Studio projects from the source root using the command in `docs/windows-reconstruction-brief.md`.
+6. Build support libraries first, then replacement physics/response-rules components, then client/server and runtime modules.
+7. Assemble a separate hybrid runtime directory from legal depot files and locally built outputs. Do not test inside a stock Steam installation.
 
-```bash
-git clone https://github.com/3kh0/portal-2 portal2-src
-```
+## Depot inputs
 
-### 2. Apply the overlay
+The current verified depot IDs are:
 
-Clone this repository, then run:
+| Content | Depot | Manifest |
+|---|---:|---:|
+| Shared Portal 2 content | `621` | `4599777261270266522` |
+| Windows support binaries | `622` | `2202889899553513457` |
+| Windows client/server binaries | `624` | `3651103799462409440` |
+| Portal 2 Authoring Tools | `629` | `780654472080164614` |
 
-```bash
-./tools/apply_overlay.sh ~/portal2-reconstruction/portal2-src
-```
+Depot files are inputs for a legal local hybrid runtime. They are not committed to this repository.
 
-The script copies the overlay into the source root and restores executable bits commonly lost when the archive is extracted.
+## Contributing notes
 
-### 3. Install SteamCMD
+Work on this branch should stay Windows-specific. Shared replacement code can be copied or adapted when it is platform-neutral, but Linux-only fixes belong on the Linux branch unless the same Windows failure is proven.
 
-```bash
-mkdir -p ~/steamcmd
-curl -L https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz \
-  | tar xz -C ~/steamcmd
-```
-
-### 4. Download the required depots
-
-Set only your username in the environment. SteamCMD prompts for the password and Steam Guard interactively.
-
-```bash
-STEAM_USERNAME='your-steam-login-name' \
-  ./tools/download_depots.sh ~/steamcmd
-```
-
-Required depots:
-
-| Purpose | App | Depot | Manifest |
-|---|---:|---:|---|
-| Historical shared Portal 2 content | 620 | 621 | `4599777261270266522` |
-| Current official Linux binaries | 620 | 661 | current/default |
-| Portal 2 Authoring Tools | 629 | 629 | `780654472080164614` |
-
-### 5. Build
-
-```bash
-./tools/build_linux.sh ~/portal2-reconstruction/portal2-src 2
-```
-
-Build logs go to `/tmp/portal2-linux-build-logs`.
-
-Some legacy generated makefiles return nonzero status because optional Perforce copy commands are absent even when output generation succeeds. The build script therefore reports both the make status and whether the expected output exists.
-
-### 6. Assemble the runtime
-
-```bash
-mkdir -p ~/portal2-reconstruction/runtime
-./tools/setup_runtime.sh \
-  ~/portal2-reconstruction/portal2-src \
-  ~/steamcmd \
-  ~/portal2-reconstruction/runtime
-```
-
-This step:
-
-- copies the large shared-content depot,
-- merges Authoring Tools `sdk_content`,
-- copies the selected official Linux binaries,
-- collects rebuilt binaries,
-- creates required suffixed/unsuffixed module aliases,
-- creates the PuzzleMaker compile-tool layout,
-- patches `portal2/gameinfo.txt` so compile tools can write to `sdk_content`,
-- hardlinks the critical `libtier0` and `libvstdlib` singleton pairs.
-
-### 7. Run
-
-```bash
-cd ~/portal2-reconstruction/runtime
-PORTAL2_NO_LAUNCHERMGR_REQUIRED_IN_MATERIAL_SYSTEM=1 \
-LD_LIBRARY_PATH=bin \
-./portal2_linux \
-  -game portal2 -novid -nocrashdialog -windowed -noborder -w 640 -h 480
-```
-
-Add `-condebug` for console logging. The log is written to `portal2/console.log` inside the runtime directory.
-
-## Proprietary files copied from the depots
-
-These files are not committed. `tools/setup_runtime.sh` copies them automatically.
-
-| Official source file | Runtime destination | SHA-256 observed |
-|---|---|---|
-| `depot_661/bin/linux32/puzzlemaker_dll.so` | `runtime/bin/puzzlemaker_dll.so` | `36f4625fd4f0a0afd03868404e4f1a9817816b42a22d0a8f8bc3971e31bdc5b1` |
-| `depot_661/bin/linux32/localize.so` | `runtime/bin/localize.so` | `5cf81780f8f890325c3e77568be9330ab198e1451ba78576d27a1d2175bca2a9` |
-| `depot_661/bin/linux32/localize.so` | `runtime/bin/localize_linux.so` | `5cf81780f8f890325c3e77568be9330ab198e1451ba78576d27a1d2175bca2a9` |
-| `depot_661/bin/linux32/libsteam_api.so` | `runtime/bin/libsteam_api.so` | `43fc556d8255dd17f15d7ce266c7c7bee3075499fdec350af5ed32b9b7cda0ed` |
-| `depot_661/bin/linux32/vaudio_speex.so` | `runtime/bin/vaudio_speex.so` | `0bf4fea428854af427be1e040a74c94e38e0c414ab2deb81786a888798f28f95` |
-| `depot_621/bin/libSDL2-2.0.so.0` | `runtime/bin/libSDL2-2.0.so.0` | depot-version dependent |
-| `depot_621/bin/portal2.fgd` | `runtime/bin/portal2.fgd` | depot-version dependent |
-
-Depot content placement:
-
-| Depot path | Runtime destination |
-|---|---|
-| `depot_621/*` | `runtime/*` |
-| `depot_621/sdk_content/*` | merged into `runtime/sdk_content/` |
-| `depot_629/sdk_content/*` | merged into `runtime/sdk_content/` first |
-
-Depot 661 uses the current default manifest, so hashes may change if Valve updates that depot.
-
-## Important implementation details
-
-### `libtier0` and `libvstdlib` singletons
-
-Some modules link `libtier0.so` while others link `libtier0_linux.so`; the same is true for `libvstdlib`. If those names exist as independent files, the dynamic loader can create duplicate global state, including the `KeyValues` symbol table. That caused menu commands such as `Start` to decode incorrectly across module boundaries.
-
-`tools/sync_linux_runtime.sh` hardlinks these pairs inside `runtime/bin`:
-
-```text
-libtier0.so     <-> libtier0_linux.so
-libvstdlib.so   <-> libvstdlib_linux.so
-```
-
-### Command-line compile tools
-
-VBSP/VVIS/VRAD need this environment variable because `materialsystem` otherwise requires an SDL launcher manager:
-
-```bash
-export PORTAL2_NO_LAUNCHERMGR_REQUIRED_IN_MATERIAL_SYSTEM=1
-```
-
-### PuzzleMaker compile layout
-
-The native editor expects compile tools under `bin/linux32` and writes VMFs below `sdk_content/maps`. The setup script creates compatibility symlinks, a legacy nested `bin/linux32/bin` module directory, and this additional game path when absent:
-
-```text
-Game    |gameinfo_path|../sdk_content
-```
-
-## Troubleshooting
-
-| Symptom | Likely cause | First check |
-|---|---|---|
-| `Failed to load the launcher` | missing `bin/launcher_linux.so` or wrong working directory | run from the runtime root with `LD_LIBRARY_PATH=bin` |
-| Immediate module-load failure | missing runtime alias `.so` | compare `runtime/bin` with `setup_runtime.sh` output |
-| Menu clicks do nothing | duplicated `libtier0`/`libvstdlib` state | rerun `tools/sync_linux_runtime.sh runtime` |
-| `Can't find background image` | depot content absent or incomplete | verify depot 621 copied into the runtime root |
-| `shaderapiempty` initialization failure in compile tools | missing launcher-manager override | export `PORTAL2_NO_LAUNCHERMGR_REQUIRED_IN_MATERIAL_SYSTEM=1` |
-| VBSP cannot write output | `sdk_content` not mounted writable | confirm the `../sdk_content` game path |
-| PuzzleMaker compile reports leak | unresolved reconstruction bug | inspect `sdk_content/maps/preview.vmf` and the VBSP log |
-
-## Development roadmap
-
-Near-term goals:
-
-1. Validate the complete build end-to-end from a fresh extraction.
-2. Diagnose PuzzleMaker instance expansion and the exported chamber leak.
-3. Continue Windows reconstruction on the `windows` branch.
-4. Inventory and reverse engineer `missionchooser`, `vjobs`, `engine_xlsp`, `p2map_publish`, and SchemaCompiler behavior where relevant.
-5. Investigate console input, Havok memory-pool warnings, HUD/material mismatches, stats persistence, and Linux queued rendering.
-6. Replace hybrid binary dependencies with clean-room implementations where practical.
-
-## License
-
-No license is granted for Valve's source code, assets, binaries, or other proprietary materials. The original overlay scripts and reconstruction-specific code in this repository are provided for research and interoperability purposes; users remain responsible for independently satisfying all legal requirements for the Portal 2 source and game content.
+Useful contributions right now are exact build logs, missing-file inventories, generated-project inspection, toolset compatibility results, and small reproducible fixes. Broad rewrites based on guesses are not useful yet.

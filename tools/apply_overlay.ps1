@@ -2,7 +2,7 @@ param(
     [Parameter(Mandatory=$true)]
     [string]$SourceRoot,
 
-    [string]$OverlayRoot = (Join-Path $PSScriptRoot '..\windows-overlay')
+    [string]$OverlayRoot = (Join-Path $PSScriptRoot '..\overlay')
 )
 
 $ErrorActionPreference = 'Stop'

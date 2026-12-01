@@ -937,7 +937,7 @@ void PlayerLocal::LoadTitleData()
 #elif !defined ( NO_STEAM )
 
 	// Always request user stats from Steam when the interface exists.
-	// In offline/hybrid Linux runs SteamUserStats can be absent; treat the
+	// In offline/hybrid runs SteamUserStats can be absent; treat the
 	// zeroed local profile as loaded instead of crashing or spinning forever.
 	m_eLoadedTitleData = GetAssumedSigninState();
 	ISteamUserStats *pSteamUserStats = steamapicontext ? steamapicontext->SteamUserStats() : NULL;

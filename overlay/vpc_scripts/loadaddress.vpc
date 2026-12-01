@@ -1,4 +1,0 @@
-// Linux builds do not use fixed Xbox 360 load addresses.  The original table
-// uses VPC directives unsupported by the Linux VPC binary in this depot.
-$Macro LOADADDRESS_DEVELOPMENT " " [$WIN32 || $WIN64]
-$Macro LOADADDRESS_RETAIL " " [$WIN32 || $WIN64]

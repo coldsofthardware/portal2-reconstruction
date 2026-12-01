@@ -1,725 +1,549 @@
-added	LINUX_BUILD_STATE.md
-added	appframework/appframework_linux.mak
-added	appframework/appframework_linux.vpj
-changed	appframework/sdlmgr.cpp
-changed	avi/bink.cpp
-added	avi/bink_original.cpp
-added	avi/valve_avi_linux.mak
-added	avi/valve_avi_linux.vpj
-added	bitmap/bitmap_linux32.mak
-added	blobulator/blobulator_linux32.mak
-changed	blobulator/bucket_implementation/cbucket_blob_renderer.cpp
-changed	blobulator/implicit/hashparticlecache.cpp
-changed	blobulator/implicit/hashrenderer.cpp
-changed	blobulator/implicit/infhashparticlecache.cpp
-changed	blobulator/implicit/infhashrenderer.cpp
-changed	blobulator/implicit/mcparticlecache.cpp
-changed	blobulator/implicit/mcrenderer.cpp
-changed	blobulator/implicit/sweeprenderer.cpp
-changed	blobulator/implicit/volumetricsweeprenderer.cpp
-changed	blobulator/job_implementation/job_csection_blob_renderer.cpp
-changed	blobulator/light_bucket_implementation/light_csection_blob_renderer.cpp
-changed	blobulator/physics/physparticlecache.cpp
-changed	blobulator/section_implementation/csection_blob_renderer.cpp
-added	bonesetup/bonesetup_linux32.mak
-added	build_linux_support_libs.sh
-added	build_vphysics_dll_only.py
-added	build_vphysics_linux32.py
-added	choreoobjects/choreoobjects_linux32.mak
-changed	common/blobulator/implicit/hashparticlecache.h
-changed	common/blobulator/implicit/infhashparticlecache.h
-changed	common/blobulator/implicit/mcparticlecache.h
-changed	common/blobulator/physics/physparticlecache_inl.h
-changed	common/blobulator/util/fasttrunc.h
-added	datacache/datacache_linux.mak
-added	datacache/datacache_linux.vpj
-changed	devtools/makefile_base_posix.mak
-added	dmxloader/dmxloader_linux32.mak
-added	engine/audio_pch.h
-added	engine/engine_linux.mak
-added	engine/engine_linux.vpj
-changed	engine/gl_matsysiface.cpp
-changed	engine/perfuipanel.cpp
-changed	engine/sys_mainwind.cpp
-changed	engine/vgui_baseui_interface.cpp
-changed	external/vpc/public/tier0/basetypes.h
-changed	external/vpc/tier0/cpu.cpp
-changed	external/vpc/tier0/cpu_posix.cpp
-changed	external/vpc/utils/vpc/Makefile
-changed	external/vpc/vstdlib/vstrtools.cpp
-added	filesystem/filesystem_stdio_linux.mak
-added	filesystem/filesystem_stdio_linux.vpj
-added	fix_makefile_case.py
-added	game/client/client_linux32_portal2.mak
-changed	game/client/clientmode_shared.cpp
-changed	game/client/hud.cpp
-changed	game/client/portal2/gameui/portal2/basemodframe.cpp
-changed	game/client/portal2/gameui/portal2/transitionpanel.cpp
-changed	game/client/portal2/gameui/portal2/transitionpanel.h
-changed	game/client/portal2/gameui/portal2/uigamedata.cpp
-changed	game/client/portal2/gameui/portal2/vfadeoutstartgame.cpp
-changed	game/client/portal2/gameui/portal2/vpuzzlemaker.cpp
-added	game/client/portal2/generated_proto/base_gcmessages.pb.cc
-added	game/client/portal2/generated_proto/base_gcmessages.pb.h
-added	game/client/portal2/generated_proto/steammessages.pb.cc
-added	game/client/portal2/generated_proto/steammessages.pb.h
-changed	game/server/ai_behavior_standoff.cpp
-changed	game/server/ai_movesolver.cpp
-added	game/server/portal2/generated_proto/base_gcmessages.pb.cc
-added	game/server/portal2/generated_proto/base_gcmessages.pb.h
-added	game/server/portal2/generated_proto/steammessages.pb.cc
-added	game/server/portal2/generated_proto/steammessages.pb.h
-added	game/server/server_linux32_portal2.mak
-added	gcsdk/gcsdk_linux32.mak
-added	gcsdk/generated_proto/gcsdk_gcmessages.pb.cc
-added	gcsdk/generated_proto/gcsdk_gcmessages.pb.h
-added	gcsdk/generated_proto/steammessages.pb.cc
-added	gcsdk/generated_proto/steammessages.pb.h
-changed	inputsystem/inputsystem.cpp
-added	inputsystem/inputsystem_linux.mak
-added	inputsystem/inputsystem_linux.vpj
-added	interfaces/interfaces_linux32.mak
-added	ivp/havana/havana_constraints.vpc
-added	ivp/havana/havok/hk_base/array/array.cpp
-added	ivp/havana/havok/hk_base/array/array.h
-added	ivp/havana/havok/hk_base/array/array.inl
-added	ivp/havana/havok/hk_base/array/pre_allocated_array.h
-added	ivp/havana/havok/hk_base/base.h
-added	ivp/havana/havok/hk_base/base_types.cpp
-added	ivp/havana/havok/hk_base/base_types.h
-added	ivp/havana/havok/hk_base/console.cpp
-added	ivp/havana/havok/hk_base/console.h
-added	ivp/havana/havok/hk_base/display.h
-added	ivp/havana/havok/hk_base/hash/hash.cpp
-added	ivp/havana/havok/hk_base/hash/hash.h
-added	ivp/havana/havok/hk_base/hash/hash.inl
-added	ivp/havana/havok/hk_base/hk_base.vpc
-added	ivp/havana/havok/hk_base/id_server/id_server.cpp
-added	ivp/havana/havok/hk_base/id_server/id_server.h
-added	ivp/havana/havok/hk_base/id_server/id_server.inl
-added	ivp/havana/havok/hk_base/memory/memory.cpp
-added	ivp/havana/havok/hk_base/memory/memory.h
-added	ivp/havana/havok/hk_base/memory/memory.inl
-added	ivp/havana/havok/hk_base/memory/memory_managed_virtual_class.h
-added	ivp/havana/havok/hk_base/memory/memory_util.cpp
-added	ivp/havana/havok/hk_base/memory/memory_util.h
-added	ivp/havana/havok/hk_base/stdafx.h
-added	ivp/havana/havok/hk_base/stopwatch/stopwatch.cpp
-added	ivp/havana/havok/hk_base/stopwatch/stopwatch.h
-added	ivp/havana/havok/hk_base/stopwatch/stopwatch_qpt.inl
-added	ivp/havana/havok/hk_base/string/string.cpp
-added	ivp/havana/havok/hk_base/string/string.h
-added	ivp/havana/havok/hk_base/util.h
-added	ivp/havana/havok/hk_base/wscript
-added	ivp/havana/havok/hk_math/base_math.h
-added	ivp/havana/havok/hk_math/dense_vector.cpp
-added	ivp/havana/havok/hk_math/dense_vector.h
-added	ivp/havana/havok/hk_math/dense_vector.inl
-added	ivp/havana/havok/hk_math/densematrix.cpp
-added	ivp/havana/havok/hk_math/densematrix.h
-added	ivp/havana/havok/hk_math/densematrix.inl
-added	ivp/havana/havok/hk_math/densematrix_util.cpp
-added	ivp/havana/havok/hk_math/densematrix_util.h
-added	ivp/havana/havok/hk_math/densematrix_util.inl
-added	ivp/havana/havok/hk_math/diagonal_matrix.h
-added	ivp/havana/havok/hk_math/eulerangles.cpp
-added	ivp/havana/havok/hk_math/eulerangles.h
-added	ivp/havana/havok/hk_math/gauss_elimination/gauss_elimination.cpp
-added	ivp/havana/havok/hk_math/gauss_elimination/gauss_elimination.h
-added	ivp/havana/havok/hk_math/hk_math.vpc
-added	ivp/havana/havok/hk_math/incr_lu/incr_lu.cpp
-added	ivp/havana/havok/hk_math/incr_lu/incr_lu.h
-added	ivp/havana/havok/hk_math/interval.h
-added	ivp/havana/havok/hk_math/lcp/lcp_solver.cpp
-added	ivp/havana/havok/hk_math/lcp/lcp_solver.h
-added	ivp/havana/havok/hk_math/math.cpp
-added	ivp/havana/havok/hk_math/math.inl
-added	ivp/havana/havok/hk_math/matrix/matrix_inverter.h
-added	ivp/havana/havok/hk_math/matrix3.cpp
-added	ivp/havana/havok/hk_math/matrix3.h
-added	ivp/havana/havok/hk_math/matrix3.inl
-added	ivp/havana/havok/hk_math/odesolve.cpp
-added	ivp/havana/havok/hk_math/odesolve.h
-added	ivp/havana/havok/hk_math/plane.cpp
-added	ivp/havana/havok/hk_math/plane.h
-added	ivp/havana/havok/hk_math/plane.inl
-added	ivp/havana/havok/hk_math/qtransform.h
-added	ivp/havana/havok/hk_math/qtransform.inl
-added	ivp/havana/havok/hk_math/quaternion/quaternion.cpp
-added	ivp/havana/havok/hk_math/quaternion/quaternion.h
-added	ivp/havana/havok/hk_math/quaternion/quaternion.inl
-added	ivp/havana/havok/hk_math/quaternion/quaternion_util.cpp
-added	ivp/havana/havok/hk_math/quaternion/quaternion_util.h
-added	ivp/havana/havok/hk_math/ray.h
-added	ivp/havana/havok/hk_math/ray.inl
-added	ivp/havana/havok/hk_math/real_array_util.h
-added	ivp/havana/havok/hk_math/rotation.cpp
-added	ivp/havana/havok/hk_math/rotation.h
-added	ivp/havana/havok/hk_math/rotation.inl
-added	ivp/havana/havok/hk_math/spatial_matrix.cpp
-added	ivp/havana/havok/hk_math/spatial_matrix.h
-added	ivp/havana/havok/hk_math/spatial_matrix.inl
-added	ivp/havana/havok/hk_math/spatial_vector.cpp
-added	ivp/havana/havok/hk_math/spatial_vector.h
-added	ivp/havana/havok/hk_math/spatial_vector.inl
-added	ivp/havana/havok/hk_math/stdafx.h
-added	ivp/havana/havok/hk_math/transform.cpp
-added	ivp/havana/havok/hk_math/transform.h
-added	ivp/havana/havok/hk_math/transform.inl
-added	ivp/havana/havok/hk_math/types.h
-added	ivp/havana/havok/hk_math/vecmath.cpp
-added	ivp/havana/havok/hk_math/vecmath.h
-added	ivp/havana/havok/hk_math/vector3/vector3.cpp
-added	ivp/havana/havok/hk_math/vector3/vector3.h
-added	ivp/havana/havok/hk_math/vector3/vector3.inl
-added	ivp/havana/havok/hk_math/vector3/vector3_util.cpp
-added	ivp/havana/havok/hk_math/vector3/vector3_util.h
-added	ivp/havana/havok/hk_math/vector3/vector3_util.inl
-added	ivp/havana/havok/hk_math/vector4.cpp
-added	ivp/havana/havok/hk_math/vector4.h
-added	ivp/havana/havok/hk_math/vector4.inl
-added	ivp/havana/havok/hk_math/vector_fpu/vector_fpu.h
-added	ivp/havana/havok/hk_math/vector_fpu/vector_fpu.inl
-added	ivp/havana/havok/hk_math/wscript
-added	ivp/havana/havok/hk_mopp/ivp_compact_mopp.hxx
-added	ivp/havana/havok/hk_mopp/ivp_surbuild_mopp.hxx
-added	ivp/havana/havok/hk_mopp/ivp_surman_mopp.hxx
-added	ivp/havana/havok/hk_physics/constraint/ball_socket/ball_socket_bp.h
-added	ivp/havana/havok/hk_physics/constraint/ball_socket/ball_socket_constraint.cpp
-added	ivp/havana/havok/hk_physics/constraint/ball_socket/ball_socket_constraint.h
-added	ivp/havana/havok/hk_physics/constraint/breakable_constraint/breakable_constraint.cpp
-added	ivp/havana/havok/hk_physics/constraint/breakable_constraint/breakable_constraint.h
-added	ivp/havana/havok/hk_physics/constraint/breakable_constraint/breakable_constraint_bp.h
-added	ivp/havana/havok/hk_physics/constraint/car_wheel/car_wheel_bp.h
-added	ivp/havana/havok/hk_physics/constraint/car_wheel/car_wheel_constraint.cpp
-added	ivp/havana/havok/hk_physics/constraint/car_wheel/car_wheel_constraint.h
-added	ivp/havana/havok/hk_physics/constraint/car_wheel/car_wheel_constraint.inl
-added	ivp/havana/havok/hk_physics/constraint/constraint.cpp
-added	ivp/havana/havok/hk_physics/constraint/constraint.h
-added	ivp/havana/havok/hk_physics/constraint/constraint_bp.h
-added	ivp/havana/havok/hk_physics/constraint/constraint_limit.h
-added	ivp/havana/havok/hk_physics/constraint/fixed/fixed_bp.h
-added	ivp/havana/havok/hk_physics/constraint/fixed/fixed_constraint.cpp
-added	ivp/havana/havok/hk_physics/constraint/fixed/fixed_constraint.h
-added	ivp/havana/havok/hk_physics/constraint/hinge/hinge_bp.h
-added	ivp/havana/havok/hk_physics/constraint/hinge/hinge_bp_builder.cpp
-added	ivp/havana/havok/hk_physics/constraint/hinge/hinge_bp_builder.h
-added	ivp/havana/havok/hk_physics/constraint/hinge/hinge_constraint.cpp
-added	ivp/havana/havok/hk_physics/constraint/hinge/hinge_constraint.h
-added	ivp/havana/havok/hk_physics/constraint/limited_ball_socket/limited_ball_socket_bp.h
-added	ivp/havana/havok/hk_physics/constraint/limited_ball_socket/limited_ball_socket_constraint.cpp
-added	ivp/havana/havok/hk_physics/constraint/limited_ball_socket/limited_ball_socket_constraint.h
-added	ivp/havana/havok/hk_physics/constraint/local_constraint_system/local_constraint_system.cpp
-added	ivp/havana/havok/hk_physics/constraint/local_constraint_system/local_constraint_system.h
-added	ivp/havana/havok/hk_physics/constraint/local_constraint_system/local_constraint_system_bp.h
-added	ivp/havana/havok/hk_physics/constraint/prismatic/prismatic_bp.h
-added	ivp/havana/havok/hk_physics/constraint/prismatic/prismatic_constraint.cpp
-added	ivp/havana/havok/hk_physics/constraint/prismatic/prismatic_constraint.h
-added	ivp/havana/havok/hk_physics/constraint/pulley/pulley_bp.h
-added	ivp/havana/havok/hk_physics/constraint/pulley/pulley_constraint.cpp
-added	ivp/havana/havok/hk_physics/constraint/pulley/pulley_constraint.h
-added	ivp/havana/havok/hk_physics/constraint/ragdoll/ragdoll_constraint.cpp
-added	ivp/havana/havok/hk_physics/constraint/ragdoll/ragdoll_constraint.h
-added	ivp/havana/havok/hk_physics/constraint/ragdoll/ragdoll_constraint_bp.h
-added	ivp/havana/havok/hk_physics/constraint/ragdoll/ragdoll_constraint_bp_builder.cpp
-added	ivp/havana/havok/hk_physics/constraint/ragdoll/ragdoll_constraint_bp_builder.h
-added	ivp/havana/havok/hk_physics/constraint/stiff_spring/stiff_spring_bp.h
-added	ivp/havana/havok/hk_physics/constraint/stiff_spring/stiff_spring_constraint.cpp
-added	ivp/havana/havok/hk_physics/constraint/stiff_spring/stiff_spring_constraint.h
-added	ivp/havana/havok/hk_physics/constraint/util/constraint_limit_util.h
-added	ivp/havana/havok/hk_physics/core/core.h
-added	ivp/havana/havok/hk_physics/core/rigid_body_core.cpp
-added	ivp/havana/havok/hk_physics/core/vm_query.h
-added	ivp/havana/havok/hk_physics/core/vm_query_builder/mass_relative_vector3.h
-added	ivp/havana/havok/hk_physics/core/vm_query_builder/vm_query_builder.h
-added	ivp/havana/havok/hk_physics/effector/rigid_body_binary_effector.cpp
-added	ivp/havana/havok/hk_physics/physics.h
-added	ivp/havana/havok/hk_physics/simunit/psi_info.h
-added	ivp/havana/havok/hk_physics/types/blueprint.h
-added	ivp/havana/havok/hk_physics/types/blueprint.inl
-added	ivp/havana/havok/hk_physics/types/blueprint_types.h
-added	ivp/havana/havok/hk_physics/types/manager.h
-added	ivp/havana/havok/hk_physics/types/object.cpp
-added	ivp/havana/havok/hk_physics/types/object.h
-added	ivp/havana/havok/hk_physics/types/object.inl
-added	ivp/havana/havok/hk_physics/types/sorted_set.cpp
-added	ivp/havana/havok/hk_physics/types/sorted_set.h
-added	ivp/havana/havok/hk_physics/types/types.cpp
-added	ivp/havana/havok/hk_physics/types/types.h
-added	ivp/havana/wscript
-added	ivp/ivp_collision/ivp_3d_solver.cxx
-added	ivp/ivp_collision/ivp_3d_solver.hxx
-added	ivp/ivp_collision/ivp_cache_ledge_point.hxx
-added	ivp/ivp_collision/ivp_clustering_longrange.cxx
-added	ivp/ivp_collision/ivp_clustering_longrange.hxx
-added	ivp/ivp_collision/ivp_clustering_lrange_hash.cxx
-added	ivp/ivp_collision/ivp_clustering_lrange_hash.hxx
-added	ivp/ivp_collision/ivp_clustering_visual_hash.cxx
-added	ivp/ivp_collision/ivp_clustering_visual_hash.hxx
-added	ivp/ivp_collision/ivp_clustering_visualizer.cxx
-added	ivp/ivp_collision/ivp_clustering_visualizer.hxx
-added	ivp/ivp_collision/ivp_coll_del_root_mindist.cxx
-added	ivp/ivp_collision/ivp_collision.hxx
-added	ivp/ivp_collision/ivp_collision_filter.cxx
-added	ivp/ivp_collision/ivp_collision_filter.hxx
-added	ivp/ivp_collision/ivp_compact_ledge.cxx
-added	ivp/ivp_collision/ivp_compact_ledge.hxx
-added	ivp/ivp_collision/ivp_compact_ledge_solver.cxx
-added	ivp/ivp_collision/ivp_compact_ledge_solver.hxx
-added	ivp/ivp_collision/ivp_i_collision_vhash.cxx
-added	ivp/ivp_collision/ivp_i_collision_vhash.hxx
-added	ivp/ivp_collision/ivp_listener_collision.hxx
-added	ivp/ivp_collision/ivp_mindist.cxx
-added	ivp/ivp_collision/ivp_mindist.hxx
-added	ivp/ivp_collision/ivp_mindist_debug.cxx
-added	ivp/ivp_collision/ivp_mindist_event.cxx
-added	ivp/ivp_collision/ivp_mindist_event.hxx
-added	ivp/ivp_collision/ivp_mindist_intern.hxx
-added	ivp/ivp_collision/ivp_mindist_macros.hxx
-added	ivp/ivp_collision/ivp_mindist_mcases.cxx
-added	ivp/ivp_collision/ivp_mindist_minimize.cxx
-added	ivp/ivp_collision/ivp_mindist_minimize.hxx
-added	ivp/ivp_collision/ivp_mindist_recursive.cxx
-added	ivp/ivp_collision/ivp_oo_watcher.cxx
-added	ivp/ivp_collision/ivp_range_manager.cxx
-added	ivp/ivp_collision/ivp_range_manager.hxx
-added	ivp/ivp_collision/ivp_ray_solver.cxx
-added	ivp/ivp_collision/ivp_ray_solver.hxx
-added	ivp/ivp_collision/ivp_sphere_solver.cxx
-added	ivp/ivp_collision/ivp_sphere_solver.hxx
-added	ivp/ivp_collision/ivp_universe_manager.hxx
-added	ivp/ivp_compact_builder/3dsimport_co.cxx
-added	ivp/ivp_compact_builder/3dsimport_load.cxx
-added	ivp/ivp_compact_builder/3dsimport_load.hxx
-added	ivp/ivp_compact_builder/3dsimport_out.cxx
-added	ivp/ivp_compact_builder/geompack.hxx
-added	ivp/ivp_compact_builder/geompack_cutfac.cxx
-added	ivp/ivp_compact_builder/geompack_cvdec3.cxx
-added	ivp/ivp_compact_builder/geompack_drdec3.cxx
-added	ivp/ivp_compact_builder/geompack_dsphdc.cxx
-added	ivp/ivp_compact_builder/geompack_edght.cxx
-added	ivp/ivp_compact_builder/geompack_initcb.cxx
-added	ivp/ivp_compact_builder/geompack_insed3.cxx
-added	ivp/ivp_compact_builder/geompack_insfac.cxx
-added	ivp/ivp_compact_builder/geompack_insvr3.cxx
-added	ivp/ivp_compact_builder/geompack_prime.cxx
-added	ivp/ivp_compact_builder/geompack_ptpolg.cxx
-added	ivp/ivp_compact_builder/geompack_resedg.cxx
-added	ivp/ivp_compact_builder/ivp_compact_ledge_gen.cxx
-added	ivp/ivp_compact_builder/ivp_compact_ledge_gen.hxx
-added	ivp/ivp_compact_builder/ivp_compact_modify.cxx
-added	ivp/ivp_compact_builder/ivp_compact_modify.hxx
-added	ivp/ivp_compact_builder/ivp_compact_recursive.cxx
-added	ivp/ivp_compact_builder/ivp_compact_recursive.hxx
-added	ivp/ivp_compact_builder/ivp_compactbuilder.vpc
-added	ivp/ivp_compact_builder/ivp_convex_decompositor.cxx
-added	ivp/ivp_compact_builder/ivp_convex_decompositor.hxx
-added	ivp/ivp_compact_builder/ivp_halfspacesoup.cxx
-added	ivp/ivp_compact_builder/ivp_halfspacesoup.hxx
-added	ivp/ivp_compact_builder/ivp_i_fpoint_vhash.cxx
-added	ivp/ivp_compact_builder/ivp_i_fpoint_vhash.hxx
-added	ivp/ivp_compact_builder/ivp_i_point_vhash.cxx
-added	ivp/ivp_compact_builder/ivp_i_point_vhash.hxx
-added	ivp/ivp_compact_builder/ivp_object_polygon_tetra.cxx
-added	ivp/ivp_compact_builder/ivp_object_polygon_tetra.hxx
-added	ivp/ivp_compact_builder/ivp_rot_inertia_solver.cxx
-added	ivp/ivp_compact_builder/ivp_rot_inertia_solver.hxx
-added	ivp/ivp_compact_builder/ivp_surbuild_3ds.hxx
-added	ivp/ivp_compact_builder/ivp_surbuild_halfspacesoup.cxx
-added	ivp/ivp_compact_builder/ivp_surbuild_halfspacesoup.hxx
-added	ivp/ivp_compact_builder/ivp_surbuild_ledge_soup.cxx
-added	ivp/ivp_compact_builder/ivp_surbuild_ledge_soup.hxx
-added	ivp/ivp_compact_builder/ivp_surbuild_pointsoup.cxx
-added	ivp/ivp_compact_builder/ivp_surbuild_pointsoup.hxx
-added	ivp/ivp_compact_builder/ivp_surbuild_polygon_convex.cxx
-added	ivp/ivp_compact_builder/ivp_surbuild_polygon_convex.hxx
-added	ivp/ivp_compact_builder/ivp_surbuild_polyhdrn_cncv.cxx
-added	ivp/ivp_compact_builder/ivp_surbuild_polyhdrn_cncv.hxx
-added	ivp/ivp_compact_builder/ivp_surbuild_q12.cxx
-added	ivp/ivp_compact_builder/ivp_surbuild_q12.hxx
-added	ivp/ivp_compact_builder/ivp_template_surbuild.hxx
-added	ivp/ivp_compact_builder/ivp_templates_intern.cxx
-added	ivp/ivp_compact_builder/ivp_templates_intern.hxx
-added	ivp/ivp_compact_builder/ivp_tetra_intrude.cxx
-added	ivp/ivp_compact_builder/ivp_tetra_intrude.hxx
-added	ivp/ivp_compact_builder/ivp_triangle_gen.hxx
-added	ivp/ivp_compact_builder/ivv_cluster_min_hash.cxx
-added	ivp/ivp_compact_builder/ivv_cluster_min_hash.hxx
-added	ivp/ivp_compact_builder/qhull.cxx
-added	ivp/ivp_compact_builder/qhull.hxx
-added	ivp/ivp_compact_builder/qhull_a.hxx
-added	ivp/ivp_compact_builder/qhull_geom.cxx
-added	ivp/ivp_compact_builder/qhull_geom.hxx
-added	ivp/ivp_compact_builder/qhull_geom2.cxx
-added	ivp/ivp_compact_builder/qhull_global.cxx
-added	ivp/ivp_compact_builder/qhull_io.cxx
-added	ivp/ivp_compact_builder/qhull_io.hxx
-added	ivp/ivp_compact_builder/qhull_mem.cxx
-added	ivp/ivp_compact_builder/qhull_mem.hxx
-added	ivp/ivp_compact_builder/qhull_merge.cxx
-added	ivp/ivp_compact_builder/qhull_merge.hxx
-added	ivp/ivp_compact_builder/qhull_poly.cxx
-added	ivp/ivp_compact_builder/qhull_poly.hxx
-added	ivp/ivp_compact_builder/qhull_poly2.cxx
-added	ivp/ivp_compact_builder/qhull_qset.cxx
-added	ivp/ivp_compact_builder/qhull_qset.hxx
-added	ivp/ivp_compact_builder/qhull_stat.cxx
-added	ivp/ivp_compact_builder/qhull_stat.hxx
-added	ivp/ivp_compact_builder/qhull_user.cxx
-added	ivp/ivp_compact_builder/qhull_user.hxx
-added	ivp/ivp_compact_builder/stdafx.h
-added	ivp/ivp_compact_builder/wscript
-added	ivp/ivp_controller/ivp_actuator.cxx
-added	ivp/ivp_controller/ivp_actuator.hxx
-added	ivp/ivp_controller/ivp_actuator_info.hxx
-added	ivp/ivp_controller/ivp_actuator_spring.cxx
-added	ivp/ivp_controller/ivp_actuator_spring.hxx
-added	ivp/ivp_controller/ivp_attacher_to_cores.hxx
-added	ivp/ivp_controller/ivp_buoyancy_solver.cxx
-added	ivp/ivp_controller/ivp_buoyancy_solver.hxx
-added	ivp/ivp_controller/ivp_car_system.cxx
-added	ivp/ivp_controller/ivp_car_system.hxx
-added	ivp/ivp_controller/ivp_constraint.cxx
-added	ivp/ivp_controller/ivp_constraint.hxx
-added	ivp/ivp_controller/ivp_constraint_car.cxx
-added	ivp/ivp_controller/ivp_constraint_car.hxx
-added	ivp/ivp_controller/ivp_constraint_fixed_keyed.cxx
-added	ivp/ivp_controller/ivp_constraint_fixed_keyed.hxx
-added	ivp/ivp_controller/ivp_constraint_local.cxx
-added	ivp/ivp_controller/ivp_constraint_local.hxx
-added	ivp/ivp_controller/ivp_constraint_types.hxx
-added	ivp/ivp_controller/ivp_controller.hxx
-added	ivp/ivp_controller/ivp_controller_airboat.cpp
-added	ivp/ivp_controller/ivp_controller_airboat.h
-added	ivp/ivp_controller/ivp_controller_buoyancy.cxx
-added	ivp/ivp_controller/ivp_controller_buoyancy.hxx
-added	ivp/ivp_controller/ivp_controller_fake_jetski.cpp
-added	ivp/ivp_controller/ivp_controller_fake_jetski.h
-added	ivp/ivp_controller/ivp_controller_floating.cxx
-added	ivp/ivp_controller/ivp_controller_floating.hxx
-added	ivp/ivp_controller/ivp_controller_golem.hxx
-added	ivp/ivp_controller/ivp_controller_motion.cxx
-added	ivp/ivp_controller/ivp_controller_motion.hxx
-added	ivp/ivp_controller/ivp_controller_raycast_car.cxx
-added	ivp/ivp_controller/ivp_controller_raycast_car.hxx
-added	ivp/ivp_controller/ivp_controller_stiff_spring.cxx
-added	ivp/ivp_controller/ivp_controller_stiff_spring.hxx
-added	ivp/ivp_controller/ivp_controller_world_frict.cxx
-added	ivp/ivp_controller/ivp_controller_world_frict.hxx
-added	ivp/ivp_controller/ivp_forcefield.cxx
-added	ivp/ivp_controller/ivp_forcefield.hxx
-added	ivp/ivp_controller/ivp_multidimensional_interp.cxx
-added	ivp/ivp_controller/ivp_multidimensional_interp.hxx
-added	ivp/ivp_controller/ivp_template_constraint.cxx
-added	ivp/ivp_controller/ivp_template_constraint.hxx
-added	ivp/ivp_intern/ivp_ball.cxx
-added	ivp/ivp_intern/ivp_calc_next_psi_solver.cxx
-added	ivp/ivp_intern/ivp_calc_next_psi_solver.hxx
-added	ivp/ivp_intern/ivp_controller_phantom.cxx
-added	ivp/ivp_intern/ivp_core.cxx
-added	ivp/ivp_intern/ivp_environment.cxx
-added	ivp/ivp_intern/ivp_friction.cxx
-added	ivp/ivp_intern/ivp_friction.hxx
-added	ivp/ivp_intern/ivp_friction_gaps.cxx
-added	ivp/ivp_intern/ivp_friction_solver.hxx
-added	ivp/ivp_intern/ivp_great_matrix.cxx
-added	ivp/ivp_intern/ivp_hull_manager.cxx
-added	ivp/ivp_intern/ivp_hull_manager_macros.hxx
-added	ivp/ivp_intern/ivp_i_controller_vhash.hxx
-added	ivp/ivp_intern/ivp_i_friction_hash.cxx
-added	ivp/ivp_intern/ivp_i_friction_hash.hxx
-added	ivp/ivp_intern/ivp_i_object_vhash.cxx
-added	ivp/ivp_intern/ivp_i_object_vhash.hxx
-added	ivp/ivp_intern/ivp_impact.cxx
-added	ivp/ivp_intern/ivp_impact.hxx
-added	ivp/ivp_intern/ivp_merge_core.cxx
-added	ivp/ivp_intern/ivp_merge_core.hxx
-added	ivp/ivp_intern/ivp_mindist_friction.cxx
-added	ivp/ivp_intern/ivp_object.cxx
-added	ivp/ivp_intern/ivp_object_attach.cxx
-added	ivp/ivp_intern/ivp_physic.cxx
-added	ivp/ivp_intern/ivp_physic_private.cxx
-added	ivp/ivp_intern/ivp_physic_private.hxx
-added	ivp/ivp_intern/ivp_polygon.cxx
-added	ivp/ivp_intern/ivp_sim_unit.cxx
-added	ivp/ivp_intern/ivp_sim_unit.hxx
-added	ivp/ivp_intern/ivp_solver_core_reaction.cxx
-added	ivp/ivp_intern/ivp_time.cxx
-added	ivp/ivp_physics/ive_graphics.hxx
-added	ivp/ivp_physics/ivp_anomaly_manager.cxx
-added	ivp/ivp_physics/ivp_anomaly_manager.hxx
-added	ivp/ivp_physics/ivp_authenticity.hxx
-added	ivp/ivp_physics/ivp_ball.hxx
-added	ivp/ivp_physics/ivp_betterdebugmanager.cxx
-added	ivp/ivp_physics/ivp_betterdebugmanager.hxx
-added	ivp/ivp_physics/ivp_betterstatisticsmanager.cxx
-added	ivp/ivp_physics/ivp_betterstatisticsmanager.hxx
-added	ivp/ivp_physics/ivp_cache_object.cxx
-added	ivp/ivp_physics/ivp_cache_object.hxx
-added	ivp/ivp_physics/ivp_contact_situation.hxx
-added	ivp/ivp_physics/ivp_core.hxx
-added	ivp/ivp_physics/ivp_core_macros.hxx
-added	ivp/ivp_physics/ivp_debug.hxx
-added	ivp/ivp_physics/ivp_debug_manager.hxx
-added	ivp/ivp_physics/ivp_environment.hxx
-added	ivp/ivp_physics/ivp_great_matrix.hxx
-added	ivp/ivp_physics/ivp_hull_manager.hxx
-added	ivp/ivp_physics/ivp_liquid_surface_descript.cxx
-added	ivp/ivp_physics/ivp_liquid_surface_descript.hxx
-added	ivp/ivp_physics/ivp_listener_hull.hxx
-added	ivp/ivp_physics/ivp_listener_object.hxx
-added	ivp/ivp_physics/ivp_listener_psi.hxx
-added	ivp/ivp_physics/ivp_material.cxx
-added	ivp/ivp_physics/ivp_material.hxx
-added	ivp/ivp_physics/ivp_object.hxx
-added	ivp/ivp_physics/ivp_object_attach.hxx
-added	ivp/ivp_physics/ivp_performancecounter.cxx
-added	ivp/ivp_physics/ivp_performancecounter.hxx
-added	ivp/ivp_physics/ivp_phantom.hxx
-added	ivp/ivp_physics/ivp_physics.hxx
-added	ivp/ivp_physics/ivp_physics.vpc
-added	ivp/ivp_physics/ivp_polygon.hxx
-added	ivp/ivp_physics/ivp_radar.hxx
-added	ivp/ivp_physics/ivp_radar_appl.hxx
-added	ivp/ivp_physics/ivp_real_object.hxx
-added	ivp/ivp_physics/ivp_solver_core_reaction.hxx
-added	ivp/ivp_physics/ivp_stat_manager_cback_con.cxx
-added	ivp/ivp_physics/ivp_stat_manager_cback_con.hxx
-added	ivp/ivp_physics/ivp_surface_manager.cxx
-added	ivp/ivp_physics/ivp_surface_manager.hxx
-added	ivp/ivp_physics/ivp_templates.cxx
-added	ivp/ivp_physics/ivp_templates.hxx
-added	ivp/ivp_physics/ivp_time.hxx
-added	ivp/ivp_physics/ivp_time_event.hxx
-added	ivp/ivp_physics/wscript
-added	ivp/ivp_surface_manager/ivp_compact_grid.hxx
-added	ivp/ivp_surface_manager/ivp_compact_surface.cxx
-added	ivp/ivp_surface_manager/ivp_compact_surface.hxx
-added	ivp/ivp_surface_manager/ivp_gridbuild_array.cxx
-added	ivp/ivp_surface_manager/ivp_gridbuild_array.hxx
-added	ivp/ivp_surface_manager/ivp_surman_grid.cxx
-added	ivp/ivp_surface_manager/ivp_surman_grid.hxx
-added	ivp/ivp_surface_manager/ivp_surman_polygon.cxx
-added	ivp/ivp_surface_manager/ivp_surman_polygon.hxx
-added	ivp/ivp_utility/ivu_active_value.cxx
-added	ivp/ivp_utility/ivu_active_value.hxx
-added	ivp/ivp_utility/ivu_active_value_hash.hxx
-added	ivp/ivp_utility/ivu_bigvector.cxx
-added	ivp/ivp_utility/ivu_bigvector.hxx
-added	ivp/ivp_utility/ivu_diff_hash.hxx
-added	ivp/ivp_utility/ivu_float.hxx
-added	ivp/ivp_utility/ivu_fvector.hxx
-added	ivp/ivp_utility/ivu_geometry.cxx
-added	ivp/ivp_utility/ivu_geometry.hxx
-added	ivp/ivp_utility/ivu_hash.cxx
-added	ivp/ivp_utility/ivu_hash.hxx
-added	ivp/ivp_utility/ivu_linear.cxx
-added	ivp/ivp_utility/ivu_linear.hxx
-added	ivp/ivp_utility/ivu_linear_double.hxx
-added	ivp/ivp_utility/ivu_linear_macros.hxx
-added	ivp/ivp_utility/ivu_linear_piii.hxx
-added	ivp/ivp_utility/ivu_linear_ps2.hxx
-added	ivp/ivp_utility/ivu_linear_software.hxx
-added	ivp/ivp_utility/ivu_linear_willamette.hxx
-added	ivp/ivp_utility/ivu_list.hxx
-added	ivp/ivp_utility/ivu_mapping.cxx
-added	ivp/ivp_utility/ivu_mapping.hxx
-added	ivp/ivp_utility/ivu_matrix_macros.hxx
-added	ivp/ivp_utility/ivu_memory.cxx
-added	ivp/ivp_utility/ivu_memory.hxx
-added	ivp/ivp_utility/ivu_min_hash.cxx
-added	ivp/ivp_utility/ivu_min_hash.hxx
-added	ivp/ivp_utility/ivu_min_list.cxx
-added	ivp/ivp_utility/ivu_min_list.hxx
-added	ivp/ivp_utility/ivu_os_dep.cxx
-added	ivp/ivp_utility/ivu_ps2.hxx
-added	ivp/ivp_utility/ivu_quat.cxx
-added	ivp/ivp_utility/ivu_quat.hxx
-added	ivp/ivp_utility/ivu_set.hxx
-added	ivp/ivp_utility/ivu_string.cxx
-added	ivp/ivp_utility/ivu_string.hxx
-added	ivp/ivp_utility/ivu_string_hash.hxx
-added	ivp/ivp_utility/ivu_types.cxx
-added	ivp/ivp_utility/ivu_types.hxx
-added	ivp/ivp_utility/ivu_vector.cxx
-added	ivp/ivp_utility/ivu_vector.hxx
-added	ivp/ivp_utility/ivu_vhash.cxx
-added	ivp/ivp_utility/ivu_vhash.hxx
-added	ivp/ivp_utility/shortestdistanceutil.h
-added	launcher/launcher_linux.mak
-added	launcher/launcher_linux.vpj
-changed	launcher_main/main.cpp
-added	localize/localize_linux.cpp
-added	matchmaking/matchmaking_linux32_portal2.mak
-added	matchmaking/matchmaking_portal2_linux.mak
-added	matchmaking/matchmaking_portal2_linux.vpj
-added	matchmaking/matchmakingbase_linux32.mak
-changed	matchmaking/mm_dlc.cpp
-changed	matchmaking/mm_session_offline_custom.cpp
-changed	matchmaking/player.cpp
-changed	matchmaking/playermanager.cpp
-changed	matchmaking/portal2/mm_title.cpp
-changed	matchmaking/portal2/mm_title_gamesettingsmgr.cpp
-changed	matchmaking/steam_apihook.cpp
-changed	materialsystem/cmaterial.cpp
-changed	materialsystem/cmaterialsystem.cpp
-changed	materialsystem/cmaterialvar.cpp
-changed	materialsystem/materialsystem.vpc
-added	materialsystem/materialsystem_linux.mak
-added	materialsystem/materialsystem_linux.vpj
-added	materialsystem/shaderapidx9/shaderapidx9_linux.mak
-added	materialsystem/shaderapidx9/shaderapidx9_linux.vpj
-changed	materialsystem/shaderapidx9/shaderdevicedx8.cpp
-added	materialsystem/shaderapiempty/shaderapiempty_linux.mak
-added	materialsystem/shaderapiempty/shaderapiempty_linux.vpj
-added	materialsystem/shaderlib/shaderlib_linux.mak
-added	materialsystem/shaderlib/shaderlib_linux.vpj
-added	materialsystem/stdshaders/stdshader_dx9_linux.mak
-added	materialsystem/stdshaders/stdshader_dx9_linux.vpj
-added	mathlib/mathlib_linux.mak
-added	mathlib/mathlib_linux.vpj
-added	mathlib/mathlib_linux32.mak
-added	meshutils/meshutils_linux32.mak
-added	particles/particles_linux32.mak
-changed	public/puzzlemaker/puzzlemaker.h
-changed	public/togl/linuxwin/glmdisplay.h
-added	puzzlemaker/puzzlemaker_stub.cpp
-added	raytrace/raytrace_linux32.mak
-added	responserules/runtime/criteriaset.cpp
-added	responserules/runtime/response_system.cpp
-added	responserules/runtime/response_types.cpp
-added	responserules/runtime/response_types_internal.cpp
-added	responserules/runtime/responserules_runtime.vpc
-added	responserules/runtime/rr_response.cpp
-added	responserules/runtime/rr_speechconcept.cpp
-added	responserules/runtime/rrbase.h
-added	responserules/runtime/rrrlib.cpp
-added	scenefilecache/scenefilecache_linux.mak
-added	scenefilecache/scenefilecache_linux.vpj
-added	soundemittersystem/soundemittersystem_linux.mak
-added	soundemittersystem/soundemittersystem_linux.vpj
-changed	soundemittersystem/soundemittersystembase.cpp
-added	studiorender/studiorender_linux.mak
-added	studiorender/studiorender_linux.vpj
-added	sync_linux_runtime.sh
-added	thirdparty/SDL2/SDL_mixer.h
-added	thirdparty/libpng-1.5.2/png.h
-added	thirdparty/libpng-1.5.2/pngconf.h
-added	thirdparty/libpng-1.5.2/pnglibconf.h
-added	thirdparty/libpng-1.5.2/pngpriv.h
-added	thirdparty/libpng-1.5.2/pngstruct.h
-changed	thirdparty/protobuf-2.3.0/config.guess
-changed	thirdparty/protobuf-2.3.0/config.sub
-changed	thirdparty/protobuf-2.3.0/configure
-changed	thirdparty/protobuf-2.3.0/depcomp
-changed	thirdparty/protobuf-2.3.0/gtest/build-aux/config.guess
-changed	thirdparty/protobuf-2.3.0/gtest/build-aux/config.h.in
-changed	thirdparty/protobuf-2.3.0/gtest/build-aux/config.sub
-changed	thirdparty/protobuf-2.3.0/gtest/build-aux/depcomp
-changed	thirdparty/protobuf-2.3.0/gtest/build-aux/install-sh
-changed	thirdparty/protobuf-2.3.0/gtest/build-aux/ltmain.sh
-changed	thirdparty/protobuf-2.3.0/gtest/build-aux/missing
-changed	thirdparty/protobuf-2.3.0/gtest/configure
-changed	thirdparty/protobuf-2.3.0/install-sh
-changed	thirdparty/protobuf-2.3.0/missing
-changed	thirdparty/protobuf-2.3.0/src/google/protobuf/message.cc
-changed	tier0/cpu_posix.cpp
-added	tier0/tier0_linux32.mak
-changed	tier1/strtools.cpp
-added	tier1/tier1_linux32.mak
-added	tier2/tier2_linux32.mak
-added	tier3/tier3_linux32.mak
-changed	togl/linuxwin/glmgrbasics.cpp
-changed	togl/togl.vpc
-added	togl/togl_linux.mak
-added	togl/togl_linux.vpj
-added	utils/bzip2/bzip2_linux.mak
-added	utils/bzip2/bzip2_linux.vpj
-added	utils/jpeglib/jpeglib_linux32.mak
-changed	utils/vbsp/boundbox.cpp
-added	utils/vbsp/vbsp_linux.mak
-added	utils/vbsp/vbsp_linux.vpj
-added	utils/vrad/vrad_dll_linux.mak
-added	utils/vrad/vrad_dll_linux.vpj
-added	utils/vrad_launcher/vrad_launcher_linux.mak
-added	utils/vrad_launcher/vrad_launcher_linux.vpj
-added	utils/vvis/vvis_dll_linux.mak
-added	utils/vvis/vvis_dll_linux.vpj
-added	utils/vvis_launcher/vvis_launcher_linux.mak
-added	utils/vvis_launcher/vvis_launcher_linux.vpj
-added	vgui2/matsys_controls/matsys_controls_linux32.mak
-changed	vgui2/src/inputwin32.cpp
-added	vgui2/src/vgui_dll_linux.mak
-added	vgui2/src/vgui_dll_linux.vpj
-changed	vgui2/src/vpanel.cpp
-changed	vgui2/vgui_controls/panel.cpp
-added	vgui2/vgui_controls/vgui_controls_linux32.mak
-added	vgui2/vgui_surfacelib/vgui_surfacelib_linux.mak
-added	vgui2/vgui_surfacelib/vgui_surfacelib_linux.vpj
-changed	vguimatsurface/matsystemsurface.cpp
-added	vguimatsurface/vguimatsurface_linux.mak
-added	vguimatsurface/vguimatsurface_linux.vpj
-added	videocfg/videocfg_linux32.mak
-changed	vpc_scripts/loadaddress.vpc
-changed	vpc_scripts/projects.vgc
-added	vphysics/cbase.h
-added	vphysics/convert.cpp
-added	vphysics/convert.h
-added	vphysics/ledgewriter.cpp
-added	vphysics/ledgewriter.h
-added	vphysics/linear_solver.cpp
-added	vphysics/linear_solver.h
-added	vphysics/main.cpp
-added	vphysics/perftest/perftest.cpp
-added	vphysics/perftest/perftest.vpc
-added	vphysics/perftest/stdafx.h
-added	vphysics/physics_airboat.cpp
-added	vphysics/physics_airboat.h
-added	vphysics/physics_collide.cpp
-added	vphysics/physics_constraint.cpp
-added	vphysics/physics_constraint.h
-added	vphysics/physics_controller_raycast_vehicle.cpp
-added	vphysics/physics_controller_raycast_vehicle.h
-added	vphysics/physics_environment.cpp
-added	vphysics/physics_environment.h
-added	vphysics/physics_fluid.cpp
-added	vphysics/physics_fluid.h
-added	vphysics/physics_friction.cpp
-added	vphysics/physics_friction.h
-added	vphysics/physics_material.cpp
-added	vphysics/physics_material.h
-added	vphysics/physics_motioncontroller.cpp
-added	vphysics/physics_motioncontroller.h
-added	vphysics/physics_object.cpp
-added	vphysics/physics_object.h
-added	vphysics/physics_shadow.cpp
-added	vphysics/physics_shadow.h
-added	vphysics/physics_spring.cpp
-added	vphysics/physics_spring.h
-added	vphysics/physics_trace.h
-added	vphysics/physics_vehicle.cpp
-added	vphysics/physics_vehicle.h
-added	vphysics/physics_virtualmesh.cpp
-added	vphysics/physics_virtualmesh.h
-added	vphysics/stdafx.cpp
-added	vphysics/trace.cpp
-added	vphysics/traceperf/stdafx.cpp
-added	vphysics/traceperf/stdafx.h
-added	vphysics/traceperf/traceperf.cpp
-added	vphysics/traceperf/traceperf.vpc
-added	vphysics/vcollide_parse.cpp
-added	vphysics/vcollide_parse_private.h
-added	vphysics/vphysics.vpc
-added	vphysics/vphysics_internal.h
-added	vphysics/vphysics_saverestore.cpp
-added	vphysics/vphysics_saverestore.h
-added	vphysics/wscript
-added	vphysics/xbox/xbox.def
-added	vpklib/vpklib_linux32.mak
-added	vscript/languages/squirrel/vsquirrel/init_nut.h
-changed	vscript/vscript.vpc
-added	vscript/vscript_linux.mak
-added	vscript/vscript_linux.vpj
-added	vstdlib/vstdlib_linux32.mak
-changed	vstdlib/vstrtools.cpp
-added	vtf/vtf_linux32.mak
+overlay/MANIFEST.txt
+overlay/game/client/portal2/generated_proto/base_gcmessages.pb.cc
+overlay/game/client/portal2/generated_proto/base_gcmessages.pb.h
+overlay/game/client/portal2/generated_proto/steammessages.pb.cc
+overlay/game/client/portal2/generated_proto/steammessages.pb.h
+overlay/game/server/portal2/generated_proto/base_gcmessages.pb.cc
+overlay/game/server/portal2/generated_proto/base_gcmessages.pb.h
+overlay/game/server/portal2/generated_proto/steammessages.pb.cc
+overlay/game/server/portal2/generated_proto/steammessages.pb.h
+overlay/gcsdk/generated_proto/gcsdk_gcmessages.pb.cc
+overlay/gcsdk/generated_proto/gcsdk_gcmessages.pb.h
+overlay/gcsdk/generated_proto/steammessages.pb.cc
+overlay/gcsdk/generated_proto/steammessages.pb.h
+overlay/ivp/havana/havana_constraints.vpc
+overlay/ivp/havana/havok/hk_base/array/array.cpp
+overlay/ivp/havana/havok/hk_base/array/array.h
+overlay/ivp/havana/havok/hk_base/array/array.inl
+overlay/ivp/havana/havok/hk_base/array/pre_allocated_array.h
+overlay/ivp/havana/havok/hk_base/base.h
+overlay/ivp/havana/havok/hk_base/base_types.cpp
+overlay/ivp/havana/havok/hk_base/base_types.h
+overlay/ivp/havana/havok/hk_base/console.cpp
+overlay/ivp/havana/havok/hk_base/console.h
+overlay/ivp/havana/havok/hk_base/display.h
+overlay/ivp/havana/havok/hk_base/hash/hash.cpp
+overlay/ivp/havana/havok/hk_base/hash/hash.h
+overlay/ivp/havana/havok/hk_base/hash/hash.inl
+overlay/ivp/havana/havok/hk_base/hk_base.vpc
+overlay/ivp/havana/havok/hk_base/id_server/id_server.cpp
+overlay/ivp/havana/havok/hk_base/id_server/id_server.h
+overlay/ivp/havana/havok/hk_base/id_server/id_server.inl
+overlay/ivp/havana/havok/hk_base/memory/memory.cpp
+overlay/ivp/havana/havok/hk_base/memory/memory.h
+overlay/ivp/havana/havok/hk_base/memory/memory.inl
+overlay/ivp/havana/havok/hk_base/memory/memory_managed_virtual_class.h
+overlay/ivp/havana/havok/hk_base/memory/memory_util.cpp
+overlay/ivp/havana/havok/hk_base/memory/memory_util.h
+overlay/ivp/havana/havok/hk_base/stdafx.h
+overlay/ivp/havana/havok/hk_base/stopwatch/stopwatch.cpp
+overlay/ivp/havana/havok/hk_base/stopwatch/stopwatch.h
+overlay/ivp/havana/havok/hk_base/stopwatch/stopwatch_qpt.inl
+overlay/ivp/havana/havok/hk_base/string/string.cpp
+overlay/ivp/havana/havok/hk_base/string/string.h
+overlay/ivp/havana/havok/hk_base/util.h
+overlay/ivp/havana/havok/hk_base/wscript
+overlay/ivp/havana/havok/hk_math/base_math.h
+overlay/ivp/havana/havok/hk_math/dense_vector.cpp
+overlay/ivp/havana/havok/hk_math/dense_vector.h
+overlay/ivp/havana/havok/hk_math/dense_vector.inl
+overlay/ivp/havana/havok/hk_math/densematrix.cpp
+overlay/ivp/havana/havok/hk_math/densematrix.h
+overlay/ivp/havana/havok/hk_math/densematrix.inl
+overlay/ivp/havana/havok/hk_math/densematrix_util.cpp
+overlay/ivp/havana/havok/hk_math/densematrix_util.h
+overlay/ivp/havana/havok/hk_math/densematrix_util.inl
+overlay/ivp/havana/havok/hk_math/diagonal_matrix.h
+overlay/ivp/havana/havok/hk_math/eulerangles.cpp
+overlay/ivp/havana/havok/hk_math/eulerangles.h
+overlay/ivp/havana/havok/hk_math/gauss_elimination/gauss_elimination.cpp
+overlay/ivp/havana/havok/hk_math/gauss_elimination/gauss_elimination.h
+overlay/ivp/havana/havok/hk_math/hk_math.vpc
+overlay/ivp/havana/havok/hk_math/incr_lu/incr_lu.cpp
+overlay/ivp/havana/havok/hk_math/incr_lu/incr_lu.h
+overlay/ivp/havana/havok/hk_math/interval.h
+overlay/ivp/havana/havok/hk_math/lcp/lcp_solver.cpp
+overlay/ivp/havana/havok/hk_math/lcp/lcp_solver.h
+overlay/ivp/havana/havok/hk_math/math.cpp
+overlay/ivp/havana/havok/hk_math/math.inl
+overlay/ivp/havana/havok/hk_math/matrix/matrix_inverter.h
+overlay/ivp/havana/havok/hk_math/matrix3.cpp
+overlay/ivp/havana/havok/hk_math/matrix3.h
+overlay/ivp/havana/havok/hk_math/matrix3.inl
+overlay/ivp/havana/havok/hk_math/odesolve.cpp
+overlay/ivp/havana/havok/hk_math/odesolve.h
+overlay/ivp/havana/havok/hk_math/plane.cpp
+overlay/ivp/havana/havok/hk_math/plane.h
+overlay/ivp/havana/havok/hk_math/plane.inl
+overlay/ivp/havana/havok/hk_math/qtransform.h
+overlay/ivp/havana/havok/hk_math/qtransform.inl
+overlay/ivp/havana/havok/hk_math/quaternion/quaternion.cpp
+overlay/ivp/havana/havok/hk_math/quaternion/quaternion.h
+overlay/ivp/havana/havok/hk_math/quaternion/quaternion.inl
+overlay/ivp/havana/havok/hk_math/quaternion/quaternion_util.cpp
+overlay/ivp/havana/havok/hk_math/quaternion/quaternion_util.h
+overlay/ivp/havana/havok/hk_math/ray.h
+overlay/ivp/havana/havok/hk_math/ray.inl
+overlay/ivp/havana/havok/hk_math/real_array_util.h
+overlay/ivp/havana/havok/hk_math/rotation.cpp
+overlay/ivp/havana/havok/hk_math/rotation.h
+overlay/ivp/havana/havok/hk_math/rotation.inl
+overlay/ivp/havana/havok/hk_math/spatial_matrix.cpp
+overlay/ivp/havana/havok/hk_math/spatial_matrix.h
+overlay/ivp/havana/havok/hk_math/spatial_matrix.inl
+overlay/ivp/havana/havok/hk_math/spatial_vector.cpp
+overlay/ivp/havana/havok/hk_math/spatial_vector.h
+overlay/ivp/havana/havok/hk_math/spatial_vector.inl
+overlay/ivp/havana/havok/hk_math/stdafx.h
+overlay/ivp/havana/havok/hk_math/transform.cpp
+overlay/ivp/havana/havok/hk_math/transform.h
+overlay/ivp/havana/havok/hk_math/transform.inl
+overlay/ivp/havana/havok/hk_math/types.h
+overlay/ivp/havana/havok/hk_math/vecmath.cpp
+overlay/ivp/havana/havok/hk_math/vecmath.h
+overlay/ivp/havana/havok/hk_math/vector3/vector3.cpp
+overlay/ivp/havana/havok/hk_math/vector3/vector3.h
+overlay/ivp/havana/havok/hk_math/vector3/vector3.inl
+overlay/ivp/havana/havok/hk_math/vector3/vector3_util.cpp
+overlay/ivp/havana/havok/hk_math/vector3/vector3_util.h
+overlay/ivp/havana/havok/hk_math/vector3/vector3_util.inl
+overlay/ivp/havana/havok/hk_math/vector4.cpp
+overlay/ivp/havana/havok/hk_math/vector4.h
+overlay/ivp/havana/havok/hk_math/vector4.inl
+overlay/ivp/havana/havok/hk_math/vector_fpu/vector_fpu.h
+overlay/ivp/havana/havok/hk_math/vector_fpu/vector_fpu.inl
+overlay/ivp/havana/havok/hk_math/wscript
+overlay/ivp/havana/havok/hk_mopp/ivp_compact_mopp.hxx
+overlay/ivp/havana/havok/hk_mopp/ivp_surbuild_mopp.hxx
+overlay/ivp/havana/havok/hk_mopp/ivp_surman_mopp.hxx
+overlay/ivp/havana/havok/hk_physics/constraint/ball_socket/ball_socket_bp.h
+overlay/ivp/havana/havok/hk_physics/constraint/ball_socket/ball_socket_constraint.cpp
+overlay/ivp/havana/havok/hk_physics/constraint/ball_socket/ball_socket_constraint.h
+overlay/ivp/havana/havok/hk_physics/constraint/breakable_constraint/breakable_constraint.cpp
+overlay/ivp/havana/havok/hk_physics/constraint/breakable_constraint/breakable_constraint.h
+overlay/ivp/havana/havok/hk_physics/constraint/breakable_constraint/breakable_constraint_bp.h
+overlay/ivp/havana/havok/hk_physics/constraint/car_wheel/car_wheel_bp.h
+overlay/ivp/havana/havok/hk_physics/constraint/car_wheel/car_wheel_constraint.cpp
+overlay/ivp/havana/havok/hk_physics/constraint/car_wheel/car_wheel_constraint.h
+overlay/ivp/havana/havok/hk_physics/constraint/car_wheel/car_wheel_constraint.inl
+overlay/ivp/havana/havok/hk_physics/constraint/constraint.cpp
+overlay/ivp/havana/havok/hk_physics/constraint/constraint.h
+overlay/ivp/havana/havok/hk_physics/constraint/constraint_bp.h
+overlay/ivp/havana/havok/hk_physics/constraint/constraint_limit.h
+overlay/ivp/havana/havok/hk_physics/constraint/fixed/fixed_bp.h
+overlay/ivp/havana/havok/hk_physics/constraint/fixed/fixed_constraint.cpp
+overlay/ivp/havana/havok/hk_physics/constraint/fixed/fixed_constraint.h
+overlay/ivp/havana/havok/hk_physics/constraint/hinge/hinge_bp.h
+overlay/ivp/havana/havok/hk_physics/constraint/hinge/hinge_bp_builder.cpp
+overlay/ivp/havana/havok/hk_physics/constraint/hinge/hinge_bp_builder.h
+overlay/ivp/havana/havok/hk_physics/constraint/hinge/hinge_constraint.cpp
+overlay/ivp/havana/havok/hk_physics/constraint/hinge/hinge_constraint.h
+overlay/ivp/havana/havok/hk_physics/constraint/limited_ball_socket/limited_ball_socket_bp.h
+overlay/ivp/havana/havok/hk_physics/constraint/limited_ball_socket/limited_ball_socket_constraint.cpp
+overlay/ivp/havana/havok/hk_physics/constraint/limited_ball_socket/limited_ball_socket_constraint.h
+overlay/ivp/havana/havok/hk_physics/constraint/local_constraint_system/local_constraint_system.cpp
+overlay/ivp/havana/havok/hk_physics/constraint/local_constraint_system/local_constraint_system.h
+overlay/ivp/havana/havok/hk_physics/constraint/local_constraint_system/local_constraint_system_bp.h
+overlay/ivp/havana/havok/hk_physics/constraint/prismatic/prismatic_bp.h
+overlay/ivp/havana/havok/hk_physics/constraint/prismatic/prismatic_constraint.cpp
+overlay/ivp/havana/havok/hk_physics/constraint/prismatic/prismatic_constraint.h
+overlay/ivp/havana/havok/hk_physics/constraint/pulley/pulley_bp.h
+overlay/ivp/havana/havok/hk_physics/constraint/pulley/pulley_constraint.cpp
+overlay/ivp/havana/havok/hk_physics/constraint/pulley/pulley_constraint.h
+overlay/ivp/havana/havok/hk_physics/constraint/ragdoll/ragdoll_constraint.cpp
+overlay/ivp/havana/havok/hk_physics/constraint/ragdoll/ragdoll_constraint.h
+overlay/ivp/havana/havok/hk_physics/constraint/ragdoll/ragdoll_constraint_bp.h
+overlay/ivp/havana/havok/hk_physics/constraint/ragdoll/ragdoll_constraint_bp_builder.cpp
+overlay/ivp/havana/havok/hk_physics/constraint/ragdoll/ragdoll_constraint_bp_builder.h
+overlay/ivp/havana/havok/hk_physics/constraint/stiff_spring/stiff_spring_bp.h
+overlay/ivp/havana/havok/hk_physics/constraint/stiff_spring/stiff_spring_constraint.cpp
+overlay/ivp/havana/havok/hk_physics/constraint/stiff_spring/stiff_spring_constraint.h
+overlay/ivp/havana/havok/hk_physics/constraint/util/constraint_limit_util.h
+overlay/ivp/havana/havok/hk_physics/core/core.h
+overlay/ivp/havana/havok/hk_physics/core/rigid_body_core.cpp
+overlay/ivp/havana/havok/hk_physics/core/vm_query.h
+overlay/ivp/havana/havok/hk_physics/core/vm_query_builder/mass_relative_vector3.h
+overlay/ivp/havana/havok/hk_physics/core/vm_query_builder/vm_query_builder.h
+overlay/ivp/havana/havok/hk_physics/effector/rigid_body_binary_effector.cpp
+overlay/ivp/havana/havok/hk_physics/physics.h
+overlay/ivp/havana/havok/hk_physics/simunit/psi_info.h
+overlay/ivp/havana/havok/hk_physics/types/blueprint.h
+overlay/ivp/havana/havok/hk_physics/types/blueprint.inl
+overlay/ivp/havana/havok/hk_physics/types/blueprint_types.h
+overlay/ivp/havana/havok/hk_physics/types/manager.h
+overlay/ivp/havana/havok/hk_physics/types/object.cpp
+overlay/ivp/havana/havok/hk_physics/types/object.h
+overlay/ivp/havana/havok/hk_physics/types/object.inl
+overlay/ivp/havana/havok/hk_physics/types/sorted_set.cpp
+overlay/ivp/havana/havok/hk_physics/types/sorted_set.h
+overlay/ivp/havana/havok/hk_physics/types/types.cpp
+overlay/ivp/havana/havok/hk_physics/types/types.h
+overlay/ivp/havana/wscript
+overlay/ivp/ivp_collision/ivp_3d_solver.cxx
+overlay/ivp/ivp_collision/ivp_3d_solver.hxx
+overlay/ivp/ivp_collision/ivp_cache_ledge_point.hxx
+overlay/ivp/ivp_collision/ivp_clustering_longrange.cxx
+overlay/ivp/ivp_collision/ivp_clustering_longrange.hxx
+overlay/ivp/ivp_collision/ivp_clustering_lrange_hash.cxx
+overlay/ivp/ivp_collision/ivp_clustering_lrange_hash.hxx
+overlay/ivp/ivp_collision/ivp_clustering_visual_hash.cxx
+overlay/ivp/ivp_collision/ivp_clustering_visual_hash.hxx
+overlay/ivp/ivp_collision/ivp_clustering_visualizer.cxx
+overlay/ivp/ivp_collision/ivp_clustering_visualizer.hxx
+overlay/ivp/ivp_collision/ivp_coll_del_root_mindist.cxx
+overlay/ivp/ivp_collision/ivp_collision.hxx
+overlay/ivp/ivp_collision/ivp_collision_filter.cxx
+overlay/ivp/ivp_collision/ivp_collision_filter.hxx
+overlay/ivp/ivp_collision/ivp_compact_ledge.cxx
+overlay/ivp/ivp_collision/ivp_compact_ledge.hxx
+overlay/ivp/ivp_collision/ivp_compact_ledge_solver.cxx
+overlay/ivp/ivp_collision/ivp_compact_ledge_solver.hxx
+overlay/ivp/ivp_collision/ivp_i_collision_vhash.cxx
+overlay/ivp/ivp_collision/ivp_i_collision_vhash.hxx
+overlay/ivp/ivp_collision/ivp_listener_collision.hxx
+overlay/ivp/ivp_collision/ivp_mindist.cxx
+overlay/ivp/ivp_collision/ivp_mindist.hxx
+overlay/ivp/ivp_collision/ivp_mindist_debug.cxx
+overlay/ivp/ivp_collision/ivp_mindist_event.cxx
+overlay/ivp/ivp_collision/ivp_mindist_event.hxx
+overlay/ivp/ivp_collision/ivp_mindist_intern.hxx
+overlay/ivp/ivp_collision/ivp_mindist_macros.hxx
+overlay/ivp/ivp_collision/ivp_mindist_mcases.cxx
+overlay/ivp/ivp_collision/ivp_mindist_minimize.cxx
+overlay/ivp/ivp_collision/ivp_mindist_minimize.hxx
+overlay/ivp/ivp_collision/ivp_mindist_recursive.cxx
+overlay/ivp/ivp_collision/ivp_oo_watcher.cxx
+overlay/ivp/ivp_collision/ivp_range_manager.cxx
+overlay/ivp/ivp_collision/ivp_range_manager.hxx
+overlay/ivp/ivp_collision/ivp_ray_solver.cxx
+overlay/ivp/ivp_collision/ivp_ray_solver.hxx
+overlay/ivp/ivp_collision/ivp_sphere_solver.cxx
+overlay/ivp/ivp_collision/ivp_sphere_solver.hxx
+overlay/ivp/ivp_collision/ivp_universe_manager.hxx
+overlay/ivp/ivp_compact_builder/3dsimport_co.cxx
+overlay/ivp/ivp_compact_builder/3dsimport_load.cxx
+overlay/ivp/ivp_compact_builder/3dsimport_load.hxx
+overlay/ivp/ivp_compact_builder/3dsimport_out.cxx
+overlay/ivp/ivp_compact_builder/geompack.hxx
+overlay/ivp/ivp_compact_builder/geompack_cutfac.cxx
+overlay/ivp/ivp_compact_builder/geompack_cvdec3.cxx
+overlay/ivp/ivp_compact_builder/geompack_drdec3.cxx
+overlay/ivp/ivp_compact_builder/geompack_dsphdc.cxx
+overlay/ivp/ivp_compact_builder/geompack_edght.cxx
+overlay/ivp/ivp_compact_builder/geompack_initcb.cxx
+overlay/ivp/ivp_compact_builder/geompack_insed3.cxx
+overlay/ivp/ivp_compact_builder/geompack_insfac.cxx
+overlay/ivp/ivp_compact_builder/geompack_insvr3.cxx
+overlay/ivp/ivp_compact_builder/geompack_prime.cxx
+overlay/ivp/ivp_compact_builder/geompack_ptpolg.cxx
+overlay/ivp/ivp_compact_builder/geompack_resedg.cxx
+overlay/ivp/ivp_compact_builder/ivp_compact_ledge_gen.cxx
+overlay/ivp/ivp_compact_builder/ivp_compact_ledge_gen.hxx
+overlay/ivp/ivp_compact_builder/ivp_compact_modify.cxx
+overlay/ivp/ivp_compact_builder/ivp_compact_modify.hxx
+overlay/ivp/ivp_compact_builder/ivp_compact_recursive.cxx
+overlay/ivp/ivp_compact_builder/ivp_compact_recursive.hxx
+overlay/ivp/ivp_compact_builder/ivp_compactbuilder.vpc
+overlay/ivp/ivp_compact_builder/ivp_convex_decompositor.cxx
+overlay/ivp/ivp_compact_builder/ivp_convex_decompositor.hxx
+overlay/ivp/ivp_compact_builder/ivp_halfspacesoup.cxx
+overlay/ivp/ivp_compact_builder/ivp_halfspacesoup.hxx
+overlay/ivp/ivp_compact_builder/ivp_i_fpoint_vhash.cxx
+overlay/ivp/ivp_compact_builder/ivp_i_fpoint_vhash.hxx
+overlay/ivp/ivp_compact_builder/ivp_i_point_vhash.cxx
+overlay/ivp/ivp_compact_builder/ivp_i_point_vhash.hxx
+overlay/ivp/ivp_compact_builder/ivp_object_polygon_tetra.cxx
+overlay/ivp/ivp_compact_builder/ivp_object_polygon_tetra.hxx
+overlay/ivp/ivp_compact_builder/ivp_rot_inertia_solver.cxx
+overlay/ivp/ivp_compact_builder/ivp_rot_inertia_solver.hxx
+overlay/ivp/ivp_compact_builder/ivp_surbuild_3ds.hxx
+overlay/ivp/ivp_compact_builder/ivp_surbuild_halfspacesoup.cxx
+overlay/ivp/ivp_compact_builder/ivp_surbuild_halfspacesoup.hxx
+overlay/ivp/ivp_compact_builder/ivp_surbuild_ledge_soup.cxx
+overlay/ivp/ivp_compact_builder/ivp_surbuild_ledge_soup.hxx
+overlay/ivp/ivp_compact_builder/ivp_surbuild_pointsoup.cxx
+overlay/ivp/ivp_compact_builder/ivp_surbuild_pointsoup.hxx
+overlay/ivp/ivp_compact_builder/ivp_surbuild_polygon_convex.cxx
+overlay/ivp/ivp_compact_builder/ivp_surbuild_polygon_convex.hxx
+overlay/ivp/ivp_compact_builder/ivp_surbuild_polyhdrn_cncv.cxx
+overlay/ivp/ivp_compact_builder/ivp_surbuild_polyhdrn_cncv.hxx
+overlay/ivp/ivp_compact_builder/ivp_surbuild_q12.cxx
+overlay/ivp/ivp_compact_builder/ivp_surbuild_q12.hxx
+overlay/ivp/ivp_compact_builder/ivp_template_surbuild.hxx
+overlay/ivp/ivp_compact_builder/ivp_templates_intern.cxx
+overlay/ivp/ivp_compact_builder/ivp_templates_intern.hxx
+overlay/ivp/ivp_compact_builder/ivp_tetra_intrude.cxx
+overlay/ivp/ivp_compact_builder/ivp_tetra_intrude.hxx
+overlay/ivp/ivp_compact_builder/ivp_triangle_gen.hxx
+overlay/ivp/ivp_compact_builder/ivv_cluster_min_hash.cxx
+overlay/ivp/ivp_compact_builder/ivv_cluster_min_hash.hxx
+overlay/ivp/ivp_compact_builder/qhull.cxx
+overlay/ivp/ivp_compact_builder/qhull.hxx
+overlay/ivp/ivp_compact_builder/qhull_a.hxx
+overlay/ivp/ivp_compact_builder/qhull_geom.cxx
+overlay/ivp/ivp_compact_builder/qhull_geom.hxx
+overlay/ivp/ivp_compact_builder/qhull_geom2.cxx
+overlay/ivp/ivp_compact_builder/qhull_global.cxx
+overlay/ivp/ivp_compact_builder/qhull_io.cxx
+overlay/ivp/ivp_compact_builder/qhull_io.hxx
+overlay/ivp/ivp_compact_builder/qhull_mem.cxx
+overlay/ivp/ivp_compact_builder/qhull_mem.hxx
+overlay/ivp/ivp_compact_builder/qhull_merge.cxx
+overlay/ivp/ivp_compact_builder/qhull_merge.hxx
+overlay/ivp/ivp_compact_builder/qhull_poly.cxx
+overlay/ivp/ivp_compact_builder/qhull_poly.hxx
+overlay/ivp/ivp_compact_builder/qhull_poly2.cxx
+overlay/ivp/ivp_compact_builder/qhull_qset.cxx
+overlay/ivp/ivp_compact_builder/qhull_qset.hxx
+overlay/ivp/ivp_compact_builder/qhull_stat.cxx
+overlay/ivp/ivp_compact_builder/qhull_stat.hxx
+overlay/ivp/ivp_compact_builder/qhull_user.cxx
+overlay/ivp/ivp_compact_builder/qhull_user.hxx
+overlay/ivp/ivp_compact_builder/stdafx.h
+overlay/ivp/ivp_compact_builder/wscript
+overlay/ivp/ivp_controller/ivp_actuator.cxx
+overlay/ivp/ivp_controller/ivp_actuator.hxx
+overlay/ivp/ivp_controller/ivp_actuator_info.hxx
+overlay/ivp/ivp_controller/ivp_actuator_spring.cxx
+overlay/ivp/ivp_controller/ivp_actuator_spring.hxx
+overlay/ivp/ivp_controller/ivp_attacher_to_cores.hxx
+overlay/ivp/ivp_controller/ivp_buoyancy_solver.cxx
+overlay/ivp/ivp_controller/ivp_buoyancy_solver.hxx
+overlay/ivp/ivp_controller/ivp_car_system.cxx
+overlay/ivp/ivp_controller/ivp_car_system.hxx
+overlay/ivp/ivp_controller/ivp_constraint.cxx
+overlay/ivp/ivp_controller/ivp_constraint.hxx
+overlay/ivp/ivp_controller/ivp_constraint_car.cxx
+overlay/ivp/ivp_controller/ivp_constraint_car.hxx
+overlay/ivp/ivp_controller/ivp_constraint_fixed_keyed.cxx
+overlay/ivp/ivp_controller/ivp_constraint_fixed_keyed.hxx
+overlay/ivp/ivp_controller/ivp_constraint_local.cxx
+overlay/ivp/ivp_controller/ivp_constraint_local.hxx
+overlay/ivp/ivp_controller/ivp_constraint_types.hxx
+overlay/ivp/ivp_controller/ivp_controller.hxx
+overlay/ivp/ivp_controller/ivp_controller_airboat.cpp
+overlay/ivp/ivp_controller/ivp_controller_airboat.h
+overlay/ivp/ivp_controller/ivp_controller_buoyancy.cxx
+overlay/ivp/ivp_controller/ivp_controller_buoyancy.hxx
+overlay/ivp/ivp_controller/ivp_controller_fake_jetski.cpp
+overlay/ivp/ivp_controller/ivp_controller_fake_jetski.h
+overlay/ivp/ivp_controller/ivp_controller_floating.cxx
+overlay/ivp/ivp_controller/ivp_controller_floating.hxx
+overlay/ivp/ivp_controller/ivp_controller_golem.hxx
+overlay/ivp/ivp_controller/ivp_controller_motion.cxx
+overlay/ivp/ivp_controller/ivp_controller_motion.hxx
+overlay/ivp/ivp_controller/ivp_controller_raycast_car.cxx
+overlay/ivp/ivp_controller/ivp_controller_raycast_car.hxx
+overlay/ivp/ivp_controller/ivp_controller_stiff_spring.cxx
+overlay/ivp/ivp_controller/ivp_controller_stiff_spring.hxx
+overlay/ivp/ivp_controller/ivp_controller_world_frict.cxx
+overlay/ivp/ivp_controller/ivp_controller_world_frict.hxx
+overlay/ivp/ivp_controller/ivp_forcefield.cxx
+overlay/ivp/ivp_controller/ivp_forcefield.hxx
+overlay/ivp/ivp_controller/ivp_multidimensional_interp.cxx
+overlay/ivp/ivp_controller/ivp_multidimensional_interp.hxx
+overlay/ivp/ivp_controller/ivp_template_constraint.cxx
+overlay/ivp/ivp_controller/ivp_template_constraint.hxx
+overlay/ivp/ivp_intern/ivp_ball.cxx
+overlay/ivp/ivp_intern/ivp_calc_next_psi_solver.cxx
+overlay/ivp/ivp_intern/ivp_calc_next_psi_solver.hxx
+overlay/ivp/ivp_intern/ivp_controller_phantom.cxx
+overlay/ivp/ivp_intern/ivp_core.cxx
+overlay/ivp/ivp_intern/ivp_environment.cxx
+overlay/ivp/ivp_intern/ivp_friction.cxx
+overlay/ivp/ivp_intern/ivp_friction.hxx
+overlay/ivp/ivp_intern/ivp_friction_gaps.cxx
+overlay/ivp/ivp_intern/ivp_friction_solver.hxx
+overlay/ivp/ivp_intern/ivp_great_matrix.cxx
+overlay/ivp/ivp_intern/ivp_hull_manager.cxx
+overlay/ivp/ivp_intern/ivp_hull_manager_macros.hxx
+overlay/ivp/ivp_intern/ivp_i_controller_vhash.hxx
+overlay/ivp/ivp_intern/ivp_i_friction_hash.cxx
+overlay/ivp/ivp_intern/ivp_i_friction_hash.hxx
+overlay/ivp/ivp_intern/ivp_i_object_vhash.cxx
+overlay/ivp/ivp_intern/ivp_i_object_vhash.hxx
+overlay/ivp/ivp_intern/ivp_impact.cxx
+overlay/ivp/ivp_intern/ivp_impact.hxx
+overlay/ivp/ivp_intern/ivp_merge_core.cxx
+overlay/ivp/ivp_intern/ivp_merge_core.hxx
+overlay/ivp/ivp_intern/ivp_mindist_friction.cxx
+overlay/ivp/ivp_intern/ivp_object.cxx
+overlay/ivp/ivp_intern/ivp_object_attach.cxx
+overlay/ivp/ivp_intern/ivp_physic.cxx
+overlay/ivp/ivp_intern/ivp_physic_private.cxx
+overlay/ivp/ivp_intern/ivp_physic_private.hxx
+overlay/ivp/ivp_intern/ivp_polygon.cxx
+overlay/ivp/ivp_intern/ivp_sim_unit.cxx
+overlay/ivp/ivp_intern/ivp_sim_unit.hxx
+overlay/ivp/ivp_intern/ivp_solver_core_reaction.cxx
+overlay/ivp/ivp_intern/ivp_time.cxx
+overlay/ivp/ivp_physics/ive_graphics.hxx
+overlay/ivp/ivp_physics/ivp_anomaly_manager.cxx
+overlay/ivp/ivp_physics/ivp_anomaly_manager.hxx
+overlay/ivp/ivp_physics/ivp_authenticity.hxx
+overlay/ivp/ivp_physics/ivp_ball.hxx
+overlay/ivp/ivp_physics/ivp_betterdebugmanager.cxx
+overlay/ivp/ivp_physics/ivp_betterdebugmanager.hxx
+overlay/ivp/ivp_physics/ivp_betterstatisticsmanager.cxx
+overlay/ivp/ivp_physics/ivp_betterstatisticsmanager.hxx
+overlay/ivp/ivp_physics/ivp_cache_object.cxx
+overlay/ivp/ivp_physics/ivp_cache_object.hxx
+overlay/ivp/ivp_physics/ivp_contact_situation.hxx
+overlay/ivp/ivp_physics/ivp_core.hxx
+overlay/ivp/ivp_physics/ivp_core_macros.hxx
+overlay/ivp/ivp_physics/ivp_debug.hxx
+overlay/ivp/ivp_physics/ivp_debug_manager.hxx
+overlay/ivp/ivp_physics/ivp_environment.hxx
+overlay/ivp/ivp_physics/ivp_great_matrix.hxx
+overlay/ivp/ivp_physics/ivp_hull_manager.hxx
+overlay/ivp/ivp_physics/ivp_liquid_surface_descript.cxx
+overlay/ivp/ivp_physics/ivp_liquid_surface_descript.hxx
+overlay/ivp/ivp_physics/ivp_listener_hull.hxx
+overlay/ivp/ivp_physics/ivp_listener_object.hxx
+overlay/ivp/ivp_physics/ivp_listener_psi.hxx
+overlay/ivp/ivp_physics/ivp_material.cxx
+overlay/ivp/ivp_physics/ivp_material.hxx
+overlay/ivp/ivp_physics/ivp_object.hxx
+overlay/ivp/ivp_physics/ivp_object_attach.hxx
+overlay/ivp/ivp_physics/ivp_performancecounter.cxx
+overlay/ivp/ivp_physics/ivp_performancecounter.hxx
+overlay/ivp/ivp_physics/ivp_phantom.hxx
+overlay/ivp/ivp_physics/ivp_physics.hxx
+overlay/ivp/ivp_physics/ivp_physics.vpc
+overlay/ivp/ivp_physics/ivp_polygon.hxx
+overlay/ivp/ivp_physics/ivp_radar.hxx
+overlay/ivp/ivp_physics/ivp_radar_appl.hxx
+overlay/ivp/ivp_physics/ivp_real_object.hxx
+overlay/ivp/ivp_physics/ivp_solver_core_reaction.hxx
+overlay/ivp/ivp_physics/ivp_stat_manager_cback_con.cxx
+overlay/ivp/ivp_physics/ivp_stat_manager_cback_con.hxx
+overlay/ivp/ivp_physics/ivp_surface_manager.cxx
+overlay/ivp/ivp_physics/ivp_surface_manager.hxx
+overlay/ivp/ivp_physics/ivp_templates.cxx
+overlay/ivp/ivp_physics/ivp_templates.hxx
+overlay/ivp/ivp_physics/ivp_time.hxx
+overlay/ivp/ivp_physics/ivp_time_event.hxx
+overlay/ivp/ivp_physics/wscript
+overlay/ivp/ivp_surface_manager/ivp_compact_grid.hxx
+overlay/ivp/ivp_surface_manager/ivp_compact_surface.cxx
+overlay/ivp/ivp_surface_manager/ivp_compact_surface.hxx
+overlay/ivp/ivp_surface_manager/ivp_gridbuild_array.cxx
+overlay/ivp/ivp_surface_manager/ivp_gridbuild_array.hxx
+overlay/ivp/ivp_surface_manager/ivp_surman_grid.cxx
+overlay/ivp/ivp_surface_manager/ivp_surman_grid.hxx
+overlay/ivp/ivp_surface_manager/ivp_surman_polygon.cxx
+overlay/ivp/ivp_surface_manager/ivp_surman_polygon.hxx
+overlay/ivp/ivp_utility/ivu_active_value.cxx
+overlay/ivp/ivp_utility/ivu_active_value.hxx
+overlay/ivp/ivp_utility/ivu_active_value_hash.hxx
+overlay/ivp/ivp_utility/ivu_bigvector.cxx
+overlay/ivp/ivp_utility/ivu_bigvector.hxx
+overlay/ivp/ivp_utility/ivu_diff_hash.hxx
+overlay/ivp/ivp_utility/ivu_float.hxx
+overlay/ivp/ivp_utility/ivu_fvector.hxx
+overlay/ivp/ivp_utility/ivu_geometry.cxx
+overlay/ivp/ivp_utility/ivu_geometry.hxx
+overlay/ivp/ivp_utility/ivu_hash.cxx
+overlay/ivp/ivp_utility/ivu_hash.hxx
+overlay/ivp/ivp_utility/ivu_linear.cxx
+overlay/ivp/ivp_utility/ivu_linear.hxx
+overlay/ivp/ivp_utility/ivu_linear_double.hxx
+overlay/ivp/ivp_utility/ivu_linear_macros.hxx
+overlay/ivp/ivp_utility/ivu_linear_piii.hxx
+overlay/ivp/ivp_utility/ivu_linear_ps2.hxx
+overlay/ivp/ivp_utility/ivu_linear_software.hxx
+overlay/ivp/ivp_utility/ivu_linear_willamette.hxx
+overlay/ivp/ivp_utility/ivu_list.hxx
+overlay/ivp/ivp_utility/ivu_mapping.cxx
+overlay/ivp/ivp_utility/ivu_mapping.hxx
+overlay/ivp/ivp_utility/ivu_matrix_macros.hxx
+overlay/ivp/ivp_utility/ivu_memory.cxx
+overlay/ivp/ivp_utility/ivu_memory.hxx
+overlay/ivp/ivp_utility/ivu_min_hash.cxx
+overlay/ivp/ivp_utility/ivu_min_hash.hxx
+overlay/ivp/ivp_utility/ivu_min_list.cxx
+overlay/ivp/ivp_utility/ivu_min_list.hxx
+overlay/ivp/ivp_utility/ivu_os_dep.cxx
+overlay/ivp/ivp_utility/ivu_ps2.hxx
+overlay/ivp/ivp_utility/ivu_quat.cxx
+overlay/ivp/ivp_utility/ivu_quat.hxx
+overlay/ivp/ivp_utility/ivu_set.hxx
+overlay/ivp/ivp_utility/ivu_string.cxx
+overlay/ivp/ivp_utility/ivu_string.hxx
+overlay/ivp/ivp_utility/ivu_string_hash.hxx
+overlay/ivp/ivp_utility/ivu_types.cxx
+overlay/ivp/ivp_utility/ivu_types.hxx
+overlay/ivp/ivp_utility/ivu_vector.cxx
+overlay/ivp/ivp_utility/ivu_vector.hxx
+overlay/ivp/ivp_utility/ivu_vhash.cxx
+overlay/ivp/ivp_utility/ivu_vhash.hxx
+overlay/ivp/ivp_utility/shortestdistanceutil.h
+overlay/matchmaking/mm_dlc.cpp
+overlay/matchmaking/mm_session_offline_custom.cpp
+overlay/matchmaking/player.cpp
+overlay/matchmaking/playermanager.cpp
+overlay/matchmaking/portal2/mm_title.cpp
+overlay/matchmaking/portal2/mm_title_gamesettingsmgr.cpp
+overlay/matchmaking/steam_apihook.cpp
+overlay/responserules/runtime/criteriaset.cpp
+overlay/responserules/runtime/response_system.cpp
+overlay/responserules/runtime/response_types.cpp
+overlay/responserules/runtime/response_types_internal.cpp
+overlay/responserules/runtime/responserules_runtime.vpc
+overlay/responserules/runtime/rr_response.cpp
+overlay/responserules/runtime/rr_speechconcept.cpp
+overlay/responserules/runtime/rrbase.h
+overlay/responserules/runtime/rrrlib.cpp
+overlay/vphysics/cbase.h
+overlay/vphysics/convert.cpp
+overlay/vphysics/convert.h
+overlay/vphysics/ledgewriter.cpp
+overlay/vphysics/ledgewriter.h
+overlay/vphysics/linear_solver.cpp
+overlay/vphysics/linear_solver.h
+overlay/vphysics/main.cpp
+overlay/vphysics/perftest/perftest.cpp
+overlay/vphysics/perftest/perftest.vpc
+overlay/vphysics/perftest/stdafx.h
+overlay/vphysics/physics_airboat.cpp
+overlay/vphysics/physics_airboat.h
+overlay/vphysics/physics_collide.cpp
+overlay/vphysics/physics_constraint.cpp
+overlay/vphysics/physics_constraint.h
+overlay/vphysics/physics_controller_raycast_vehicle.cpp
+overlay/vphysics/physics_controller_raycast_vehicle.h
+overlay/vphysics/physics_environment.cpp
+overlay/vphysics/physics_environment.h
+overlay/vphysics/physics_fluid.cpp
+overlay/vphysics/physics_fluid.h
+overlay/vphysics/physics_friction.cpp
+overlay/vphysics/physics_friction.h
+overlay/vphysics/physics_material.cpp
+overlay/vphysics/physics_material.h
+overlay/vphysics/physics_motioncontroller.cpp
+overlay/vphysics/physics_motioncontroller.h
+overlay/vphysics/physics_object.cpp
+overlay/vphysics/physics_object.h
+overlay/vphysics/physics_shadow.cpp
+overlay/vphysics/physics_shadow.h
+overlay/vphysics/physics_spring.cpp
+overlay/vphysics/physics_spring.h
+overlay/vphysics/physics_trace.h
+overlay/vphysics/physics_vehicle.cpp
+overlay/vphysics/physics_vehicle.h
+overlay/vphysics/physics_virtualmesh.cpp
+overlay/vphysics/physics_virtualmesh.h
+overlay/vphysics/stdafx.cpp
+overlay/vphysics/trace.cpp
+overlay/vphysics/traceperf/stdafx.cpp
+overlay/vphysics/traceperf/stdafx.h
+overlay/vphysics/traceperf/traceperf.cpp
+overlay/vphysics/traceperf/traceperf.vpc
+overlay/vphysics/vcollide_parse.cpp
+overlay/vphysics/vcollide_parse_private.h
+overlay/vphysics/vphysics.vpc
+overlay/vphysics/vphysics_internal.h
+overlay/vphysics/vphysics_saverestore.cpp
+overlay/vphysics/vphysics_saverestore.h
+overlay/vphysics/wscript
+overlay/vphysics/xbox/xbox.def

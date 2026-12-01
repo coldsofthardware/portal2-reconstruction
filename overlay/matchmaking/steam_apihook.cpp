@@ -25,9 +25,9 @@ CSteamAPIContext *steamapicontext = &g_SteamAPIContext;
 void SteamApiContext_Init()
 {
 #ifndef _PS3
-	// SteamAPI_InitSafe can block indefinitely when steamclient.so is present
-	// without a running Steam client. Probe the client first and leave the
-	// context cleared for the offline hybrid path when Steam is unavailable.
+	// SteamAPI_InitSafe can block indefinitely when the Steam client library is
+	// present without a running Steam client. Probe the client first and leave
+	// the context cleared for the offline hybrid path when Steam is unavailable.
 	if ( !SteamAPI_IsSteamRunning() )
 	{
 		Warning( "Steam API not initialized: Steam client is not running; continuing offline.\n" );

@@ -45,9 +45,9 @@ The Windows build is at parity when all of these are true:
 - `utils/newdat` is absent, but `launcher_main.vpc` post-build runs `game\bin\newdat`. Patch this out for non-retail reconstruction or replace it only after proving it is required.
 - Set `VALVE_NO_AUTO_P4=1` before generation/building so Valve's Perforce helper scripts only make outputs writable.
 
-## Linux overlay pieces that are useful on Windows
+## Branch-local Windows overlay
 
-Do not copy the Linux overlay wholesale. It contains Linux-only makefiles, SDL/TOGL changes, input workarounds, and dynamic-loading hacks. The branch now contains `windows-overlay/`, a curated 549-file seed with the pieces that are likely useful on Windows:
+This branch contains only Windows reconstruction files. Do not copy the Linux branch overlay wholesale; it contains Linux-only makefiles, SDL/TOGL changes, input workarounds, and dynamic-loading hacks. The branch-local `overlay/` directory is the curated 549-file Windows overlay:
 
 - `ivp/`: replacement Havok/IVP source added for the Linux build. Most of it is old portable C++ and should be evaluated for MSVC compilation.
 - `vphysics/`: replacement vphysics source and `vphysics.vpc`.
@@ -56,7 +56,7 @@ Do not copy the Linux overlay wholesale. It contains Linux-only makefiles, SDL/T
 - `gcsdk/generated_proto/`: regenerated protobuf sources.
 - Selected `matchmaking/` offline/null-safety fixes. Review these before applying; they are runtime fixes, not compile fixes.
 
-Use `tools/apply_windows_overlay.ps1` to copy the seed into a source tree. Use `tools/download_windows_depots.ps1` for the initial depot downloads. Both scripts are starting points and must be tested on Windows before being treated as reliable.
+Use `tools/apply_overlay.ps1` to copy the seed into a source tree. Use `tools/download_depots.ps1` for the initial depot downloads. Both scripts are starting points and must be tested on Windows before being treated as reliable.
 
 Linux-specific changes that should not be copied unless a Windows failure proves otherwise:
 
