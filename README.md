@@ -8,18 +8,26 @@ This branch contains the Windows reconstruction overlay and build notes for the 
 
 ## Current status
 
-The Windows branch is not yet a working game runtime, but compilation is now proven on the reference Windows worker. Visual C++ 2010/MSVC 10.0 builds the generated 65-project `game.sln` for `Release|Win32` with exit code 0. Published local outputs include `portal2.exe`, `engine.dll`, `vphysics.dll`, `client.dll`, `server.dll`, `matchmaking.dll`, and `gc.dll`. The separate compile-tools solution also builds `vbsp.exe`, `vvis.exe`, `vvis_dll.dll`, `vrad.exe`, and `vrad_dll.dll` with MSVC 10.0. A separate audio project set builds `soundsystem.dll` and `vaudio_speex.dll`; `vaudio_miles` remains a depot fallback because its Miles SDK headers are absent.
+The Windows branch now boots and renders on the reference Windows worker. Visual C++ 2010/MSVC 10.0 builds the generated 65-project `game.sln` for `Release|Win32` with exit code 0. Published local outputs include `portal2.exe`, `engine.dll`, `vphysics.dll`, `client.dll`, `server.dll`, `matchmaking.dll`, and `gc.dll`. The separate compile-tools solution also builds `vbsp.exe`, `vvis.exe`, `vvis_dll.dll`, `vrad.exe`, and `vrad_dll.dll` with MSVC 10.0. A separate audio project set builds `soundsystem.dll` and `vaudio_speex.dll`; `vaudio_miles` remains a depot fallback because its Miles SDK headers are absent.
+
+A clean hybrid runtime assembled from the legal depots plus the locally built binaries now reaches:
+
+- the localized main menu, rendered in software on a VM with no D3D9 adapter (`docs/evidence/menu-localized.png`);
+- menu-driven single-player into `sp_a1_intro1` with the intro room rendering (`docs/evidence/sp_a1_intro1-intro-room.png`);
+- mouse look, keyboard movement, Escape pause menu, and portal firing on portalable surfaces (`docs/evidence/portal-fired-chamber.png`).
+
+The renderer chain is depot 622's `dxvk_d3d9.dll` in front of a 32-bit Vulkan loader and Mesa Lavapipe x86, installed by `tools\install_software_renderer.ps1`. None of those binaries are committed; sources, hashes, and licenses are pinned in that script.
 
 What is already here:
 
 - a curated `overlay/` directory with replacement `ivp`, `vphysics`, `responserules`, generated protobuf, JSON parser/unit-test support, and selected offline matchmaking fixes;
-- PowerShell scripts for applying the overlay, generating projects, downloading the required depots, and assembling a provenance-inventoried runtime;
+- PowerShell scripts for applying the overlay, generating projects, downloading the required depots, assembling a provenance-inventoried runtime, and installing the software-rendering chain;
 - a technical handoff in `docs/windows-reconstruction-brief.md` with verified depot IDs, manifests, toolchain evidence, and the parity checklist.
 
 What is not proven yet:
 
-- clean hybrid runtime assembly from legal depots;
-- menu startup, input, gameplay, or PuzzleMaker on Windows;
+- the PuzzleMaker editor UI, `.p2c` autosave, and the F9 compile pipeline;
+- stability across map transitions: the process currently exits silently on some transitions under the software renderer;
 - fresh-machine end-to-end reproduction.
 
 ## Why Windows may be easier in one place
