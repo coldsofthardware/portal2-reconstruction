@@ -12,7 +12,7 @@ The Windows branch is not yet a working game build. The current work is toolchai
 
 What is already here:
 
-- a curated 549-file `overlay/` directory with replacement `ivp`, `vphysics`, `responserules`, generated protobuf, and selected offline matchmaking fixes;
+- a curated `overlay/` directory with replacement `ivp`, `vphysics`, `responserules`, generated protobuf, JSON parser/unit-test support, and selected offline matchmaking fixes;
 - PowerShell scripts for applying the overlay and downloading the required depots;
 - a technical handoff in `docs/windows-reconstruction-brief.md` with verified depot IDs, manifests, toolchain evidence, and the parity checklist.
 

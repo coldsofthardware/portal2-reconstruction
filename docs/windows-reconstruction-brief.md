@@ -102,7 +102,7 @@ Start with source generation, not random file edits:
 
    ```bat
    set VALVE_NO_AUTO_P4=1
-   devtools\bin\vpc.exe /2013 /f /mksln +game -vjobs -missionchooser -engine_xlsp -p2map_publish -puzzlemaker -puzzlemaker_lib -puzzlemaker_dll -simdtest
+   devtools\bin\vpc.exe /2013 /portal2 /f /mksln +game -vjobs -missionchooser -engine_xlsp -p2map_publish -puzzlemaker -puzzlemaker_lib -puzzlemaker_dll -simdtest
    ```
 
    If `/2013` generation or compilation fails for toolset reasons, compare `/2010` output before patching source.

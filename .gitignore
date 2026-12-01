@@ -1,8 +1,8 @@
 # Local runtime/depot material — never commit proprietary redistributables.
-runtime/
-depots/
-steamcmd/
-portal2-src/
+/runtime/
+/depots/
+/steamcmd/
+/portal2-src/
 
 # Compiler output if this repository is ever used as a scratch tree.
 *.o

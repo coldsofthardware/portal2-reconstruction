@@ -1,4 +1,5 @@
-overlay/MANIFEST.txt
+overlay/avi/bink.cpp
+overlay/avi/valve_avi.vpc
 overlay/game/client/portal2/generated_proto/base_gcmessages.pb.cc
 overlay/game/client/portal2/generated_proto/base_gcmessages.pb.h
 overlay/game/client/portal2/generated_proto/steammessages.pb.cc
@@ -478,6 +479,7 @@ overlay/ivp/ivp_utility/ivu_vector.hxx
 overlay/ivp/ivp_utility/ivu_vhash.cxx
 overlay/ivp/ivp_utility/ivu_vhash.hxx
 overlay/ivp/ivp_utility/shortestdistanceutil.h
+overlay/MANIFEST.txt
 overlay/matchmaking/mm_dlc.cpp
 overlay/matchmaking/mm_session_offline_custom.cpp
 overlay/matchmaking/player.cpp
@@ -494,6 +496,10 @@ overlay/responserules/runtime/rr_response.cpp
 overlay/responserules/runtime/rr_speechconcept.cpp
 overlay/responserules/runtime/rrbase.h
 overlay/responserules/runtime/rrrlib.cpp
+overlay/thirdparty/JSON_parser/JSON_parser.c
+overlay/thirdparty/JSON_parser/JSON_parser.h
+overlay/unitlib/unitlib.cpp
+overlay/unitlib/unitlib.vpc
 overlay/vphysics/cbase.h
 overlay/vphysics/convert.cpp
 overlay/vphysics/convert.h
