@@ -1,0 +1,68 @@
+name: Windows overlay CI
+
+on:
+  push:
+    branches: [windows]
+  pull_request:
+    branches: [windows]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: blacksmith-2vcpu-windows-2025
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check PowerShell script syntax
+        shell: pwsh
+        run: |
+          $failed = $false
+          Get-ChildItem tools -Filter '*.ps1' -File | ForEach-Object {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) {
+              $failed = $true
+              foreach ($parseError in $errors) {
+                Write-Host "SYNTAX $($_.FullName):$($parseError.Extent.StartLineNumber): $($parseError.Message)"
+              }
+            }
+          }
+          if ($failed) { exit 1 }
+
+      - name: Validate overlay manifest
+        shell: pwsh
+        run: |
+          $repo = (Get-Location).Path
+          $manifest = Join-Path $repo 'overlay\MANIFEST.txt'
+          if (!(Test-Path $manifest)) { throw 'missing overlay/MANIFEST.txt' }
+
+          $bad = New-Object System.Collections.Generic.List[string]
+          $missing = New-Object System.Collections.Generic.List[string]
+          $total = 0
+          Get-Content $manifest | ForEach-Object {
+            $entry = $_.Trim()
+            if (!$entry -or $entry.StartsWith('#')) { return }
+            $total += 1
+            if ($entry -match '^[A-Za-z]:' -or $entry -match '(^|[\\/])\.\.([\\/]|$)') {
+              $bad.Add("unsafe path $entry")
+              return
+            }
+            if (!(Test-Path (Join-Path $repo $entry))) {
+              $missing.Add($entry)
+            }
+          }
+
+          $forbiddenExtensions = @('.vpk', '.bsp', '.dll', '.exe', '.so', '.wav', '.mp3', '.lib')
+          $forbidden = Get-ChildItem $repo -Recurse -File -Force | Where-Object {
+            $_.FullName -notmatch '[\\/]\.git[\\/]' -and $forbiddenExtensions -contains $_.Extension.ToLowerInvariant()
+          }
+
+          foreach ($item in $bad | Select-Object -First 20) { Write-Host "BAD: $item" }
+          foreach ($item in $missing | Select-Object -First 20) { Write-Host "MISSING: $item" }
+          foreach ($item in $forbidden | Select-Object -First 20) { Write-Host "FORBIDDEN BINARY/ASSET: $($item.FullName)" }
+          if ($bad.Count -or $missing.Count -or $forbidden.Count) { exit 1 }
+          Write-Host "validated $total overlay entries; no proprietary runtime assets committed"
