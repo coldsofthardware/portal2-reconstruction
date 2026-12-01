@@ -117,6 +117,17 @@ The scripts are present but still being validated on Windows. Read them before r
 
    Launch through the generated `runtime\launch_portal2_software.cmd`. The active chain is the locally rebuilt `shaderapidx9.dll` rendering through depot DXVK `d3d9.dll` into the Khronos Vulkan loader and Mesa Lavapipe; Valve's `shaderapivk.dll` is not used.
 
+## Continuous integration
+
+`.github/workflows/windows-ci.yml` runs two jobs on `blacksmith-2vcpu-windows-2025`:
+
+1. `validate` — fast overlay/script validation on every push and pull request.
+2. `build` — the full unattended compile: clones the public source mirror at the pinned commit `cbd804efac775f8b8a2d64b8b4d8960a3a8712bb` (LFS smudge disabled; the only LFS object is the unused Maya FBX SDK library), silently installs hash-pinned Visual C++ 2010 Express, applies the overlay, generates and builds `game.sln` and `compiletools.sln` with MSVC 10.0 for `Release|Win32`, verifies the exact expected outputs (`portal2.exe`, `engine.dll`, `client.dll`, `server.dll`, `matchmaking.dll`, `gc.dll`, `vphysics.dll`, `vbsp.exe`, `vvis.exe`, `vrad.exe`) with sizes and SHA-256 hashes in the console log, then deletes the source tree, toolchain payload, and build tree in an `if: always()` cleanup step.
+
+Trigger choice: the build job runs on the same triggers as validation (push and pull request to `windows`, plus manual `workflow_dispatch`) because the operator requires CI to actually build the executables, not merely validate. Pushes to this branch are infrequent and the runner is ephemeral, so per-push cost is acceptable; the job has a 180-minute timeout. No secrets are needed: no Steam login, no depot download, no runtime assembly — this is compile validation only. No binaries or source content are uploaded as artifacts; the console inventory is the only output.
+
+The two CI helper scripts also work locally: `tools\ci_install_toolchain.ps1` (idempotent toolchain install) and `tools\ci_build_windows.ps1` (clone/overlay/generate/build/verify). The Visual C++ 2010 Express ISO is pinned to Internet Archive item `visual_studio_2010_express`, file `en_visual_studio_2010_vc_express_x86_dvd_75fbb2e1.iso`, 416,380,928 bytes, SHA-256 `75252dd4464c5e1f67886215262c6a401f0e5653a6880813f034acfd64f9a946`; silent install is `setup.exe /q /full /norestart`, exit code 0.
+
 ## Depot inputs
 
 The current verified depot IDs are:
