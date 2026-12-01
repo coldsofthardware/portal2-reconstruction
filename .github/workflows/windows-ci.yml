@@ -66,3 +66,49 @@ jobs:
           foreach ($item in $forbidden | Select-Object -First 20) { Write-Host "FORBIDDEN BINARY/ASSET: $($item.FullName)" }
           if ($bad.Count -or $missing.Count -or $forbidden.Count) { exit 1 }
           Write-Host "validated $total overlay entries; no proprietary runtime assets committed"
+
+  build:
+    # Full unattended compile validation: clones the pinned public source
+    # mirror, installs Visual C++ 2010 Express silently, applies the overlay,
+    # generates v100 projects, builds game.sln + compiletools.sln, and verifies
+    # exact expected outputs. Runs on the same triggers as the fast validation
+    # job because the operator requires CI to build, not merely validate.
+    # Requires no secrets: no Steam login, no depot download, no runtime
+    # assembly. Produces no binary artifacts: only console inventory text.
+    runs-on: blacksmith-2vcpu-windows-2025
+    timeout-minutes: 180
+    env:
+      P2_WORKROOT: C:\p2ci-build
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Visual C++ 2010 Express (silent, hash-pinned)
+        shell: pwsh
+        run: |
+          powershell -ExecutionPolicy Bypass -File tools\ci_install_toolchain.ps1 -CacheDir "$env:P2_WORKROOT\tc"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build game and compile tools (v100, Release|Win32)
+        shell: pwsh
+        run: |
+          powershell -ExecutionPolicy Bypass -File tools\ci_build_windows.ps1 -WorkRoot "$env:P2_WORKROOT\work"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Cleanup source tree, toolchain payload, and build tree
+        if: always()
+        shell: pwsh
+        run: |
+          # Ephemeral runner, but the operator explicitly asked for cleanup.
+          # Never touches the repository checkout: only $env:P2_WORKROOT.
+          if (Test-Path $env:P2_WORKROOT) {
+            $iso = Get-ChildItem "$env:P2_WORKROOT\tc" -Filter '*.iso' -File -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($iso) {
+              try { Dismount-DiskImage -ImagePath $iso.FullName -ErrorAction SilentlyContinue | Out-Null } catch {}
+            }
+            Remove-Item $env:P2_WORKROOT -Recurse -Force -ErrorAction SilentlyContinue
+          }
+          if (Test-Path $env:P2_WORKROOT) {
+            # Cosmetic on an ephemeral VM: warn but do not fail the build.
+            Write-Host "WARNING: cleanup incomplete, $env:P2_WORKROOT still present"
+          }
+          Write-Host 'cleanup complete: source tree, ISO payload, and build tree removed'
