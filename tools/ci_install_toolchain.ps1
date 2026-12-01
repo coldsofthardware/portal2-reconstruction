@@ -43,7 +43,10 @@ $isoPath = Join-Path $CacheDir 'en_visual_studio_2010_vc_express_x86_dvd_75fbb2e
 try {
     if (!(Test-Path $isoPath)) {
         Write-Output "Downloading Visual C++ 2010 Express ISO ($isoSize bytes)..."
-        Invoke-WebRequest -Uri $isoUrl -OutFile $isoPath -UseBasicParsing
+        # curl.exe is dramatically faster than Invoke-WebRequest for large
+        # binary payloads and is in-box on Windows Server 2019+.
+        & curl.exe --location --fail --silent --show-error --retry 3 --output $isoPath $isoUrl
+        if ($LASTEXITCODE -ne 0) { throw "ISO download failed with curl exit code $LASTEXITCODE" }
     }
     $hash = (Get-FileHash $isoPath -Algorithm SHA256).Hash
     if ($hash -ne $isoSha256) {
@@ -96,6 +99,18 @@ try {
     } else {
         Write-Output 'Detection-skip disabled: performing genuine full install of all optional components.'
     }
+
+    # Program Compatibility Assistant evidence from the first Blacksmith run:
+    # setup.exe ran 68 minutes without output and runner cleanup terminated
+    # three orphan pcaui processes. PCA blocks legacy installers on invisible
+    # compatibility prompts in session 0. Disable it for the ephemeral CI
+    # install; no restore needed on a throwaway runner.
+    Write-Output 'Disabling Program Compatibility Assistant for the install...'
+    $pcaKey = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppCompat'
+    New-Item -Path $pcaKey -Force | Out-Null
+    New-ItemProperty -Path $pcaKey -Name 'DisablePCA' -Value 1 -PropertyType DWord -Force | Out-Null
+    Stop-Service -Name PcaSvc -Force -ErrorAction SilentlyContinue
+    Set-Service -Name PcaSvc -StartupType Disabled -ErrorAction SilentlyContinue
 
     Write-Output "Running silent install: $setupExe /q /full /norestart"
     $proc = Start-Process -FilePath $setupExe -ArgumentList '/q', '/full', '/norestart' -Wait -PassThru
