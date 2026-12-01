@@ -75,11 +75,15 @@ $electronZip = Get-PinnedFile -Path (Join-Path $CacheDir 'electron-v38.2.0-win32
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = [System.IO.Compression.ZipFile]::OpenRead($electronZip)
 try {
-    foreach ($wanted in @('vulkan-1.dll', 'd3dcompiler_47.dll')) {
-        $entry = $zip.Entries | Where-Object { $_.FullName -eq $wanted } | Select-Object -First 1
-        if (!$entry) { throw "$wanted not found inside Electron archive." }
-        [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $RuntimeDir $wanted), $true)
-    }
+    $entry = $zip.Entries | Where-Object { $_.FullName -eq 'vulkan-1.dll' } | Select-Object -First 1
+    if (!$entry) { throw 'vulkan-1.dll not found inside Electron archive.' }
+    [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $RuntimeDir 'vulkan-1.dll'), $true)
+    # Note: the Electron zip also ships d3dcompiler_47.dll, but it is deliberately
+    # not installed. Import analysis of both depot dxvk_d3d9.dll and the rebuilt
+    # shaderapidx9.dll shows no dependency on it, and a runtime probe (file
+    # deletion succeeds while the game is running) confirmed the game never
+    # loads it. Earlier boot failures without it were coincidental Lavapipe
+    # crashes, not a missing dependency.
 } finally {
     $zip.Dispose()
 }
@@ -110,7 +114,7 @@ set "VK_ICD_FILENAMES=%~dp0lvp_icd.i686.json"
 Set-Content -Path $launcherPath -Value $launcher -Encoding ASCII
 Write-Output "Wrote $launcherPath"
 
-foreach ($name in @('d3d9.dll', 'vulkan-1.dll', 'd3dcompiler_47.dll', 'vulkan_lvp.dll', 'lvp_icd.i686.json')) {
+foreach ($name in @('d3d9.dll', 'vulkan-1.dll', 'vulkan_lvp.dll', 'lvp_icd.i686.json')) {
     $file = Get-Item (Join-Path $RuntimeDir $name)
     Write-Output ("{0}  {1} bytes  sha256 {2}" -f $name, $file.Length, (Get-FileHash $file.FullName -Algorithm SHA256).Hash)
 }
