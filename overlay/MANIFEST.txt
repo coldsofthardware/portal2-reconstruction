@@ -479,6 +479,7 @@ overlay/ivp/ivp_utility/ivu_vector.hxx
 overlay/ivp/ivp_utility/ivu_vhash.cxx
 overlay/ivp/ivp_utility/ivu_vhash.hxx
 overlay/ivp/ivp_utility/shortestdistanceutil.h
+overlay/launcher_main/launcher_main.vpc
 overlay/MANIFEST.txt
 overlay/matchmaking/mm_dlc.cpp
 overlay/matchmaking/mm_session_offline_custom.cpp
