@@ -47,14 +47,16 @@ The Windows build is at parity when all of these are true:
 
 ## Linux overlay pieces that are useful on Windows
 
-Do not copy the Linux overlay wholesale. It contains Linux-only makefiles, SDL/TOGL changes, input workarounds, and dynamic-loading hacks. These parts are worth porting or reusing first because they replace missing implementation code:
+Do not copy the Linux overlay wholesale. It contains Linux-only makefiles, SDL/TOGL changes, input workarounds, and dynamic-loading hacks. The branch now contains `windows-overlay/`, a curated 549-file seed with the pieces that are likely useful on Windows:
 
 - `ivp/`: replacement Havok/IVP source added for the Linux build. Most of it is old portable C++ and should be evaluated for MSVC compilation.
 - `vphysics/`: replacement vphysics source and `vphysics.vpc`.
 - `responserules/runtime/`: replacement response-rules runtime source and VPC file.
-- `game/client/portal2/generated_proto/` and `game/server/portal2/generated_proto/`: regenerated protobuf sources with the modern protobuf runtime ABI.
+- `game/client/portal2/generated_proto/` and `game/server/portal2/generated_proto/`: regenerated protobuf sources.
 - `gcsdk/generated_proto/`: regenerated protobuf sources.
-- Platform-neutral null-safety fixes in client/server/matchmaking code, but only port them after confirming the same crash or reviewing the diff. Do not blindly copy Linux UI/input/rendering changes.
+- Selected `matchmaking/` offline/null-safety fixes. Review these before applying; they are runtime fixes, not compile fixes.
+
+Use `tools/apply_windows_overlay.ps1` to copy the seed into a source tree. Use `tools/download_windows_depots.ps1` for the initial depot downloads. Both scripts are starting points and must be tested on Windows before being treated as reliable.
 
 Linux-specific changes that should not be copied unless a Windows failure proves otherwise:
 
