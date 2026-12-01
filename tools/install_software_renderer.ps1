@@ -4,12 +4,21 @@
 # runtime cannot create a device, so this script wires up:
 #
 #   d3d9.dll      - DXVK's 32-bit D3D9 implementation, taken from the legally
-#                   downloaded depot 622 (bin\dxvk_d3d9.dll). DXVK is zlib-licensed.
+#                   downloaded depot 622 (bin\dxvk_d3d9.dll). DXVK upstream is
+#                   zlib-licensed; the file used here is the one Valve already
+#                   ships inside the legal Portal 2 depot.
 #   vulkan-1.dll  - the 32-bit Vulkan loader extracted from the official
-#                   Electron v38.2.0 win32-ia32 release (MIT-licensed).
+#                   Electron v38.2.0 win32-ia32 release. The Electron wrapper is
+#                   MIT-licensed, but this specific binary is the Khronos
+#                   Vulkan-Loader (Apache-2.0 upstream); treat it as such.
 #   vulkan_lvp.dll - Mesa 26.3.1 Lavapipe x86 software Vulkan ICD from the
-#                   mmozeiko/build-mesa GitHub release (MIT-licensed Mesa).
+#                   mmozeiko/build-mesa GitHub release. Mesa core is MIT-licensed;
+#                   llvmpipe links LLVM (Apache-2.0 with LLVM exceptions).
 #   lvp_icd.i686.json - the ICD manifest pointing at vulkan_lvp.dll.
+#
+# The active render chain is: locally rebuilt shaderapidx9.dll -> depot DXVK
+# d3d9.dll -> vulkan-1.dll loader -> Lavapipe ICD. Valve's shaderapivk.dll is
+# not involved.
 #
 # None of these binaries are committed to git. Sources and hashes are pinned
 # below; the script refuses to install a file whose hash does not match.

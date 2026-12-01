@@ -1,4 +1,4 @@
-[Linux](https://github.com/coldsofthardware/portal2-reconstruction/tree/linux) | Windows
+﻿[Linux](https://github.com/coldsofthardware/portal2-reconstruction/tree/linux) | Windows
 
 # Portal 2 Reconstruction for Windows
 
@@ -46,6 +46,7 @@ tools/generate_projects.ps1 generate and repair VPC solutions
 tools/build_projects.ps1    ordered incremental project build helper
 tools/download_depots.ps1   download required Steam depots with SteamCMD
 tools/assemble_runtime.ps1  assemble a clean hybrid runtime and provenance inventory
+tools/install_software_renderer.ps1  hash-pinned DXVK/Vulkan/Lavapipe software rendering
 docs/                       Windows build notes and handoff documentation
 ```
 
@@ -63,9 +64,7 @@ That mirror is unverified, unaffiliated with this project, and may change or dis
 
 ## Toolchain direction
 
-The preferred first experiment is Visual Studio Community 2013 with Update 5 because `vpc.exe` generates VS2013 project files by default and the official Microsoft CDN ISO is still available. If a trusted VS2010 installation is available, it is also worth testing because important archive libraries were compiled with VS2010.
-
-Visual Studio 2022 can be tried as a fallback, but CRT and linker errors there may come from mixing modern MSVC with objects built in 2010. Those errors should be recorded as toolchain incompatibility before anyone rewrites source code around them.
+Visual C++ 2010 (`v100`, MSVC 16.0) is the proven toolchain: the full 65-project game solution, compile tools, and audio modules all build `Release|Win32` with exit code 0. It is also the toolchain that compiled the archive's important proprietary `.lib` files (`puzzlemaker_lib.lib`, `libprotobuf.lib`), so it is the correct ABI match. Visual Studio 2013 hits `_MSC_VER`/CRT object mismatches against those prebuilt libraries, and Visual Studio 2022 is incompatible without major CRT and source adaptation; neither should be used for the game solution. The scripts stamp generated projects to `v100` automatically.
 
 The detailed installer URL, size, hash, and project-generation command are in `docs/windows-reconstruction-brief.md`.
 
@@ -92,6 +91,13 @@ The scripts are present but still being validated on Windows. Read them before r
 5. Generate Visual Studio projects from the source root using the command in `docs/windows-reconstruction-brief.md`.
 6. Build support libraries first, then replacement physics/response-rules components, then client/server and runtime modules.
 7. Assemble a separate hybrid runtime directory from legal depot files and locally built outputs. Do not test inside a stock Steam installation.
+8. On a machine without a D3D9-capable adapter, install the software-rendering chain:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File tools\install_software_renderer.ps1
+   ```
+
+   Launch through the generated `runtime\launch_portal2_software.cmd`. The active chain is the locally rebuilt `shaderapidx9.dll` rendering through depot DXVK `d3d9.dll` into the Khronos Vulkan loader and Mesa Lavapipe; Valve's `shaderapivk.dll` is not used.
 
 ## Depot inputs
 
