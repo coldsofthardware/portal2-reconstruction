@@ -20,6 +20,22 @@ A clean hybrid runtime assembled from the legal depots plus the locally built bi
 
 The renderer chain is depot 622's `dxvk_d3d9.dll` in front of a 32-bit Vulkan loader and Mesa Lavapipe x86, installed by `tools\install_software_renderer.ps1`. None of those binaries are committed; sources, hashes, and licenses are pinned in that script.
 
+## Evidence
+
+### Menu and gameplay
+
+![Localized Portal 2 main menu](docs/evidence/menu-localized.png)
+
+![Rendered sp_a1_intro1 intro room](docs/evidence/sp_a1_intro1-intro-room.png)
+
+![Portal gun fired onto a portalable chamber surface](docs/evidence/portal-fired-chamber.png)
+
+### PuzzleMaker
+
+![PuzzleMaker editor with item palette and chamber viewport](docs/evidence/puzzlemaker-editor.png)
+
+![PuzzleMaker building-test-chamber compile dialog](docs/evidence/puzzlemaker-compile-dialog.png)
+
 What is already here:
 
 - a curated `overlay/` directory with replacement `ivp`, `vphysics`, `responserules`, generated protobuf, JSON parser/unit-test support, and selected offline matchmaking fixes;
