@@ -487,6 +487,7 @@ overlay/matchmaking/playermanager.cpp
 overlay/matchmaking/portal2/mm_title.cpp
 overlay/matchmaking/portal2/mm_title_gamesettingsmgr.cpp
 overlay/matchmaking/steam_apihook.cpp
+overlay/public/afxres.h
 overlay/public/tier0/memoverride.cpp
 overlay/responserules/runtime/criteriaset.cpp
 overlay/responserules/runtime/response_system.cpp

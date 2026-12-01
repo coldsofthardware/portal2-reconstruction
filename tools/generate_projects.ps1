@@ -48,12 +48,21 @@ $toolset = @{
 $stamped = 0
 foreach ($project in Get-ChildItem -Path $SourceRoot -Recurse -Filter '*.vcxproj' -File) {
     $text = [System.IO.File]::ReadAllText($project.FullName)
-    if ($text -notmatch '<PlatformToolset>') {
-        $updated = $text -replace '<ConfigurationType>', "<PlatformToolset>$toolset</PlatformToolset>`r`n    <ConfigurationType>"
-        if ($updated -ne $text) {
-            [System.IO.File]::WriteAllText($project.FullName, $updated)
-            $stamped++
-        }
+    $updated = $text
+    if ($updated -notmatch '<PlatformToolset>') {
+        $updated = $updated -replace '<ConfigurationType>', "<PlatformToolset>$toolset</PlatformToolset>`r`n    <ConfigurationType>"
+    }
+
+    # Express editions do not install MFC/afxres.h.  Give resource compilation
+    # the public overlay directory, which carries a minimal afxres.h shim.
+    $resourceInclude = Join-Path $SourceRoot 'public'
+    if ($updated -match '<ResourceCompile>' -and $updated -notmatch [regex]::Escape($resourceInclude)) {
+        $updated = $updated -replace '<ResourceCompile>', "<ResourceCompile>`r`n      <AdditionalIncludeDirectories>$resourceInclude;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>"
+    }
+
+    if ($updated -ne $text) {
+        [System.IO.File]::WriteAllText($project.FullName, $updated)
+        $stamped++
     }
 }
 
