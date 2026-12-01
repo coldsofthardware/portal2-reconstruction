@@ -210,6 +210,9 @@ These files are not committed. `tools/setup_runtime.sh` copies them automaticall
 | `depot_661/bin/linux32/libsteam_api.so` | `runtime/bin/libsteam_api.so` | `43fc556d8255dd17f15d7ce266c7c7bee3075499fdec350af5ed32b9b7cda0ed` |
 | `depot_661/bin/linux32/vaudio_speex.so` | `runtime/bin/vaudio_speex.so` | `0bf4fea428854af427be1e040a74c94e38e0c414ab2deb81786a888798f28f95` |
 | `depot_621/bin/libSDL2-2.0.so.0` | `runtime/bin/libSDL2-2.0.so.0` | depot-version dependent |
+| `depot_621/bin/base.fgd` | `runtime/bin/base.fgd` | depot-version dependent |
+| `depot_621/bin/halflife2.fgd` | `runtime/bin/halflife2.fgd` | depot-version dependent |
+| `depot_621/bin/portal.fgd` | `runtime/bin/portal.fgd` | depot-version dependent |
 | `depot_621/bin/portal2.fgd` | `runtime/bin/portal2.fgd` | depot-version dependent |
 
 Depot content placement:
@@ -247,6 +250,9 @@ export PORTAL2_NO_LAUNCHERMGR_REQUIRED_IN_MATERIAL_SYSTEM=1
 
 The native editor expects compile tools under `bin/linux32` and writes VMFs below `sdk_content/maps`. The setup script creates compatibility symlinks, a legacy nested `bin/linux32/bin` module directory, and this additional game path when absent:
 
+The FGD set is required, not optional. `portal2.fgd` includes `base.fgd`, `portal.fgd`, and `halflife2.fgd`; without those files VBSP cannot remap instanced entity origins correctly and reports false leaks inside otherwise valid PuzzleMaker door/elevator instances.
+
+
 ```text
 Game    |gameinfo_path|../sdk_content
 ```
@@ -261,7 +267,7 @@ Game    |gameinfo_path|../sdk_content
 | `Can't find background image` | depot content absent or incomplete | verify depot 621 copied into the runtime root |
 | `shaderapiempty` initialization failure in compile tools | missing launcher-manager override | export `PORTAL2_NO_LAUNCHERMGR_REQUIRED_IN_MATERIAL_SYSTEM=1` |
 | VBSP cannot write output | `sdk_content` not mounted writable | confirm the `../sdk_content` game path |
-| PuzzleMaker compile reports leak | unresolved reconstruction bug | inspect `sdk_content/maps/preview.vmf` and the VBSP log |
+| PuzzleMaker compile reports leak | missing FGD includes or a real chamber leak | confirm `base.fgd`, `halflife2.fgd`, `portal.fgd`, and `portal2.fgd` exist in both `runtime/bin` and `runtime/bin/linux32/bin` |
 
 ## Development roadmap
 

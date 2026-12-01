@@ -35,7 +35,9 @@ echo "== merging Authoring Tools sdk_content =="
 mkdir -p "$RUNTIME_ROOT/sdk_content"
 cp -a "$D629/sdk_content"/. "$RUNTIME_ROOT/sdk_content"/
 cp -a "$D621/sdk_content"/. "$RUNTIME_ROOT/sdk_content"/ 2>/dev/null || true
-cp -a "$D621/bin/portal2.fgd" "$RUNTIME_ROOT/bin/portal2.fgd" 2>/dev/null || true
+for fgd in base.fgd halflife2.fgd portal.fgd portal2.fgd; do
+  cp -a "$D621/bin/$fgd" "$RUNTIME_ROOT/bin/$fgd" 2>/dev/null || true
+done
 
 echo "== copying selected official Linux hybrid binaries =="
 mkdir -p "$RUNTIME_ROOT/bin"
@@ -144,7 +146,7 @@ for tool in vbsp_linux vvis_linux vrad_linux; do
     ln -sf "../$tool" "$RUNTIME_ROOT/bin/linux32/$tool"
   fi
 done
-for f in filesystem_stdio.so filesystem_stdio_linux.so materialsystem.so materialsystem_linux.so shaderapiempty.so shaderapiempty_linux.so vphysics.so vphysics_linux.so libtier0.so libtier0_linux.so libvstdlib.so libvstdlib_linux.so; do
+for f in base.fgd halflife2.fgd portal.fgd portal2.fgd filesystem_stdio.so filesystem_stdio_linux.so materialsystem.so materialsystem_linux.so shaderapiempty.so shaderapiempty_linux.so vphysics.so vphysics_linux.so libtier0.so libtier0_linux.so libvstdlib.so libvstdlib_linux.so; do
   if [ -f "$RUNTIME_ROOT/bin/$f" ]; then
     cp -a "$RUNTIME_ROOT/bin/$f" "$RUNTIME_ROOT/bin/linux32/bin/$f" 2>/dev/null || true
   fi
