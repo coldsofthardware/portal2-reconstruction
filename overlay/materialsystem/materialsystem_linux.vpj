@@ -1,0 +1,248 @@
+<!DOCTYPE Project SYSTEM "http://www.slickedit.com/dtd/vse/10.0/vpj.dtd">
+<Project
+	Version="10.0"
+	VendorName="SlickEdit"
+	WorkingDir="." > 
+	<Config
+		Name="debug"
+		Type="gnuc"
+		DebugCallbackName="gdb"
+		Version="1"
+		OutputFile="YouMustSpecifyOutputFileForDebugger"
+		CompilerConfigName="Latest Version"
+		Defines="" >
+		<Menu>
+			<Target
+				Name="Build"
+				MenuCaption="&amp;Build"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveWorkspaceFiles"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f "materialsystem_linux.mak" CFG=%b'/>
+			</Target>
+			<Target
+				Name="Compile"
+				MenuCaption="&amp;Compile"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				OutputExts="*.o"
+				SaveOption="SaveCurrent"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -f materialsystem_linux.mak SingleFile SingleFilename=%f CFG=%b'/>
+			</Target>
+			<Target
+				Name="Rebuild"
+				MenuCaption="&amp;Rebuild"
+				Dialog="_gnuc_options_form Compile"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveWorkspaceFiles"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f materialsystem_linux.mak rebuild CFG=%b'/>
+			</Target>
+			<Target
+				Name="Debug"
+				MenuCaption="&amp;Debug"
+				Dialog="_gnuc_options_form Run/Debug"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveNone"
+				RunFromDir="%rw"
+				RunInXterm="1">
+				<Exec
+				CmdLine='vsdebugio -prog "%o" %~other'
+				OtherOptions=""/>
+			</Target>
+			<Target
+				Name="Link"
+				MenuCaption="&amp;Link"
+				ShowOnMenu="Never"
+				Dialog="_gnuc_options_form Link"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveCurrent"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f materialsystem_linux.mak relink CFG=%b' />
+			</Target>
+		</Menu>
+		<Includes>
+			<Include Dir="..\common"/>
+			<Include Dir="..\public"/>
+			<Include Dir="..\public\tier0"/>
+			<Include Dir="..\public\tier1"/>
+			<Include Dir="..\materialsystem"/>
+		</Includes>
+	</Config>
+	<Config
+		Name="release"
+		Type="gnuc"
+		DebugCallbackName="gdb"
+		Version="1"
+		OutputFile="YouMustSpecifyOutputFileForDebugger"
+		CompilerConfigName="Latest Version"
+		Defines="" >
+		<Menu>
+			<Target
+				Name="Build"
+				MenuCaption="&amp;Build"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveWorkspaceFiles"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f "materialsystem_linux.mak" CFG=%b'/>
+			</Target>
+			<Target
+				Name="Compile"
+				MenuCaption="&amp;Compile"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				OutputExts="*.o"
+				SaveOption="SaveCurrent"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -f materialsystem_linux.mak SingleFile SingleFilename=%f CFG=%b'/>
+			</Target>
+			<Target
+				Name="Rebuild"
+				MenuCaption="&amp;Rebuild"
+				Dialog="_gnuc_options_form Compile"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveWorkspaceFiles"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f materialsystem_linux.mak rebuild CFG=%b'/>
+			</Target>
+			<Target
+				Name="Debug"
+				MenuCaption="&amp;Debug"
+				Dialog="_gnuc_options_form Run/Debug"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveNone"
+				RunFromDir="%rw"
+				RunInXterm="1">
+				<Exec
+				CmdLine='vsdebugio -prog "%o" %~other'
+				OtherOptions=""/>
+			</Target>
+			<Target
+				Name="Link"
+				MenuCaption="&amp;Link"
+				ShowOnMenu="Never"
+				Dialog="_gnuc_options_form Link"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveCurrent"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f materialsystem_linux.mak relink CFG=%b' />
+			</Target>
+		</Menu>
+		<Includes>
+			<Include Dir="..\common"/>
+			<Include Dir="..\public"/>
+			<Include Dir="..\public\tier0"/>
+			<Include Dir="..\public\tier1"/>
+			<Include Dir="..\materialsystem"/>
+		</Includes>
+	</Config>
+	<Files>
+		<Folder
+			Name="Source Files"
+			Filters="*.c;*.C;*.cc;*.cpp;*.cp;*.cxx;*.c++;*.prg;*.pas;*.dpr;*.asm;*.s;*.bas;*.java;*.cs;*.sc;*.e;*.cob;*.html;*.rc;*.tcl;*.py;*.pl">
+			<F N="../public/filesystem_helpers.cpp"/>
+			<F N="../public/tier0/memoverride.cpp"/>
+			<F N="ccolorcorrection.cpp"/>
+			<F N="cmaterial.cpp"/>
+			<F N="cmaterialdict.cpp"/>
+			<F N="cmaterialsubrect.cpp"/>
+			<F N="cmaterialsystem.cpp"/>
+			<F N="cmaterialvar.cpp"/>
+			<F N="cmaterial_queuefriendly.cpp"/>
+			<F N="cmatlightmaps.cpp"/>
+			<F N="cmatnullrendercontext.cpp"/>
+			<F N="cmatpaintmaps.cpp"/>
+			<F N="cmatqueuedrendercontext.cpp"/>
+			<F N="cmatrendercontext.cpp"/>
+			<F N="colorspace.cpp"/>
+			<F N="ctexture.cpp"/>
+			<F N="imagepacker.cpp"/>
+			<F N="materialsystem_global.cpp"/>
+			<F N="mat_stub.cpp"/>
+			<F N="morph.cpp"/>
+			<F N="occlusionquerymgr.cpp"/>
+			<F N="pch_materialsystem.cpp"/>
+			<F N="shadersystem.cpp"/>
+			<F N="subdmgr.cpp"/>
+			<F N="texturemanager.cpp"/>
+		</Folder>
+		<Folder
+			Name="Header Files"
+			Filters="*.h;*.H;*.hh;*.hpp;*.hxx;*.inc;*.sh;*.cpy;*.if">
+			<F N="../common/cstringhash.h"/>
+			<F N="../public/appframework/iappsystem.h"/>
+			<F N="../public/const.h"/>
+			<F N="../public/crtmemdebug.h"/>
+			<F N="../public/filesystem.h"/>
+			<F N="../public/materialsystem/icolorcorrection.h"/>
+			<F N="../public/materialsystem/imaterial.h"/>
+			<F N="../public/materialsystem/imaterialproxy.h"/>
+			<F N="../public/materialsystem/imaterialproxyfactory.h"/>
+			<F N="../public/materialsystem/imaterialsystem.h"/>
+			<F N="../public/materialsystem/imaterialsystemhardwareconfig.h"/>
+			<F N="../public/materialsystem/imaterialsystemstub.h"/>
+			<F N="../public/materialsystem/imaterialvar.h"/>
+			<F N="../public/materialsystem/imesh.h"/>
+			<F N="../public/materialsystem/imorph.h"/>
+			<F N="../public/materialsystem/ipaintmapdatamanager.h"/>
+			<F N="../public/materialsystem/ishader.h"/>
+			<F N="../public/materialsystem/ishaderapi.h"/>
+			<F N="../public/materialsystem/ishadersystem.h"/>
+			<F N="../public/materialsystem/itexture.h"/>
+			<F N="../public/materialsystem/materialsystem_config.h"/>
+			<F N="../public/mathlib/bumpvects.h"/>
+			<F N="../public/mathlib/mathlib.h"/>
+			<F N="../public/mathlib/vector.h"/>
+			<F N="../public/mathlib/vector2d.h"/>
+			<F N="../public/mathlib/vector4d.h"/>
+			<F N="../public/mathlib/vmatrix.h"/>
+			<F N="../public/mathlib/vplane.h"/>
+			<F N="../public/pixelwriter.h"/>
+			<F N="../public/renderparm.h"/>
+			<F N="../public/shaderapi/ishaderutil.h"/>
+			<F N="../public/tier0/basetypes.h"/>
+			<F N="../public/tier1/convar.h"/>
+			<F N="../public/tier1/interface.h"/>
+			<F N="../public/tier1/keyvalues.h"/>
+			<F N="../public/tier1/mempool.h"/>
+			<F N="../public/tier1/strtools.h"/>
+			<F N="../public/tier1/utlbuffer.h"/>
+			<F N="../public/tier1/utlmemory.h"/>
+			<F N="../public/tier1/utlrbtree.h"/>
+			<F N="../public/tier1/utlsymbol.h"/>
+			<F N="../public/tier1/utlvector.h"/>
+			<F N="../public/vstdlib/vstdlib.h"/>
+			<F N="../public/vtf/vtf.h"/>
+			<F N="cmaterialdict.h"/>
+			<F N="cmaterialsystem.h"/>
+			<F N="cmaterial_queuefriendly.h"/>
+			<F N="cmatlightmaps.h"/>
+			<F N="cmatnullrendercontext.h"/>
+			<F N="cmatpaintmaps.h"/>
+			<F N="cmatqueuedrendercontext.h"/>
+			<F N="cmatrendercontext.h"/>
+			<F N="colorspace.h"/>
+			<F N="ihardwareconfiginternal.h"/>
+			<F N="imagepacker.h"/>
+			<F N="imaterialinternal.h"/>
+			<F N="imaterialsysteminternal.h"/>
+			<F N="imatrendercontextinternal.h"/>
+			<F N="imorphinternal.h"/>
+			<F N="isubdinternal.h"/>
+			<F N="itextureinternal.h"/>
+			<F N="materialsystem_global.h"/>
+			<F N="occlusionquerymgr.h"/>
+			<F N="shadersystem.h"/>
+			<F N="texturemanager.h"/>
+		</Folder>
+	</Files>
+</Project>

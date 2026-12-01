@@ -1,0 +1,213 @@
+<!DOCTYPE Project SYSTEM "http://www.slickedit.com/dtd/vse/10.0/vpj.dtd">
+<Project
+	Version="10.0"
+	VendorName="SlickEdit"
+	WorkingDir="." > 
+	<Config
+		Name="debug"
+		Type="gnuc"
+		DebugCallbackName="gdb"
+		Version="1"
+		OutputFile="YouMustSpecifyOutputFileForDebugger"
+		CompilerConfigName="Latest Version"
+		Defines="" >
+		<Menu>
+			<Target
+				Name="Build"
+				MenuCaption="&amp;Build"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveWorkspaceFiles"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f "vvis_dll_linux.mak" CFG=%b'/>
+			</Target>
+			<Target
+				Name="Compile"
+				MenuCaption="&amp;Compile"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				OutputExts="*.o"
+				SaveOption="SaveCurrent"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -f vvis_dll_linux.mak SingleFile SingleFilename=%f CFG=%b'/>
+			</Target>
+			<Target
+				Name="Rebuild"
+				MenuCaption="&amp;Rebuild"
+				Dialog="_gnuc_options_form Compile"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveWorkspaceFiles"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f vvis_dll_linux.mak rebuild CFG=%b'/>
+			</Target>
+			<Target
+				Name="Debug"
+				MenuCaption="&amp;Debug"
+				Dialog="_gnuc_options_form Run/Debug"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveNone"
+				RunFromDir="%rw"
+				RunInXterm="1">
+				<Exec
+				CmdLine='vsdebugio -prog "%o" %~other'
+				OtherOptions=""/>
+			</Target>
+			<Target
+				Name="Link"
+				MenuCaption="&amp;Link"
+				ShowOnMenu="Never"
+				Dialog="_gnuc_options_form Link"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveCurrent"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f vvis_dll_linux.mak relink CFG=%b' />
+			</Target>
+		</Menu>
+		<Includes>
+			<Include Dir="..\..\common"/>
+			<Include Dir="..\..\public"/>
+			<Include Dir="..\..\public\tier0"/>
+			<Include Dir="..\..\public\tier1"/>
+			<Include Dir="..\common"/>
+			<Include Dir="..\vmpi"/>
+			<Include Dir="..\vmpi\mysql\include"/>
+		</Includes>
+	</Config>
+	<Config
+		Name="release"
+		Type="gnuc"
+		DebugCallbackName="gdb"
+		Version="1"
+		OutputFile="YouMustSpecifyOutputFileForDebugger"
+		CompilerConfigName="Latest Version"
+		Defines="" >
+		<Menu>
+			<Target
+				Name="Build"
+				MenuCaption="&amp;Build"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveWorkspaceFiles"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f "vvis_dll_linux.mak" CFG=%b'/>
+			</Target>
+			<Target
+				Name="Compile"
+				MenuCaption="&amp;Compile"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				OutputExts="*.o"
+				SaveOption="SaveCurrent"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -f vvis_dll_linux.mak SingleFile SingleFilename=%f CFG=%b'/>
+			</Target>
+			<Target
+				Name="Rebuild"
+				MenuCaption="&amp;Rebuild"
+				Dialog="_gnuc_options_form Compile"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveWorkspaceFiles"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f vvis_dll_linux.mak rebuild CFG=%b'/>
+			</Target>
+			<Target
+				Name="Debug"
+				MenuCaption="&amp;Debug"
+				Dialog="_gnuc_options_form Run/Debug"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveNone"
+				RunFromDir="%rw"
+				RunInXterm="1">
+				<Exec
+				CmdLine='vsdebugio -prog "%o" %~other'
+				OtherOptions=""/>
+			</Target>
+			<Target
+				Name="Link"
+				MenuCaption="&amp;Link"
+				ShowOnMenu="Never"
+				Dialog="_gnuc_options_form Link"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveCurrent"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f vvis_dll_linux.mak relink CFG=%b' />
+			</Target>
+		</Menu>
+		<Includes>
+			<Include Dir="..\..\common"/>
+			<Include Dir="..\..\public"/>
+			<Include Dir="..\..\public\tier0"/>
+			<Include Dir="..\..\public\tier1"/>
+			<Include Dir="..\common"/>
+			<Include Dir="..\vmpi"/>
+			<Include Dir="..\vmpi\mysql\include"/>
+		</Includes>
+	</Config>
+	<Files>
+		<Folder
+			Name="Source Files"
+			Filters="*.c;*.C;*.cc;*.cpp;*.cp;*.cxx;*.c++;*.prg;*.pas;*.dpr;*.asm;*.s;*.bas;*.java;*.cs;*.sc;*.e;*.cob;*.html;*.rc;*.tcl;*.py;*.pl">
+			<F N="../../filesystem/linux_support.cpp"/>
+			<F N="../../public/collisionutils.cpp"/>
+			<F N="../../public/filesystem_helpers.cpp"/>
+			<F N="../../public/filesystem_init.cpp"/>
+			<F N="../../public/loadcmdline.cpp"/>
+			<F N="../../public/lumpfiles.cpp"/>
+			<F N="../../public/zip_utils.cpp"/>
+			<F N="../common/bsplib.cpp"/>
+			<F N="../common/cmdlib.cpp"/>
+			<F N="../common/filesystem_tools.cpp"/>
+			<F N="../common/pacifier.cpp"/>
+			<F N="../common/scriplib.cpp"/>
+			<F N="../common/threads_posix.cpp"/>
+			<F N="flow.cpp"/>
+			<F N="vvis.cpp"/>
+			<F N="WaterDist.cpp"/>
+		</Folder>
+		<Folder
+			Name="Header Files"
+			Filters="*.h;*.H;*.hh;*.hpp;*.hxx;*.inc;*.sh;*.cpy;*.if">
+			<F N="../../Public/BSPFILE.H"/>
+			<F N="../../Public/bspflags.h"/>
+			<F N="../../Public/BSPTreeData.h"/>
+			<F N="../../Public/cmodel.h"/>
+			<F N="../../Public/GameBSPFile.h"/>
+			<F N="../../Public/mathlib/bumpvects.h"/>
+			<F N="../../Public/mathlib/MATHLIB.H"/>
+			<F N="../../Public/mathlib/vector.h"/>
+			<F N="../../Public/mathlib/vector2d.h"/>
+			<F N="../../Public/tier0/basetypes.h"/>
+			<F N="../../public/tier0/commonmacros.h"/>
+			<F N="../../public/tier1/byteswap.h"/>
+			<F N="../../public/tier1/checksum_crc.h"/>
+			<F N="../../public/tier1/checksum_md5.h"/>
+			<F N="../../public/tier1/strtools.h"/>
+			<F N="../../public/tier1/utlbuffer.h"/>
+			<F N="../../public/tier1/utllinkedlist.h"/>
+			<F N="../../public/tier1/utlmemory.h"/>
+			<F N="../../public/tier1/utlrbtree.h"/>
+			<F N="../../public/tier1/utlsymbol.h"/>
+			<F N="../../public/tier1/utlvector.h"/>
+			<F N="../../Public/vcollide.h"/>
+			<F N="../../public/vstdlib/vstdlib.h"/>
+			<F N="../../Public/wadtypes.h"/>
+			<F N="../common/bsplib.h"/>
+			<F N="../common/cmdlib.h"/>
+			<F N="../common/ISQLDBReplyTarget.h"/>
+			<F N="../common/MySqlDatabase.h"/>
+			<F N="../common/pacifier.h"/>
+			<F N="../common/scriplib.h"/>
+			<F N="../common/threads.h"/>
+			<F N="../common/vmpi_tools_shared.h"/>
+			<F N="../vmpi/vmpi_distribute_work.h"/>
+			<F N="mpivis.h"/>
+			<F N="vis.h"/>
+		</Folder>
+	</Files>
+</Project>

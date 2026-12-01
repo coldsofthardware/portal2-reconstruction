@@ -1,0 +1,201 @@
+<!DOCTYPE Project SYSTEM "http://www.slickedit.com/dtd/vse/10.0/vpj.dtd">
+<Project
+	Version="10.0"
+	VendorName="SlickEdit"
+	WorkingDir="." > 
+	<Config
+		Name="debug"
+		Type="gnuc"
+		DebugCallbackName="gdb"
+		Version="1"
+		OutputFile="YouMustSpecifyOutputFileForDebugger"
+		CompilerConfigName="Latest Version"
+		Defines="" >
+		<Menu>
+			<Target
+				Name="Build"
+				MenuCaption="&amp;Build"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveWorkspaceFiles"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f "vguimatsurface_linux.mak" CFG=%b'/>
+			</Target>
+			<Target
+				Name="Compile"
+				MenuCaption="&amp;Compile"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				OutputExts="*.o"
+				SaveOption="SaveCurrent"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -f vguimatsurface_linux.mak SingleFile SingleFilename=%f CFG=%b'/>
+			</Target>
+			<Target
+				Name="Rebuild"
+				MenuCaption="&amp;Rebuild"
+				Dialog="_gnuc_options_form Compile"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveWorkspaceFiles"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f vguimatsurface_linux.mak rebuild CFG=%b'/>
+			</Target>
+			<Target
+				Name="Debug"
+				MenuCaption="&amp;Debug"
+				Dialog="_gnuc_options_form Run/Debug"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveNone"
+				RunFromDir="%rw"
+				RunInXterm="1">
+				<Exec
+				CmdLine='vsdebugio -prog "%o" %~other'
+				OtherOptions=""/>
+			</Target>
+			<Target
+				Name="Link"
+				MenuCaption="&amp;Link"
+				ShowOnMenu="Never"
+				Dialog="_gnuc_options_form Link"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveCurrent"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f vguimatsurface_linux.mak relink CFG=%b' />
+			</Target>
+		</Menu>
+		<Includes>
+			<Include Dir="..\common"/>
+			<Include Dir="..\public"/>
+			<Include Dir="..\public\tier0"/>
+			<Include Dir="..\public\tier1"/>
+		</Includes>
+	</Config>
+	<Config
+		Name="release"
+		Type="gnuc"
+		DebugCallbackName="gdb"
+		Version="1"
+		OutputFile="YouMustSpecifyOutputFileForDebugger"
+		CompilerConfigName="Latest Version"
+		Defines="" >
+		<Menu>
+			<Target
+				Name="Build"
+				MenuCaption="&amp;Build"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveWorkspaceFiles"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f "vguimatsurface_linux.mak" CFG=%b'/>
+			</Target>
+			<Target
+				Name="Compile"
+				MenuCaption="&amp;Compile"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				OutputExts="*.o"
+				SaveOption="SaveCurrent"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -f vguimatsurface_linux.mak SingleFile SingleFilename=%f CFG=%b'/>
+			</Target>
+			<Target
+				Name="Rebuild"
+				MenuCaption="&amp;Rebuild"
+				Dialog="_gnuc_options_form Compile"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveWorkspaceFiles"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f vguimatsurface_linux.mak rebuild CFG=%b'/>
+			</Target>
+			<Target
+				Name="Debug"
+				MenuCaption="&amp;Debug"
+				Dialog="_gnuc_options_form Run/Debug"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveNone"
+				RunFromDir="%rw"
+				RunInXterm="1">
+				<Exec
+				CmdLine='vsdebugio -prog "%o" %~other'
+				OtherOptions=""/>
+			</Target>
+			<Target
+				Name="Link"
+				MenuCaption="&amp;Link"
+				ShowOnMenu="Never"
+				Dialog="_gnuc_options_form Link"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveCurrent"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f vguimatsurface_linux.mak relink CFG=%b' />
+			</Target>
+		</Menu>
+		<Includes>
+			<Include Dir="..\common"/>
+			<Include Dir="..\public"/>
+			<Include Dir="..\public\tier0"/>
+			<Include Dir="..\public\tier1"/>
+		</Includes>
+	</Config>
+	<Files>
+		<Folder
+			Name="Source Files"
+			Filters="*.c;*.C;*.cc;*.cpp;*.cp;*.cxx;*.c++;*.prg;*.pas;*.dpr;*.asm;*.s;*.bas;*.java;*.cs;*.sc;*.e;*.cob;*.html;*.rc;*.tcl;*.py;*.pl">
+			<F N="../public/filesystem_helpers.cpp"/>
+			<F N="../public/tier0/memoverride.cpp"/>
+			<F N="../public/vgui_controls/vgui_controls.cpp"/>
+			<F N="../vgui2/src/chromehtmlwindow.cpp"/>
+			<F N="../vgui2/src/vgui_key_translation.cpp"/>
+			<F N="clip2d.cpp"/>
+			<F N="cursor.cpp"/>
+			<F N="input.cpp"/>
+			<F N="matsystemsurface.cpp"/>
+		</Folder>
+		<Folder
+			Name="Header Files"
+			Filters="*.h;*.H;*.hh;*.hpp;*.hxx;*.inc;*.sh;*.cpy;*.if">
+			<F N="../common/vgui/ChromeHtmlWindow.h"/>
+			<F N="../common/vgui_surfacelib/FontAmalgam.h"/>
+			<F N="../common/vgui_surfacelib/FontManager.h"/>
+			<F N="../common/vgui_surfacelib/texturedictionary.h"/>
+			<F N="../common/vgui_surfacelib/win32font.h"/>
+			<F N="../public/appframework/iappsystem.h"/>
+			<F N="../public/FileSystem.h"/>
+			<F N="../public/filesystem_helpers.h"/>
+			<F N="../public/materialsystem/imaterial.h"/>
+			<F N="../public/materialsystem/imaterialsystem.h"/>
+			<F N="../public/materialsystem/imaterialvar.h"/>
+			<F N="../public/materialsystem/imesh.h"/>
+			<F N="../public/materialsystem/itexture.h"/>
+			<F N="../public/mathlib/vector.h"/>
+			<F N="../public/mathlib/vector2d.h"/>
+			<F N="../public/mathlib/vector4d.h"/>
+			<F N="../public/pixelwriter.h"/>
+			<F N="../public/tier0/basetypes.h"/>
+			<F N="../public/tier0/commonmacros.h"/>
+			<F N="../public/tier1/characterset.h"/>
+			<F N="../public/tier1/checksum_crc.h"/>
+			<F N="../public/tier1/interface.h"/>
+			<F N="../public/tier1/strtools.h"/>
+			<F N="../public/tier1/utllinkedlist.h"/>
+			<F N="../public/tier1/utlmemory.h"/>
+			<F N="../public/tier1/utlrbtree.h"/>
+			<F N="../public/tier1/utlvector.h"/>
+			<F N="../public/vguimatsurface/imatsystemsurface.h"/>
+			<F N="../public/vstdlib/vstdlib.h"/>
+			<F N="../public/vtf/vtf.h"/>
+			<F N="../vgui2/src/vgui_key_translation.h"/>
+			<F N="clip2d.h"/>
+			<F N="cursor.h"/>
+			<F N="input.h"/>
+			<F N="matsystemsurface.h"/>
+			<F N="vguimatsurface.h"/>
+		</Folder>
+	</Files>
+</Project>

@@ -1,0 +1,210 @@
+<!DOCTYPE Project SYSTEM "http://www.slickedit.com/dtd/vse/10.0/vpj.dtd">
+<Project
+	Version="10.0"
+	VendorName="SlickEdit"
+	WorkingDir="." > 
+	<Config
+		Name="debug"
+		Type="gnuc"
+		DebugCallbackName="gdb"
+		Version="1"
+		OutputFile="YouMustSpecifyOutputFileForDebugger"
+		CompilerConfigName="Latest Version"
+		Defines="" >
+		<Menu>
+			<Target
+				Name="Build"
+				MenuCaption="&amp;Build"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveWorkspaceFiles"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f "shaderapidx9_linux.mak" CFG=%b'/>
+			</Target>
+			<Target
+				Name="Compile"
+				MenuCaption="&amp;Compile"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				OutputExts="*.o"
+				SaveOption="SaveCurrent"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -f shaderapidx9_linux.mak SingleFile SingleFilename=%f CFG=%b'/>
+			</Target>
+			<Target
+				Name="Rebuild"
+				MenuCaption="&amp;Rebuild"
+				Dialog="_gnuc_options_form Compile"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveWorkspaceFiles"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f shaderapidx9_linux.mak rebuild CFG=%b'/>
+			</Target>
+			<Target
+				Name="Debug"
+				MenuCaption="&amp;Debug"
+				Dialog="_gnuc_options_form Run/Debug"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveNone"
+				RunFromDir="%rw"
+				RunInXterm="1">
+				<Exec
+				CmdLine='vsdebugio -prog "%o" %~other'
+				OtherOptions=""/>
+			</Target>
+			<Target
+				Name="Link"
+				MenuCaption="&amp;Link"
+				ShowOnMenu="Never"
+				Dialog="_gnuc_options_form Link"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveCurrent"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f shaderapidx9_linux.mak relink CFG=%b' />
+			</Target>
+		</Menu>
+		<Includes>
+			<Include Dir="..\..\common"/>
+			<Include Dir="..\..\public"/>
+			<Include Dir="..\..\public\tier0"/>
+			<Include Dir="..\..\public\tier1"/>
+			<Include Dir="..\"/>
+		</Includes>
+	</Config>
+	<Config
+		Name="release"
+		Type="gnuc"
+		DebugCallbackName="gdb"
+		Version="1"
+		OutputFile="YouMustSpecifyOutputFileForDebugger"
+		CompilerConfigName="Latest Version"
+		Defines="" >
+		<Menu>
+			<Target
+				Name="Build"
+				MenuCaption="&amp;Build"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveWorkspaceFiles"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f "shaderapidx9_linux.mak" CFG=%b'/>
+			</Target>
+			<Target
+				Name="Compile"
+				MenuCaption="&amp;Compile"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				OutputExts="*.o"
+				SaveOption="SaveCurrent"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -f shaderapidx9_linux.mak SingleFile SingleFilename=%f CFG=%b'/>
+			</Target>
+			<Target
+				Name="Rebuild"
+				MenuCaption="&amp;Rebuild"
+				Dialog="_gnuc_options_form Compile"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveWorkspaceFiles"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f shaderapidx9_linux.mak rebuild CFG=%b'/>
+			</Target>
+			<Target
+				Name="Debug"
+				MenuCaption="&amp;Debug"
+				Dialog="_gnuc_options_form Run/Debug"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveNone"
+				RunFromDir="%rw"
+				RunInXterm="1">
+				<Exec
+				CmdLine='vsdebugio -prog "%o" %~other'
+				OtherOptions=""/>
+			</Target>
+			<Target
+				Name="Link"
+				MenuCaption="&amp;Link"
+				ShowOnMenu="Never"
+				Dialog="_gnuc_options_form Link"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveCurrent"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f shaderapidx9_linux.mak relink CFG=%b' />
+			</Target>
+		</Menu>
+		<Includes>
+			<Include Dir="..\..\common"/>
+			<Include Dir="..\..\public"/>
+			<Include Dir="..\..\public\tier0"/>
+			<Include Dir="..\..\public\tier1"/>
+			<Include Dir="..\"/>
+		</Includes>
+	</Config>
+	<Files>
+		<Folder
+			Name="Source Files"
+			Filters="*.c;*.C;*.cc;*.cpp;*.cp;*.cxx;*.c++;*.prg;*.pas;*.dpr;*.asm;*.s;*.bas;*.java;*.cs;*.sc;*.e;*.cob;*.html;*.rc;*.tcl;*.py;*.pl">
+			<F N="../../public/filesystem_helpers.cpp"/>
+			<F N="../../public/tier0/memoverride.cpp"/>
+			<F N="./cmatrixstack.cpp"/>
+			<F N="./colorformatdx8.cpp"/>
+			<F N="./cvballoctracker.cpp"/>
+			<F N="./d3d_async.cpp"/>
+			<F N="./hardwareconfig.cpp"/>
+			<F N="./meshbase.cpp"/>
+			<F N="./meshdx8.cpp"/>
+			<F N="./shaderapibase.cpp"/>
+			<F N="./shaderapidx8.cpp"/>
+			<F N="./shaderdevicebase.cpp"/>
+			<F N="./shaderdevicedx8.cpp"/>
+			<F N="./shadershadowdx8.cpp"/>
+			<F N="./texturedx8.cpp"/>
+			<F N="./transitiontable.cpp"/>
+			<F N="./vertexdecl.cpp"/>
+			<F N="./vertexshaderdx8.cpp"/>
+			<F N="./winutils.cpp"/>
+		</Folder>
+		<Folder
+			Name="Header Files"
+			Filters="*.h;*.H;*.hh;*.hpp;*.hxx;*.inc;*.sh;*.cpy;*.if">
+			<F N="../../public/materialsystem/idebugtextureinfo.h"/>
+			<F N="../../public/materialsystem/ivballoctracker.h"/>
+			<F N="../../public/materialsystem/shader_vcs_version.h"/>
+			<F N="../../public/shaderapi/commandbuffer.h"/>
+			<F N="../../public/shaderapi/ishaderapi.h"/>
+			<F N="../../public/shaderapi/ishaderdevice.h"/>
+			<F N="../../public/shaderapi/ishaderdynamic.h"/>
+			<F N="../../public/shaderapi/ishadershadow.h"/>
+			<F N="../../public/shaderapi/ishaderutil.h"/>
+			<F N="../../public/vjobs/fpcpatch_shared.h"/>
+			<F N="../../public/vjobs/pcring.h"/>
+			<F N="../../public/vjobs/root.h"/>
+			<F N="../../public/vjobs/spudrawqueue_shared.h"/>
+			<F N="./cmatrixstack.h"/>
+			<F N="./colorformatdx8.h"/>
+			<F N="./dynamicib.h"/>
+			<F N="./dynamicvb.h"/>
+			<F N="./hardwareconfig.h"/>
+			<F N="./imeshdx8.h"/>
+			<F N="./locald3dtypes.h"/>
+			<F N="./meshbase.h"/>
+			<F N="./recording.h"/>
+			<F N="./shaderapibase.h"/>
+			<F N="./shaderapidx8.h"/>
+			<F N="./shaderapidx8_global.h"/>
+			<F N="./shaderdevicebase.h"/>
+			<F N="./shaderdevicedx8.h"/>
+			<F N="./shadershadowdx8.h"/>
+			<F N="./stubd3ddevice.h"/>
+			<F N="./texturedx8.h"/>
+			<F N="./transitiontable.h"/>
+			<F N="./vertexdecl.h"/>
+			<F N="./vertexshaderdx8.h"/>
+		</Folder>
+	</Files>
+</Project>

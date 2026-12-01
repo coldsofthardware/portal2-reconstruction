@@ -1,0 +1,226 @@
+<!DOCTYPE Project SYSTEM "http://www.slickedit.com/dtd/vse/10.0/vpj.dtd">
+<Project
+	Version="10.0"
+	VendorName="SlickEdit"
+	WorkingDir="." > 
+	<Config
+		Name="debug"
+		Type="gnuc"
+		DebugCallbackName="gdb"
+		Version="1"
+		OutputFile="YouMustSpecifyOutputFileForDebugger"
+		CompilerConfigName="Latest Version"
+		Defines="" >
+		<Menu>
+			<Target
+				Name="Build"
+				MenuCaption="&amp;Build"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveWorkspaceFiles"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f "vgui_dll_linux.mak" CFG=%b'/>
+			</Target>
+			<Target
+				Name="Compile"
+				MenuCaption="&amp;Compile"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				OutputExts="*.o"
+				SaveOption="SaveCurrent"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -f vgui_dll_linux.mak SingleFile SingleFilename=%f CFG=%b'/>
+			</Target>
+			<Target
+				Name="Rebuild"
+				MenuCaption="&amp;Rebuild"
+				Dialog="_gnuc_options_form Compile"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveWorkspaceFiles"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f vgui_dll_linux.mak rebuild CFG=%b'/>
+			</Target>
+			<Target
+				Name="Debug"
+				MenuCaption="&amp;Debug"
+				Dialog="_gnuc_options_form Run/Debug"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveNone"
+				RunFromDir="%rw"
+				RunInXterm="1">
+				<Exec
+				CmdLine='vsdebugio -prog "%o" %~other'
+				OtherOptions=""/>
+			</Target>
+			<Target
+				Name="Link"
+				MenuCaption="&amp;Link"
+				ShowOnMenu="Never"
+				Dialog="_gnuc_options_form Link"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveCurrent"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f vgui_dll_linux.mak relink CFG=%b' />
+			</Target>
+		</Menu>
+		<Includes>
+			<Include Dir="..\..\common"/>
+			<Include Dir="..\..\public"/>
+			<Include Dir="..\..\public\tier0"/>
+			<Include Dir="..\..\public\tier1"/>
+			<Include Dir="..\include"/>
+		</Includes>
+	</Config>
+	<Config
+		Name="release"
+		Type="gnuc"
+		DebugCallbackName="gdb"
+		Version="1"
+		OutputFile="YouMustSpecifyOutputFileForDebugger"
+		CompilerConfigName="Latest Version"
+		Defines="" >
+		<Menu>
+			<Target
+				Name="Build"
+				MenuCaption="&amp;Build"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveWorkspaceFiles"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f "vgui_dll_linux.mak" CFG=%b'/>
+			</Target>
+			<Target
+				Name="Compile"
+				MenuCaption="&amp;Compile"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				OutputExts="*.o"
+				SaveOption="SaveCurrent"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -f vgui_dll_linux.mak SingleFile SingleFilename=%f CFG=%b'/>
+			</Target>
+			<Target
+				Name="Rebuild"
+				MenuCaption="&amp;Rebuild"
+				Dialog="_gnuc_options_form Compile"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveWorkspaceFiles"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f vgui_dll_linux.mak rebuild CFG=%b'/>
+			</Target>
+			<Target
+				Name="Debug"
+				MenuCaption="&amp;Debug"
+				Dialog="_gnuc_options_form Run/Debug"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveNone"
+				RunFromDir="%rw"
+				RunInXterm="1">
+				<Exec
+				CmdLine='vsdebugio -prog "%o" %~other'
+				OtherOptions=""/>
+			</Target>
+			<Target
+				Name="Link"
+				MenuCaption="&amp;Link"
+				ShowOnMenu="Never"
+				Dialog="_gnuc_options_form Link"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveCurrent"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f vgui_dll_linux.mak relink CFG=%b' />
+			</Target>
+		</Menu>
+		<Includes>
+			<Include Dir="..\..\common"/>
+			<Include Dir="..\..\public"/>
+			<Include Dir="..\..\public\tier0"/>
+			<Include Dir="..\..\public\tier1"/>
+			<Include Dir="..\include"/>
+		</Includes>
+	</Config>
+	<Files>
+		<Folder
+			Name="Source Files"
+			Filters="*.c;*.C;*.cc;*.cpp;*.cp;*.cxx;*.c++;*.prg;*.pas;*.dpr;*.asm;*.s;*.bas;*.java;*.cs;*.sc;*.e;*.cob;*.html;*.rc;*.tcl;*.py;*.pl">
+			<F N="../../public/filesystem_helpers.cpp"/>
+			<F N="../../public/filesystem_init.cpp"/>
+			<F N="../../public/tier0/memoverride.cpp"/>
+			<F N="../../public/unicodefilehelpers.cpp"/>
+			<F N="bitmap.cpp"/>
+			<F N="border.cpp"/>
+			<F N="fileimage.cpp"/>
+			<F N="imageborder.cpp"/>
+			<F N="inputwin32.cpp"/>
+			<F N="keyrepeat.cpp"/>
+			<F N="memorybitmap.cpp"/>
+			<F N="messagelistener.cpp"/>
+			<F N="scalableimageborder.cpp"/>
+			<F N="scheme.cpp"/>
+			<F N="system_posix.cpp"/>
+			<F N="vgui.cpp"/>
+			<F N="vgui_internal.cpp"/>
+			<F N="vgui_key_translation.cpp"/>
+			<F N="vpanel.cpp"/>
+			<F N="vpanelwrapper.cpp"/>
+		</Folder>
+		<Folder
+			Name="Header Files"
+			Filters="*.h;*.H;*.hh;*.hpp;*.hxx;*.inc;*.sh;*.cpy;*.if">
+			<F N="../../common/steambootstrapper.h"/>
+			<F N="../../common/vgui/htmlwindow.h"/>
+			<F N="../../common/vgui_surfacelib/fontamalgam.h"/>
+			<F N="../../common/vgui_surfacelib/fontmanager.h"/>
+			<F N="../../common/vgui_surfacelib/win32font.h"/>
+			<F N="../../public/appframework/iappsystem.h"/>
+			<F N="../../public/color.h"/>
+			<F N="../../public/filesystem.h"/>
+			<F N="../../public/mathlib/vector2d.h"/>
+			<F N="../../public/tier0/basetypes.h"/>
+			<F N="../../public/tier1/interface.h"/>
+			<F N="../../public/tier1/strtools.h"/>
+			<F N="../../public/tier1/utlbuffer.h"/>
+			<F N="../../public/tier1/utllinkedlist.h"/>
+			<F N="../../public/tier1/utlmemory.h"/>
+			<F N="../../public/tier1/utlpriorityqueue.h"/>
+			<F N="../../public/tier1/utlrbtree.h"/>
+			<F N="../../public/tier1/utlvector.h"/>
+			<F N="../../public/unicodefilehelpers.h"/>
+			<F N="../../public/vgui/cursor.h"/>
+			<F N="../../public/vgui/iborder.h"/>
+			<F N="../../public/vgui/iclientpanel.h"/>
+			<F N="../../public/vgui/ihtml.h"/>
+			<F N="../../public/vgui/iimage.h"/>
+			<F N="../../public/vgui/iinput.h"/>
+			<F N="../../public/vgui/ilocalize.h"/>
+			<F N="../../public/vgui/ipanel.h"/>
+			<F N="../../public/vgui/ischeme.h"/>
+			<F N="../../public/vgui/ischemesurface.h"/>
+			<F N="../../public/vgui/isurface.h"/>
+			<F N="../../public/vgui/isystem.h"/>
+			<F N="../../public/vgui/ivgui.h"/>
+			<F N="../../public/vgui/ivguimatinfo.h"/>
+			<F N="../../public/vgui/ivguimatinfovar.h"/>
+			<F N="../../public/vgui/keycode.h"/>
+			<F N="../../public/vgui/keyrepeat.h"/>
+			<F N="../../public/vgui/vgui.h"/>
+			<F N="../../public/vstdlib/vstdlib.h"/>
+			<F N="bitmap.h"/>
+			<F N="fileimage.h"/>
+			<F N="imageborder.h"/>
+			<F N="imessagelistener.h"/>
+			<F N="memorybitmap.h"/>
+			<F N="scalableimageborder.h"/>
+			<F N="vgui_border.h"/>
+			<F N="vgui_internal.h"/>
+			<F N="vgui_key_translation.h"/>
+			<F N="vpanel.h"/>
+		</Folder>
+	</Files>
+</Project>

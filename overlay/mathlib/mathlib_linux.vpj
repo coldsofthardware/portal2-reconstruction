@@ -1,0 +1,222 @@
+<!DOCTYPE Project SYSTEM "http://www.slickedit.com/dtd/vse/10.0/vpj.dtd">
+<Project
+	Version="10.0"
+	VendorName="SlickEdit"
+	WorkingDir="." > 
+	<Config
+		Name="debug"
+		Type="gnuc"
+		DebugCallbackName="gdb"
+		Version="1"
+		OutputFile="YouMustSpecifyOutputFileForDebugger"
+		CompilerConfigName="Latest Version"
+		Defines="" >
+		<Menu>
+			<Target
+				Name="Build"
+				MenuCaption="&amp;Build"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveWorkspaceFiles"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f "mathlib_linux.mak" CFG=%b'/>
+			</Target>
+			<Target
+				Name="Compile"
+				MenuCaption="&amp;Compile"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				OutputExts="*.o"
+				SaveOption="SaveCurrent"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -f mathlib_linux.mak SingleFile SingleFilename=%f CFG=%b'/>
+			</Target>
+			<Target
+				Name="Rebuild"
+				MenuCaption="&amp;Rebuild"
+				Dialog="_gnuc_options_form Compile"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveWorkspaceFiles"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f mathlib_linux.mak rebuild CFG=%b'/>
+			</Target>
+			<Target
+				Name="Debug"
+				MenuCaption="&amp;Debug"
+				Dialog="_gnuc_options_form Run/Debug"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveNone"
+				RunFromDir="%rw"
+				RunInXterm="1">
+				<Exec
+				CmdLine='vsdebugio -prog "%o" %~other'
+				OtherOptions=""/>
+			</Target>
+			<Target
+				Name="Link"
+				MenuCaption="&amp;Link"
+				ShowOnMenu="Never"
+				Dialog="_gnuc_options_form Link"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveCurrent"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f mathlib_linux.mak relink CFG=%b' />
+			</Target>
+		</Menu>
+		<Includes>
+			<Include Dir="..\common"/>
+			<Include Dir="..\public"/>
+			<Include Dir="..\public\tier0"/>
+			<Include Dir="..\public\tier1"/>
+			<Include Dir="..\public\mathlib"/>
+		</Includes>
+	</Config>
+	<Config
+		Name="release"
+		Type="gnuc"
+		DebugCallbackName="gdb"
+		Version="1"
+		OutputFile="YouMustSpecifyOutputFileForDebugger"
+		CompilerConfigName="Latest Version"
+		Defines="" >
+		<Menu>
+			<Target
+				Name="Build"
+				MenuCaption="&amp;Build"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveWorkspaceFiles"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f "mathlib_linux.mak" CFG=%b'/>
+			</Target>
+			<Target
+				Name="Compile"
+				MenuCaption="&amp;Compile"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				OutputExts="*.o"
+				SaveOption="SaveCurrent"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -f mathlib_linux.mak SingleFile SingleFilename=%f CFG=%b'/>
+			</Target>
+			<Target
+				Name="Rebuild"
+				MenuCaption="&amp;Rebuild"
+				Dialog="_gnuc_options_form Compile"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveWorkspaceFiles"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f mathlib_linux.mak rebuild CFG=%b'/>
+			</Target>
+			<Target
+				Name="Debug"
+				MenuCaption="&amp;Debug"
+				Dialog="_gnuc_options_form Run/Debug"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveNone"
+				RunFromDir="%rw"
+				RunInXterm="1">
+				<Exec
+				CmdLine='vsdebugio -prog "%o" %~other'
+				OtherOptions=""/>
+			</Target>
+			<Target
+				Name="Link"
+				MenuCaption="&amp;Link"
+				ShowOnMenu="Never"
+				Dialog="_gnuc_options_form Link"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveCurrent"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f mathlib_linux.mak relink CFG=%b' />
+			</Target>
+		</Menu>
+		<Includes>
+			<Include Dir="..\common"/>
+			<Include Dir="..\public"/>
+			<Include Dir="..\public\tier0"/>
+			<Include Dir="..\public\tier1"/>
+			<Include Dir="..\public\mathlib"/>
+		</Includes>
+	</Config>
+	<Files>
+		<Folder
+			Name="Source Files"
+			Filters="*.c;*.C;*.cc;*.cpp;*.cp;*.cxx;*.c++;*.prg;*.pas;*.dpr;*.asm;*.s;*.bas;*.java;*.cs;*.sc;*.e;*.cob;*.html;*.rc;*.tcl;*.py;*.pl">
+			<F N="almostequal.cpp"/>
+			<F N="anorms.cpp"/>
+			<F N="box_buoyancy.cpp"/>
+			<F N="bumpvects.cpp"/>
+			<F N="camera.cpp"/>
+			<F N="cholesky.cpp"/>
+			<F N="color_conversion.cpp"/>
+			<F N="eigen.cpp"/>
+			<F N="expressioncalculator.cpp"/>
+			<F N="halton.cpp"/>
+			<F N="icekey.cpp"/>
+			<F N="imagequant.cpp"/>
+			<F N="kdop.cpp"/>
+			<F N="lightdesc.cpp"/>
+			<F N="mathlib_base.cpp"/>
+			<F N="planefit.cpp"/>
+			<F N="polygon.cpp"/>
+			<F N="polyhedron.cpp"/>
+			<F N="powsse.cpp"/>
+			<F N="quantize.cpp"/>
+			<F N="randsse.cpp"/>
+			<F N="simdvectormatrix.cpp"/>
+			<F N="simplex.cpp"/>
+			<F N="sparse_convolution_noise.cpp"/>
+			<F N="spherical.cpp"/>
+			<F N="sse.cpp"/>
+			<F N="sseconst.cpp"/>
+			<F N="ssenoise.cpp"/>
+			<F N="vmatrix.cpp"/>
+		</Folder>
+		<Folder
+			Name="Header Files"
+			Filters="*.h;*.H;*.hh;*.hpp;*.hxx;*.inc;*.sh;*.cpy;*.if">
+			<F N="../public/mathlib/anorms.h"/>
+			<F N="../public/mathlib/beziercurve.h"/>
+			<F N="../public/mathlib/box_buoyancy.h"/>
+			<F N="../public/mathlib/bumpvects.h"/>
+			<F N="../public/mathlib/camera.h"/>
+			<F N="../public/mathlib/cholesky.h"/>
+			<F N="../public/mathlib/compressed_3d_unitvec.h"/>
+			<F N="../public/mathlib/compressed_light_cube.h"/>
+			<F N="../public/mathlib/compressed_vector.h"/>
+			<F N="../public/mathlib/eigen.h"/>
+			<F N="../public/mathlib/expressioncalculator.h"/>
+			<F N="../public/mathlib/halton.h"/>
+			<F N="../public/mathlib/IceKey.h"/>
+			<F N="../public/mathlib/intvector3d.h"/>
+			<F N="../public/mathlib/lightdesc.h"/>
+			<F N="../public/mathlib/mathlib.h"/>
+			<F N="../public/mathlib/math_pfns.h"/>
+			<F N="../public/mathlib/noise.h"/>
+			<F N="../public/mathlib/planefit.h"/>
+			<F N="../public/mathlib/polygon.h"/>
+			<F N="../public/mathlib/polyhedron.h"/>
+			<F N="../public/mathlib/quadric.h"/>
+			<F N="../public/mathlib/quantize.h"/>
+			<F N="../public/mathlib/simdvectormatrix.h"/>
+			<F N="../public/mathlib/simplex.h"/>
+			<F N="../public/mathlib/spherical_geometry.h"/>
+			<F N="../public/mathlib/ssemath.h"/>
+			<F N="../public/mathlib/ssequaternion.h"/>
+			<F N="../public/mathlib/vector.h"/>
+			<F N="../public/mathlib/vector2d.h"/>
+			<F N="../public/mathlib/vector4d.h"/>
+			<F N="../public/mathlib/vmatrix.h"/>
+			<F N="../public/mathlib/vplane.h"/>
+			<F N="noisedata.h"/>
+			<F N="sse.h"/>
+		</Folder>
+	</Files>
+</Project>

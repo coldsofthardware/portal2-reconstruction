@@ -1,0 +1,285 @@
+<!DOCTYPE Project SYSTEM "http://www.slickedit.com/dtd/vse/10.0/vpj.dtd">
+<Project
+	Version="10.0"
+	VendorName="SlickEdit"
+	WorkingDir="." > 
+	<Config
+		Name="debug"
+		Type="gnuc"
+		DebugCallbackName="gdb"
+		Version="1"
+		OutputFile="YouMustSpecifyOutputFileForDebugger"
+		CompilerConfigName="Latest Version"
+		Defines="" >
+		<Menu>
+			<Target
+				Name="Build"
+				MenuCaption="&amp;Build"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveWorkspaceFiles"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f "vbsp_linux.mak" CFG=%b'/>
+			</Target>
+			<Target
+				Name="Compile"
+				MenuCaption="&amp;Compile"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				OutputExts="*.o"
+				SaveOption="SaveCurrent"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -f vbsp_linux.mak SingleFile SingleFilename=%f CFG=%b'/>
+			</Target>
+			<Target
+				Name="Rebuild"
+				MenuCaption="&amp;Rebuild"
+				Dialog="_gnuc_options_form Compile"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveWorkspaceFiles"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f vbsp_linux.mak rebuild CFG=%b'/>
+			</Target>
+			<Target
+				Name="Debug"
+				MenuCaption="&amp;Debug"
+				Dialog="_gnuc_options_form Run/Debug"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveNone"
+				RunFromDir="%rw"
+				RunInXterm="1">
+				<Exec
+				CmdLine='vsdebugio -prog "%o" %~other'
+				OtherOptions=""/>
+			</Target>
+			<Target
+				Name="Link"
+				MenuCaption="&amp;Link"
+				ShowOnMenu="Never"
+				Dialog="_gnuc_options_form Link"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveCurrent"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f vbsp_linux.mak relink CFG=%b' />
+			</Target>
+		</Menu>
+		<Includes>
+			<Include Dir="..\..\common"/>
+			<Include Dir="..\..\public"/>
+			<Include Dir="..\..\public\tier0"/>
+			<Include Dir="..\..\public\tier1"/>
+			<Include Dir="..\common"/>
+			<Include Dir="..\vmpi"/>
+		</Includes>
+	</Config>
+	<Config
+		Name="release"
+		Type="gnuc"
+		DebugCallbackName="gdb"
+		Version="1"
+		OutputFile="YouMustSpecifyOutputFileForDebugger"
+		CompilerConfigName="Latest Version"
+		Defines="" >
+		<Menu>
+			<Target
+				Name="Build"
+				MenuCaption="&amp;Build"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveWorkspaceFiles"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f "vbsp_linux.mak" CFG=%b'/>
+			</Target>
+			<Target
+				Name="Compile"
+				MenuCaption="&amp;Compile"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				OutputExts="*.o"
+				SaveOption="SaveCurrent"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -f vbsp_linux.mak SingleFile SingleFilename=%f CFG=%b'/>
+			</Target>
+			<Target
+				Name="Rebuild"
+				MenuCaption="&amp;Rebuild"
+				Dialog="_gnuc_options_form Compile"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveWorkspaceFiles"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f vbsp_linux.mak rebuild CFG=%b'/>
+			</Target>
+			<Target
+				Name="Debug"
+				MenuCaption="&amp;Debug"
+				Dialog="_gnuc_options_form Run/Debug"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveNone"
+				RunFromDir="%rw"
+				RunInXterm="1">
+				<Exec
+				CmdLine='vsdebugio -prog "%o" %~other'
+				OtherOptions=""/>
+			</Target>
+			<Target
+				Name="Link"
+				MenuCaption="&amp;Link"
+				ShowOnMenu="Never"
+				Dialog="_gnuc_options_form Link"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveCurrent"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f vbsp_linux.mak relink CFG=%b' />
+			</Target>
+		</Menu>
+		<Includes>
+			<Include Dir="..\..\common"/>
+			<Include Dir="..\..\public"/>
+			<Include Dir="..\..\public\tier0"/>
+			<Include Dir="..\..\public\tier1"/>
+			<Include Dir="..\common"/>
+			<Include Dir="..\vmpi"/>
+		</Includes>
+	</Config>
+	<Files>
+		<Folder
+			Name="Source Files"
+			Filters="*.c;*.C;*.cc;*.cpp;*.cp;*.cxx;*.c++;*.prg;*.pas;*.dpr;*.asm;*.s;*.bas;*.java;*.cs;*.sc;*.e;*.cob;*.html;*.rc;*.tcl;*.py;*.pl">
+			<F N="../../common/vmfentitysupport.cpp"/>
+			<F N="../../common/vmfmeshdatasupport.cpp"/>
+			<F N="../../filesystem/linux_support.cpp"/>
+			<F N="../../public/builddisp.cpp"/>
+			<F N="../../public/ChunkFile.cpp"/>
+			<F N="../../public/collisionutils.cpp"/>
+			<F N="../../public/disp_common.cpp"/>
+			<F N="../../public/disp_powerinfo.cpp"/>
+			<F N="../../public/filesystem_helpers.cpp"/>
+			<F N="../../public/filesystem_init.cpp"/>
+			<F N="../../public/loadcmdline.cpp"/>
+			<F N="../../public/lumpfiles.cpp"/>
+			<F N="../../public/tier0/memoverride.cpp"/>
+			<F N="../../public/zip_utils.cpp"/>
+			<F N="../common/bsplib.cpp"/>
+			<F N="../common/cmdlib.cpp"/>
+			<F N="../common/filesystem_tools.cpp"/>
+			<F N="../common/map_shared.cpp"/>
+			<F N="../common/mstristrip.cpp"/>
+			<F N="../common/pacifier.cpp"/>
+			<F N="../common/physdll.cpp"/>
+			<F N="../common/polylib.cpp"/>
+			<F N="../common/scriplib.cpp"/>
+			<F N="../common/threads_posix.cpp"/>
+			<F N="../common/utilmatlib.cpp"/>
+			<F N="boundbox.cpp"/>
+			<F N="brushbsp.cpp"/>
+			<F N="csg.cpp"/>
+			<F N="cubemap.cpp"/>
+			<F N="detail.cpp"/>
+			<F N="detailObjects.cpp"/>
+			<F N="disp_ivp.cpp"/>
+			<F N="disp_vbsp.cpp"/>
+			<F N="faces.cpp"/>
+			<F N="glfile.cpp"/>
+			<F N="ivp.cpp"/>
+			<F N="leakfile.cpp"/>
+			<F N="manifest.cpp"/>
+			<F N="map.cpp"/>
+			<F N="materialpatch.cpp"/>
+			<F N="materialsub.cpp"/>
+			<F N="nodraw.cpp"/>
+			<F N="normals.cpp"/>
+			<F N="overlay.cpp"/>
+			<F N="portals.cpp"/>
+			<F N="prtfile.cpp"/>
+			<F N="StaticProp.cpp"/>
+			<F N="textures.cpp"/>
+			<F N="tree.cpp"/>
+			<F N="vbsp.cpp"/>
+			<F N="worldvertextransitionfixup.cpp"/>
+			<F N="writebsp.cpp"/>
+		</Folder>
+		<Folder
+			Name="Header Files"
+			Filters="*.h;*.H;*.hh;*.hpp;*.hxx;*.inc;*.sh;*.cpy;*.if">
+			<F N="../../Common/lzma/lzma.h"/>
+			<F N="../../public/arraystack.h"/>
+			<F N="../../public/BSPFILE.H"/>
+			<F N="../../public/bspflags.h"/>
+			<F N="../../public/BSPTreeData.h"/>
+			<F N="../../public/builddisp.h"/>
+			<F N="../../public/ChunkFile.h"/>
+			<F N="../../public/cmodel.h"/>
+			<F N="../../public/CollisionUtils.h"/>
+			<F N="../../public/disp_common.h"/>
+			<F N="../../public/disp_powerinfo.h"/>
+			<F N="../../public/disp_vertindex.h"/>
+			<F N="../../public/FileSystem.h"/>
+			<F N="../../public/filesystem_helpers.h"/>
+			<F N="../../public/GameBSPFile.h"/>
+			<F N="../../public/IScratchPad3D.h"/>
+			<F N="../../public/mathlib/bumpvects.h"/>
+			<F N="../../public/mathlib/MATHLIB.H"/>
+			<F N="../../public/mathlib/vector.h"/>
+			<F N="../../public/mathlib/vector2d.h"/>
+			<F N="../../public/mathlib/vector4d.h"/>
+			<F N="../../public/mathlib/vmatrix.h"/>
+			<F N="../../public/mathlib/vplane.h"/>
+			<F N="../../public/nmatrix.h"/>
+			<F N="../../public/NTree.h"/>
+			<F N="../../public/nvector.h"/>
+			<F N="../../public/phyfile.h"/>
+			<F N="../../public/ScratchPad3D.h"/>
+			<F N="../../public/studio.h"/>
+			<F N="../../public/tier0/basetypes.h"/>
+			<F N="../../public/tier0/commonmacros.h"/>
+			<F N="../../public/tier0/dbg.h"/>
+			<F N="../../public/tier1/byteswap.h"/>
+			<F N="../../public/tier1/interface.h"/>
+			<F N="../../public/tier1/utlbuffer.h"/>
+			<F N="../../public/tier1/utllinkedlist.h"/>
+			<F N="../../public/tier1/utlmemory.h"/>
+			<F N="../../public/tier1/utlrbtree.h"/>
+			<F N="../../public/tier1/utlsymbol.h"/>
+			<F N="../../public/tier1/utlvector.h"/>
+			<F N="../../public/tier2/tokenreader.h"/>
+			<F N="../../public/vcollide.h"/>
+			<F N="../../public/vphysics_interface.h"/>
+			<F N="../../public/wadtypes.h"/>
+			<F N="../../public/worldsize.h"/>
+			<F N="../common/bsplib.h"/>
+			<F N="../common/cmdlib.h"/>
+			<F N="../common/FileSystem_Tools.h"/>
+			<F N="../common/instancing_helper.h"/>
+			<F N="../common/map_shared.h"/>
+			<F N="../common/mstristrip.h"/>
+			<F N="../common/pacifier.h"/>
+			<F N="../common/physdll.h"/>
+			<F N="../common/polylib.h"/>
+			<F N="../common/qfiles.h"/>
+			<F N="../common/scratchpad_helpers.h"/>
+			<F N="../common/scriplib.h"/>
+			<F N="../common/utilmatlib.h"/>
+			<F N="../vmpi/vmpi.h"/>
+			<F N="boundbox.h"/>
+			<F N="csg.h"/>
+			<F N="detail.h"/>
+			<F N="disp_ivp.h"/>
+			<F N="disp_vbsp.h"/>
+			<F N="faces.h"/>
+			<F N="ivp.h"/>
+			<F N="manifest.h"/>
+			<F N="map.h"/>
+			<F N="materialpatch.h"/>
+			<F N="materialsub.h"/>
+			<F N="vbsp.h"/>
+			<F N="worldvertextransitionfixup.h"/>
+			<F N="writebsp.h"/>
+		</Folder>
+	</Files>
+</Project>

@@ -1,0 +1,305 @@
+<!DOCTYPE Project SYSTEM "http://www.slickedit.com/dtd/vse/10.0/vpj.dtd">
+<Project
+	Version="10.0"
+	VendorName="SlickEdit"
+	WorkingDir="." > 
+	<Config
+		Name="debug"
+		Type="gnuc"
+		DebugCallbackName="gdb"
+		Version="1"
+		OutputFile="YouMustSpecifyOutputFileForDebugger"
+		CompilerConfigName="Latest Version"
+		Defines="" >
+		<Menu>
+			<Target
+				Name="Build"
+				MenuCaption="&amp;Build"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveWorkspaceFiles"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f "vrad_dll_linux.mak" CFG=%b'/>
+			</Target>
+			<Target
+				Name="Compile"
+				MenuCaption="&amp;Compile"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				OutputExts="*.o"
+				SaveOption="SaveCurrent"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -f vrad_dll_linux.mak SingleFile SingleFilename=%f CFG=%b'/>
+			</Target>
+			<Target
+				Name="Rebuild"
+				MenuCaption="&amp;Rebuild"
+				Dialog="_gnuc_options_form Compile"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveWorkspaceFiles"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f vrad_dll_linux.mak rebuild CFG=%b'/>
+			</Target>
+			<Target
+				Name="Debug"
+				MenuCaption="&amp;Debug"
+				Dialog="_gnuc_options_form Run/Debug"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveNone"
+				RunFromDir="%rw"
+				RunInXterm="1">
+				<Exec
+				CmdLine='vsdebugio -prog "%o" %~other'
+				OtherOptions=""/>
+			</Target>
+			<Target
+				Name="Link"
+				MenuCaption="&amp;Link"
+				ShowOnMenu="Never"
+				Dialog="_gnuc_options_form Link"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveCurrent"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f vrad_dll_linux.mak relink CFG=%b' />
+			</Target>
+		</Menu>
+		<Includes>
+			<Include Dir="..\..\common"/>
+			<Include Dir="..\..\public"/>
+			<Include Dir="..\..\public\tier0"/>
+			<Include Dir="..\..\public\tier1"/>
+			<Include Dir="..\common"/>
+		</Includes>
+	</Config>
+	<Config
+		Name="release"
+		Type="gnuc"
+		DebugCallbackName="gdb"
+		Version="1"
+		OutputFile="YouMustSpecifyOutputFileForDebugger"
+		CompilerConfigName="Latest Version"
+		Defines="" >
+		<Menu>
+			<Target
+				Name="Build"
+				MenuCaption="&amp;Build"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveWorkspaceFiles"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f "vrad_dll_linux.mak" CFG=%b'/>
+			</Target>
+			<Target
+				Name="Compile"
+				MenuCaption="&amp;Compile"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				OutputExts="*.o"
+				SaveOption="SaveCurrent"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -f vrad_dll_linux.mak SingleFile SingleFilename=%f CFG=%b'/>
+			</Target>
+			<Target
+				Name="Rebuild"
+				MenuCaption="&amp;Rebuild"
+				Dialog="_gnuc_options_form Compile"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveWorkspaceFiles"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f vrad_dll_linux.mak rebuild CFG=%b'/>
+			</Target>
+			<Target
+				Name="Debug"
+				MenuCaption="&amp;Debug"
+				Dialog="_gnuc_options_form Run/Debug"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveNone"
+				RunFromDir="%rw"
+				RunInXterm="1">
+				<Exec
+				CmdLine='vsdebugio -prog "%o" %~other'
+				OtherOptions=""/>
+			</Target>
+			<Target
+				Name="Link"
+				MenuCaption="&amp;Link"
+				ShowOnMenu="Never"
+				Dialog="_gnuc_options_form Link"
+				CaptureOutputWith="ProcessBuffer"
+				Deletable="0"
+				SaveOption="SaveCurrent"
+				RunFromDir="%rw">
+				<Exec CmdLine='make -j 4 -f vrad_dll_linux.mak relink CFG=%b' />
+			</Target>
+		</Menu>
+		<Includes>
+			<Include Dir="..\..\common"/>
+			<Include Dir="..\..\public"/>
+			<Include Dir="..\..\public\tier0"/>
+			<Include Dir="..\..\public\tier1"/>
+			<Include Dir="..\common"/>
+		</Includes>
+	</Config>
+	<Files>
+		<Folder
+			Name="Source Files"
+			Filters="*.c;*.C;*.cc;*.cpp;*.cp;*.cxx;*.c++;*.prg;*.pas;*.dpr;*.asm;*.s;*.bas;*.java;*.cs;*.sc;*.e;*.cob;*.html;*.rc;*.tcl;*.py;*.pl">
+			<F N="../../filesystem/linux_support.cpp"/>
+			<F N="../../Public/BSPTreeData.cpp"/>
+			<F N="../../public/builddisp.cpp"/>
+			<F N="../../Public/ChunkFile.cpp"/>
+			<F N="../../Public/CollisionUtils.cpp"/>
+			<F N="../../public/DispColl_Common.cpp"/>
+			<F N="../../public/disp_common.cpp"/>
+			<F N="../../public/disp_powerinfo.cpp"/>
+			<F N="../../public/filesystem_helpers.cpp"/>
+			<F N="../../public/filesystem_init.cpp"/>
+			<F N="../../public/loadcmdline.cpp"/>
+			<F N="../../public/lumpfiles.cpp"/>
+			<F N="../../Public/ScratchPad3D.cpp"/>
+			<F N="../../public/ScratchPadUtils.cpp"/>
+			<F N="../../public/tier0/memoverride.cpp"/>
+			<F N="../../public/zip_utils.cpp"/>
+			<F N="../common/bsplib.cpp"/>
+			<F N="../common/cmdlib.cpp"/>
+			<F N="../common/filesystem_tools.cpp"/>
+			<F N="../common/map_shared.cpp"/>
+			<F N="../common/pacifier.cpp"/>
+			<F N="../common/physdll.cpp"/>
+			<F N="../common/polylib.cpp"/>
+			<F N="../common/scriplib.cpp"/>
+			<F N="../common/threads_posix.cpp"/>
+			<F N="../common/utilmatlib.cpp"/>
+			<F N="disp_vrad.cpp"/>
+			<F N="imagepacker.cpp"/>
+			<F N="incremental.cpp"/>
+			<F N="leaf_ambient_lighting.cpp"/>
+			<F N="lightmap.cpp"/>
+			<F N="macro_texture.cpp"/>
+			<F N="radial.cpp"/>
+			<F N="SampleHash.cpp"/>
+			<F N="trace.cpp"/>
+			<F N="vismat.cpp"/>
+			<F N="vrad.cpp"/>
+			<F N="VradDetailProps.cpp"/>
+			<F N="VRadDisps.cpp"/>
+			<F N="vraddll.cpp"/>
+			<F N="VRadStaticProps.cpp"/>
+			<F N="VRAD_DispColl.cpp"/>
+		</Folder>
+		<Folder
+			Name="Header Files"
+			Filters="*.h;*.H;*.hh;*.hpp;*.hxx;*.inc;*.sh;*.cpy;*.if">
+			<F N="../../public/appframework/IAppSystem.h"/>
+			<F N="../../public/basehandle.h"/>
+			<F N="../../public/bitmap/tgawriter.h"/>
+			<F N="../../Public/bitvec.h"/>
+			<F N="../../Public/BSPFILE.H"/>
+			<F N="../../Public/bspflags.h"/>
+			<F N="../../Public/BSPTreeData.h"/>
+			<F N="../../public/builddisp.h"/>
+			<F N="../../Public/ChunkFile.h"/>
+			<F N="../../Public/cmodel.h"/>
+			<F N="../../Public/CollisionUtils.h"/>
+			<F N="../../Public/const.h"/>
+			<F N="../../Public/coordsize.h"/>
+			<F N="../../public/DispColl_Common.h"/>
+			<F N="../../public/disp_common.h"/>
+			<F N="../../public/disp_powerinfo.h"/>
+			<F N="../../public/disp_vertindex.h"/>
+			<F N="../../Public/FileSystem.h"/>
+			<F N="../../public/filesystem_helpers.h"/>
+			<F N="../../Public/GameBSPFile.h"/>
+			<F N="../../public/gametrace.h"/>
+			<F N="../../public/ihandleentity.h"/>
+			<F N="../../public/iscratchpad3d.h"/>
+			<F N="../../public/ivraddll.h"/>
+			<F N="../../public/map_utils.h"/>
+			<F N="../../public/materialsystem/hardwareverts.h"/>
+			<F N="../../public/materialsystem/imaterial.h"/>
+			<F N="../../public/materialsystem/imaterialsystem.h"/>
+			<F N="../../public/materialsystem/imaterialvar.h"/>
+			<F N="../../public/materialsystem/materialsystem_config.h"/>
+			<F N="../../Public/mathlib/ANORMS.H"/>
+			<F N="../../Public/mathlib/bumpvects.h"/>
+			<F N="../../public/mathlib/compressed_vector.h"/>
+			<F N="../../public/mathlib/halton.h"/>
+			<F N="../../Public/mathlib/MATHLIB.H"/>
+			<F N="../../Public/mathlib/vector.h"/>
+			<F N="../../Public/mathlib/vector2d.h"/>
+			<F N="../../Public/mathlib/vector4d.h"/>
+			<F N="../../Public/mathlib/vmatrix.h"/>
+			<F N="../../Public/mathlib/vplane.h"/>
+			<F N="../../public/optimize.h"/>
+			<F N="../../Public/phyfile.h"/>
+			<F N="../../Public/ScratchPad3D.h"/>
+			<F N="../../public/ScratchPadUtils.h"/>
+			<F N="../../Public/string_t.h"/>
+			<F N="../../Public/studio.h"/>
+			<F N="../../Public/tier0/basetypes.h"/>
+			<F N="../../public/tier0/commonmacros.h"/>
+			<F N="../../public/tier0/dbg.h"/>
+			<F N="../../public/tier0/fasttimer.h"/>
+			<F N="../../public/tier0/ICommandLine.h"/>
+			<F N="../../public/tier0/memdbgon.h"/>
+			<F N="../../public/tier0/platform.h"/>
+			<F N="../../public/tier0/protected_things.h"/>
+			<F N="../../public/tier0/vprof.h"/>
+			<F N="../../public/tier1/bitbuf.h"/>
+			<F N="../../public/tier1/byteswap.h"/>
+			<F N="../../public/tier1/characterset.h"/>
+			<F N="../../public/tier1/checksum_crc.h"/>
+			<F N="../../public/tier1/checksum_md5.h"/>
+			<F N="../../public/tier1/interface.h"/>
+			<F N="../../public/tier1/strtools.h"/>
+			<F N="../../public/tier1/utlbuffer.h"/>
+			<F N="../../public/tier1/utldict.h"/>
+			<F N="../../public/tier1/utlhash.h"/>
+			<F N="../../public/tier1/utllinkedlist.h"/>
+			<F N="../../public/tier1/utlmemory.h"/>
+			<F N="../../public/tier1/utlrbtree.h"/>
+			<F N="../../public/tier1/utlsymbol.h"/>
+			<F N="../../public/tier1/utlvector.h"/>
+			<F N="../../public/tier2/tokenreader.h"/>
+			<F N="../../Public/trace.h"/>
+			<F N="../../Public/vcollide.h"/>
+			<F N="../../Public/vphysics_interface.h"/>
+			<F N="../../public/vstdlib/random.h"/>
+			<F N="../../public/vstdlib/vstdlib.h"/>
+			<F N="../../public/vtf/vtf.h"/>
+			<F N="../../Public/wadtypes.h"/>
+			<F N="../../Public/worldsize.h"/>
+			<F N="../common/bsplib.h"/>
+			<F N="../common/cmdlib.h"/>
+			<F N="../common/consolewnd.h"/>
+			<F N="../common/ISQLDBReplyTarget.h"/>
+			<F N="../common/map_shared.h"/>
+			<F N="../common/mpi_stats.h"/>
+			<F N="../common/MySqlDatabase.h"/>
+			<F N="../common/pacifier.h"/>
+			<F N="../common/physdll.h"/>
+			<F N="../common/polylib.h"/>
+			<F N="../common/scriplib.h"/>
+			<F N="../common/tools_minidump.h"/>
+			<F N="../common/utilmatlib.h"/>
+			<F N="disp_vrad.h"/>
+			<F N="iincremental.h"/>
+			<F N="imagepacker.h"/>
+			<F N="incremental.h"/>
+			<F N="leaf_ambient_lighting.h"/>
+			<F N="lightmap.h"/>
+			<F N="macro_texture.h"/>
+			<F N="radial.h"/>
+			<F N="vismat.h"/>
+			<F N="vrad.h"/>
+			<F N="vraddetailprops.h"/>
+			<F N="vraddll.h"/>
+			<F N="VRAD_DispColl.h"/>
+		</Folder>
+	</Files>
+</Project>
