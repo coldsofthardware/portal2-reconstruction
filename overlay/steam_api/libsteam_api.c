@@ -96,6 +96,9 @@ struct iface_object {
 #define FRIENDS_VT_SLOTS 88
 #define GC_VT_SLOTS 8
 #define REMOTE_VT_SLOTS 72
+#define STATS_VT_SLOTS 56
+#define NET_VT_SLOTS 32
+#define MM_VT_SLOTS 48
 static void *client_vt[CLIENT_VT_SLOTS];
 static void *user_vt[USER_VT_SLOTS];
 static void *utils_vt[UTILS_VT_SLOTS];
@@ -103,6 +106,9 @@ static void *apps_vt[APPS_VT_SLOTS];
 static void *friends_vt[FRIENDS_VT_SLOTS];
 static void *gc_vt[GC_VT_SLOTS];
 static void *remote_vt[REMOTE_VT_SLOTS];
+static void *stats_vt[STATS_VT_SLOTS];
+static void *net_vt[NET_VT_SLOTS];
+static void *mm_vt[MM_VT_SLOTS];
 static struct iface_object client_obj = { client_vt };
 static struct iface_object user_obj = { user_vt };
 static struct iface_object utils_obj = { utils_vt };
@@ -110,6 +116,9 @@ static struct iface_object apps_obj = { apps_vt };
 static struct iface_object friends_obj = { friends_vt };
 static struct iface_object gc_obj = { gc_vt };
 static struct iface_object remote_obj = { remote_vt };
+static struct iface_object stats_obj = { stats_vt };
+static struct iface_object net_obj = { net_vt };
+static struct iface_object mm_obj = { mm_vt };
 
 static void trace_iface(const char *name)
 {
@@ -129,6 +138,15 @@ static void *client_GetISteamUser(void *self, int user, int pipe, const char *ve
 static void *client_GetISteamFriends(void *self, int user, int pipe, const char *version) { (void)self; (void)user; (void)pipe; (void)version; trace_iface("ISteamClient::GetISteamFriends"); return &friends_obj; }
 static void *client_GetISteamUtils(void *self, int pipe, const char *version) { (void)self; (void)pipe; (void)version; trace_iface("ISteamClient::GetISteamUtils"); return &utils_obj; }
 static void *client_GetISteamApps(void *self, int user, int pipe, const char *version) { (void)self; (void)user; (void)pipe; (void)version; trace_iface("ISteamClient::GetISteamApps"); return &apps_obj; }
+static int stats_RequestCurrentStats(void *self) { (void)self; trace_iface("ISteamUserStats::RequestCurrentStats"); return 0; }
+static const char *stats_empty_string(void *self) { (void)self; trace_iface("ISteamUserStats::string-method"); return ""; }
+static unsigned stats_GetNumAchievements(void *self) { (void)self; trace_iface("ISteamUserStats::GetNumAchievements"); return 0; }
+static int net_IsP2PPacketAvailable(void *self, unsigned *size, int channel) { (void)self;(void)channel; trace_iface("ISteamNetworking::IsP2PPacketAvailable"); if(size)*size=0; return 0; }
+static int mm_GetFavoriteGameCount(void *self) { (void)self; trace_iface("ISteamMatchmaking::GetFavoriteGameCount"); return 0; }
+static int mm_GetNumLobbyMembers(void *self) { (void)self; trace_iface("ISteamMatchmaking::GetNumLobbyMembers"); return 0; }
+static int mm_GetLobbyMemberLimit(void *self) { (void)self; trace_iface("ISteamMatchmaking::GetLobbyMemberLimit"); return 0; }
+static const char *mm_empty_string(void *self) { (void)self; trace_iface("ISteamMatchmaking::string-method"); return ""; }
+
 static int remote_FileWrite(void *self, const char *file, const void *data, int size) { (void)self;(void)file;(void)data;(void)size; trace_iface("ISteamRemoteStorage::FileWrite"); return 0; }
 static int remote_FileRead(void *self, const char *file, void *data, int size) { (void)self;(void)file;(void)data;(void)size; trace_iface("ISteamRemoteStorage::FileRead"); return 0; }
 static int remote_FileExists(void *self, const char *file) { (void)self;(void)file; trace_iface("ISteamRemoteStorage::FileExists"); return 0; }
@@ -143,6 +161,9 @@ static int gc_SendMessage(void *self, unsigned type, const void *data, unsigned 
 static int gc_IsMessageAvailable(void *self, unsigned *size) { (void)self; trace_iface("ISteamGameCoordinator::IsMessageAvailable"); if(size)*size=0; return 0; }
 static int gc_RetrieveMessage(void *self, unsigned *type, void *dest, unsigned destsize, unsigned *size) { (void)self;(void)dest;(void)destsize; trace_iface("ISteamGameCoordinator::RetrieveMessage"); if(type)*type=0; if(size)*size=0; return 1; }
 
+static void *client_GetISteamMatchmaking(void *self, int user, int pipe, const char *version) { (void)self;(void)user;(void)pipe;(void)version; trace_iface("ISteamClient::GetISteamMatchmaking"); return &mm_obj; }
+static void *client_GetISteamUserStats(void *self, int user, int pipe, const char *version) { (void)self;(void)user;(void)pipe;(void)version; trace_iface("ISteamClient::GetISteamUserStats"); return &stats_obj; }
+static void *client_GetISteamNetworking(void *self, int user, int pipe, const char *version) { (void)self;(void)user;(void)pipe;(void)version; trace_iface("ISteamClient::GetISteamNetworking"); return &net_obj; }
 static void *client_GetISteamGenericInterface(void *self, int user, int pipe, const char *version)
 {
     (void)self; (void)user; (void)pipe;
@@ -154,6 +175,9 @@ static void *client_GetISteamGenericInterface(void *self, int user, int pipe, co
     if (!strncmp(version, "SteamFriends", 12) || !strncmp(version, "STEAMFRIENDS", 12)) return &friends_obj;
     if (!strncmp(version, "SteamGameCoordinator", 20)) return &gc_obj;
     if (!strncmp(version, "STEAMREMOTESTORAGE", 18) || !strncmp(version, "SteamRemoteStorage", 18)) return &remote_obj;
+    if (!strncmp(version, "SteamMatchMaking", 16) || !strncmp(version, "STEAMMATCHMAKING", 16)) return &mm_obj;
+    if (!strncmp(version, "STEAMUSERSTATS", 14) || !strncmp(version, "SteamUserStats", 14)) return &stats_obj;
+    if (!strncmp(version, "SteamNetworking", 15) || !strncmp(version, "STEAMNETWORKING", 15)) return &net_obj;
     return NULL;
 }
 static void client_RunFrame(void *self) { (void)self; }
@@ -214,12 +238,18 @@ static void init_interface_vtables(void)
     for (int i=0;i<FRIENDS_VT_SLOTS;i++) friends_vt[i]=(void*)generic_zero;
     for (int i=0;i<GC_VT_SLOTS;i++) gc_vt[i]=(void*)generic_zero64;
     for (int i=0;i<REMOTE_VT_SLOTS;i++) remote_vt[i]=(void*)generic_zero64;
+    for (int i=0;i<STATS_VT_SLOTS;i++) stats_vt[i]=(void*)generic_zero64;
+    for (int i=0;i<NET_VT_SLOTS;i++) net_vt[i]=(void*)generic_zero64;
+    for (int i=0;i<MM_VT_SLOTS;i++) mm_vt[i]=(void*)generic_zero64;
     client_vt[0]=(void*)client_CreateSteamPipe; client_vt[1]=(void*)client_BReleaseSteamPipe; client_vt[2]=(void*)client_ConnectToGlobalUser; client_vt[3]=(void*)client_CreateLocalUser; client_vt[4]=(void*)client_ReleaseUser;
-    client_vt[5]=(void*)client_GetISteamUser; client_vt[8]=(void*)client_GetISteamFriends; client_vt[9]=(void*)client_GetISteamUtils; client_vt[12]=(void*)client_GetISteamGenericInterface; client_vt[15]=(void*)client_GetISteamApps;
+    client_vt[5]=(void*)client_GetISteamUser; client_vt[8]=(void*)client_GetISteamFriends; client_vt[9]=(void*)client_GetISteamUtils; client_vt[10]=(void*)client_GetISteamMatchmaking; client_vt[12]=(void*)client_GetISteamGenericInterface; client_vt[13]=(void*)client_GetISteamUserStats; client_vt[15]=(void*)client_GetISteamApps; client_vt[16]=(void*)client_GetISteamNetworking;
     client_vt[19]=(void*)client_RunFrame; client_vt[20]=(void*)client_GetIPCCallCount; client_vt[22]=(void*)client_BShutdownIfAllPipesClosed;
     user_vt[0]=(void*)user_GetHSteamUser; user_vt[1]=(void*)user_BLoggedOn; user_vt[2]=(void*)steam_id_return_stub; user_vt[6]=(void*)user_GetUserDataFolder; user_vt[9]=(void*)user_GetAvailableVoice; user_vt[10]=(void*)user_GetVoice; user_vt[12]=(void*)user_GetVoiceOptimalSampleRate; user_vt[17]=(void*)user_UserHasLicenseForApp; user_vt[23]=(void*)user_GetPlayerSteamLevel; user_vt[28]=(void*)steam_id_return_stub;
     utils_vt[0]=(void*)utils_GetSecondsSinceAppActive; utils_vt[1]=(void*)utils_GetSecondsSinceComputerActive; utils_vt[2]=(void*)utils_GetConnectedUniverse; utils_vt[3]=(void*)utils_GetServerRealTime; utils_vt[4]=(void*)utils_GetIPCountry; utils_vt[8]=(void*)utils_GetCurrentBatteryPower; utils_vt[9]=(void*)utils_GetAppID; utils_vt[11]=(void*)utils_IsAPICallCompleted; utils_vt[12]=(void*)utils_GetAPICallFailureReason; utils_vt[17]=(void*)utils_IsOverlayEnabled; utils_vt[27]=(void*)utils_GetSteamUILanguage;
     apps_vt[0]=(void*)apps_BIsSubscribed; apps_vt[4]=(void*)apps_GetCurrentGameLanguage; apps_vt[5]=(void*)apps_GetAvailableGameLanguages; apps_vt[6]=(void*)apps_BIsSubscribedApp; apps_vt[7]=(void*)apps_BIsDlcInstalled; apps_vt[10]=(void*)apps_GetDLCCount; apps_vt[19]=(void*)apps_BIsAppInstalled; apps_vt[20]=(void*)steam_id_return_stub; apps_vt[21]=(void*)apps_GetLaunchQueryParam; apps_vt[23]=(void*)apps_GetAppBuildId;
+    stats_vt[0]=(void*)stats_RequestCurrentStats; stats_vt[12]=(void*)stats_empty_string; stats_vt[14]=(void*)stats_GetNumAchievements; stats_vt[15]=(void*)stats_empty_string; stats_vt[24]=(void*)stats_empty_string;
+    net_vt[1]=(void*)net_IsP2PPacketAvailable;
+    mm_vt[0]=(void*)mm_GetFavoriteGameCount; mm_vt[12]=(void*)steam_id_return_stub; mm_vt[17]=(void*)mm_GetNumLobbyMembers; mm_vt[18]=(void*)steam_id_return_stub; mm_vt[19]=(void*)mm_empty_string; mm_vt[24]=(void*)mm_empty_string; mm_vt[32]=(void*)mm_GetLobbyMemberLimit; mm_vt[35]=(void*)steam_id_return_stub;
     remote_vt[0]=(void*)remote_FileWrite; remote_vt[1]=(void*)remote_FileRead; remote_vt[10]=(void*)remote_FileExists; remote_vt[15]=(void*)remote_GetFileCount; remote_vt[16]=(void*)remote_GetFileNameAndSize; remote_vt[17]=(void*)remote_GetQuota; remote_vt[18]=(void*)remote_IsCloudEnabledForAccount; remote_vt[19]=(void*)remote_IsCloudEnabledForApp; remote_vt[25]=(void*)remote_GetCachedUGCCount;
     gc_vt[0]=(void*)gc_SendMessage; gc_vt[1]=(void*)gc_IsMessageAvailable; gc_vt[2]=(void*)gc_RetrieveMessage;
     friends_vt[0]=(void*)friends_GetPersonaName; friends_vt[2]=(void*)friends_GetPersonaState; friends_vt[3]=(void*)friends_GetFriendCount; friends_vt[7]=(void*)friends_GetFriendPersonaName; friends_vt[9]=(void*)friends_GetFriendPersonaNameHistory; friends_vt[11]=(void*)friends_GetPlayerNickname; friends_vt[42]=(void*)friends_GetUserRestrictions; friends_vt[43]=(void*)friends_SetRichPresence; friends_vt[44]=(void*)friends_ClearRichPresence; friends_vt[45]=(void*)friends_GetFriendRichPresence;
