@@ -46,7 +46,12 @@ copy_official() {
   cp -a "$src" "$dst"
 }
 copy_official "$D661/bin/linux32/puzzlemaker_dll.so" "$RUNTIME_ROOT/bin/puzzlemaker_dll.so"
-copy_official "$D661/bin/linux32/libsteam_api.so" "$RUNTIME_ROOT/bin/libsteam_api.so"
+if [ -f "$SOURCE_ROOT/lib/public/linux32/libsteam_api.so" ] && grep -aq STEAM_FAKE_TRACE "$SOURCE_ROOT/lib/public/linux32/libsteam_api.so"; then
+  cp -a "$SOURCE_ROOT/lib/public/linux32/libsteam_api.so" "$RUNTIME_ROOT/bin/libsteam_api.so"
+  echo "  using replacement libsteam_api.so"
+else
+  copy_official "$D661/bin/linux32/libsteam_api.so" "$RUNTIME_ROOT/bin/libsteam_api.so"
+fi
 copy_official "$D661/bin/linux32/localize.so" "$RUNTIME_ROOT/bin/localize.so"
 copy_official "$D661/bin/linux32/localize.so" "$RUNTIME_ROOT/bin/localize_linux.so"
 copy_official "$D661/bin/linux32/vaudio_speex.so" "$RUNTIME_ROOT/bin/vaudio_speex.so"

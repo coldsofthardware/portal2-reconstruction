@@ -25,6 +25,7 @@ Verified behavior includes:
 - PuzzleMaker editor UI, item palette, viewport rendering, autosave, and VMF export.
 - Successful in-game VBSP, VVIS, and VRAD compilation of the exported default PuzzleMaker chamber, followed by compile-to-preview map launch.
 - Reconstructed `vbsp_linux`, `vvis_linux`, `vrad_linux`, `vvis_dll_linux.so`, and `vrad_dll_linux.so`.
+- Original offline `libsteam_api.so` replacement sufficient for menu startup and tested listen-server gameplay.
 
 Known limitations include:
 
@@ -32,7 +33,7 @@ Known limitations include:
 - Console text input is not fully verified and may crash.
 - Some HUD, material, and gesture content is mismatched or missing.
 - Replacement Havok memory code still emits an unresolved memory-pool warning.
-- Steam stats, achievements, workshop publishing, matchmaking, and online functionality are unproven.
+- Steam stats, achievements, workshop publishing, matchmaking, and online functionality are unavailable in the fail-closed offline Steam replacement.
 - Linux queued material rendering remains effectively single-threaded.
 - The build scripts are smoke-tested but not yet proven end-to-end from a completely fresh machine.
 
@@ -55,7 +56,7 @@ Known limitations include:
 
 ## Binary releases
 
-Research binary snapshots are published on the [GitHub Releases](https://github.com/coldsofthardware/portal2-reconstruction/releases) page. They are not standalone game packages. They contain only reconstruction binaries built from this project; they do not include game assets, VPKs, Steam depot content, Valve's official `puzzlemaker_dll.so`, Steam API libraries, localization/audio binaries, SDL, or renderer support binaries. Follow the depot and runtime assembly instructions below before using them.
+Research binary snapshots are published on the [GitHub Releases](https://github.com/coldsofthardware/portal2-reconstruction/releases) page. They are not standalone game packages. They contain only reconstruction binaries built from this project, including the original offline Steam API replacement when its reconstruction marker is present; they do not include game assets, VPKs, Steam depot content, Valve's official `puzzlemaker_dll.so`, proprietary Steam API libraries, localization/audio binaries, SDL, or renderer support binaries. Follow the depot and runtime assembly instructions below before using them.
 
 The Linux snapshot can be regenerated from an assembled runtime with:
 
@@ -78,7 +79,7 @@ tools/package_linux_binaries.sh  reconstruction-only release packaging
 docs/screenshots/         banner and verification screenshots
 ```
 
-The overlay currently contains 726 source-level additions or changes. It excludes generated objects, runtime binaries, depot content, credentials, and proprietary redistributables.
+The overlay currently contains 727 source-level additions or changes. It excludes generated objects, runtime binaries, depot content, credentials, and proprietary redistributables.
 
 ## Source archive
 
@@ -212,14 +213,13 @@ Add `-condebug` for console logging. The log is written to `portal2/console.log`
 
 ## Proprietary files copied from the depots
 
-These files are not committed. `tools/setup_runtime.sh` copies them automatically.
+These files are not committed. `tools/setup_runtime.sh` copies them automatically. `libsteam_api.so` is normally the reconstruction replacement rather than a depot file; the depot copy remains only a fallback if the replacement build is unavailable.
 
 | Official source file | Runtime destination | SHA-256 observed |
 |---|---|---|
 | `depot_661/bin/linux32/puzzlemaker_dll.so` | `runtime/bin/puzzlemaker_dll.so` | `36f4625fd4f0a0afd03868404e4f1a9817816b42a22d0a8f8bc3971e31bdc5b1` |
 | `depot_661/bin/linux32/localize.so` | `runtime/bin/localize.so` | `5cf81780f8f890325c3e77568be9330ab198e1451ba78576d27a1d2175bca2a9` |
 | `depot_661/bin/linux32/localize.so` | `runtime/bin/localize_linux.so` | `5cf81780f8f890325c3e77568be9330ab198e1451ba78576d27a1d2175bca2a9` |
-| `depot_661/bin/linux32/libsteam_api.so` | `runtime/bin/libsteam_api.so` | `43fc556d8255dd17f15d7ce266c7c7bee3075499fdec350af5ed32b9b7cda0ed` |
 | `depot_661/bin/linux32/vaudio_speex.so` | `runtime/bin/vaudio_speex.so` | `0bf4fea428854af427be1e040a74c94e38e0c414ab2deb81786a888798f28f95` |
 | `depot_621/bin/libSDL2-2.0.so.0` | `runtime/bin/libSDL2-2.0.so.0` | depot-version dependent |
 | `depot_621/bin/base.fgd` | `runtime/bin/base.fgd` | depot-version dependent |

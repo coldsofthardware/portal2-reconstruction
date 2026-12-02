@@ -724,3 +724,4 @@ added	vscript/vscript_linux.vpj
 added	vstdlib/vstdlib_linux32.mak
 changed	vstdlib/vstrtools.cpp
 added	vtf/vtf_linux32.mak
+added	steam_api/libsteam_api.c

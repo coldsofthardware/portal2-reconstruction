@@ -54,6 +54,16 @@ build_one() {
   return 1
 }
 
+echo "== replacement libsteam_api =="
+if gcc -m32 -shared -fPIC -O2 -Wall -Wextra -Wl,-soname,libsteam_api.so \
+  steam_api/libsteam_api.c -o lib/public/linux32/libsteam_api.so \
+  >/tmp/portal2-linux-build-logs/libsteam_api.log 2>&1; then
+  cp lib/public/linux32/libsteam_api.so lib/public/libsteam_api_linux.so
+  echo "libsteam_api replacement built"
+else
+  echo "libsteam_api replacement failed; see /tmp/portal2-linux-build-logs/libsteam_api.log"
+fi
+
 # Additional static support libraries used by client/server/tools.
 build_one bitmap bitmap_linux32.mak lib/public/linux32/bitmap.a bitmap
 build_one bonesetup bonesetup_linux32.mak lib/public/linux32/bonesetup.a bonesetup
