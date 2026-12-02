@@ -151,25 +151,30 @@ void *SteamInternal_ContextInit(void *context)
 
 void SteamAPI_RegisterCallback(void *callback, int type)
 {
-    (void)callback;
-    (void)type;
+    char args[96];
+    snprintf(args, sizeof(args), "%p,%d", callback, type);
+    trace2("SteamAPI_RegisterCallback", args, 0);
 }
 
 void SteamAPI_UnregisterCallback(void *callback)
 {
-    (void)callback;
+    char args[64];
+    snprintf(args, sizeof(args), "%p", callback);
+    trace2("SteamAPI_UnregisterCallback", args, 0);
 }
 
 void SteamAPI_RegisterCallResult(void *callback, uint64_t call)
 {
-    (void)callback;
-    (void)call;
+    char args[96];
+    snprintf(args, sizeof(args), "%p,%llu", callback, (unsigned long long)call);
+    trace2("SteamAPI_RegisterCallResult", args, 0);
 }
 
 void SteamAPI_UnregisterCallResult(void *callback, uint64_t call)
 {
-    (void)callback;
-    (void)call;
+    char args[96];
+    snprintf(args, sizeof(args), "%p,%llu", callback, (unsigned long long)call);
+    trace2("SteamAPI_UnregisterCallResult", args, 0);
 }
 
 void SteamAPI_SetTryCatchCallbacks(int enabled)
