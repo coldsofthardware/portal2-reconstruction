@@ -149,32 +149,136 @@ void *SteamInternal_ContextInit(void *context)
     return u ? (void *)&u[1] : NULL;
 }
 
+struct callback_entry {
+    void *object;
+    int type;
+};
+
+struct call_result_entry {
+    void *object;
+    uint64_t call;
+};
+
+#define MAX_CALLBACKS 512
+#define MAX_CALL_RESULTS 128
+static struct callback_entry g_callbacks[MAX_CALLBACKS];
+static size_t g_callback_count;
+static struct call_result_entry g_call_results[MAX_CALL_RESULTS];
+static size_t g_call_result_count;
+
+static int register_callback_object(void *callback, int type)
+{
+    int rc = 0;
+    if (!callback)
+        return -1;
+    pthread_mutex_lock(&g_lock);
+    for (size_t i = 0; i < g_callback_count; ++i) {
+        if (g_callbacks[i].object == callback) {
+            g_callbacks[i].type = type;
+            pthread_mutex_unlock(&g_lock);
+            return 1;
+        }
+    }
+    if (g_callback_count < MAX_CALLBACKS) {
+        g_callbacks[g_callback_count].object = callback;
+        g_callbacks[g_callback_count].type = type;
+        ++g_callback_count;
+        rc = (int)g_callback_count;
+    } else {
+        rc = -2;
+    }
+    pthread_mutex_unlock(&g_lock);
+    return rc;
+}
+
+static int unregister_callback_object(void *callback)
+{
+    int removed = 0;
+    if (!callback)
+        return 0;
+    pthread_mutex_lock(&g_lock);
+    for (size_t i = 0; i < g_callback_count;) {
+        if (g_callbacks[i].object == callback) {
+            g_callbacks[i] = g_callbacks[g_callback_count - 1];
+            --g_callback_count;
+            ++removed;
+        } else {
+            ++i;
+        }
+    }
+    pthread_mutex_unlock(&g_lock);
+    return removed;
+}
+
+static int register_call_result_object(void *callback, uint64_t call)
+{
+    int rc = 0;
+    if (!callback)
+        return -1;
+    pthread_mutex_lock(&g_lock);
+    for (size_t i = 0; i < g_call_result_count; ++i) {
+        if (g_call_results[i].object == callback && g_call_results[i].call == call) {
+            pthread_mutex_unlock(&g_lock);
+            return 1;
+        }
+    }
+    if (g_call_result_count < MAX_CALL_RESULTS) {
+        g_call_results[g_call_result_count].object = callback;
+        g_call_results[g_call_result_count].call = call;
+        ++g_call_result_count;
+        rc = (int)g_call_result_count;
+    } else {
+        rc = -2;
+    }
+    pthread_mutex_unlock(&g_lock);
+    return rc;
+}
+
+static int unregister_call_result_object(void *callback, uint64_t call)
+{
+    int removed = 0;
+    if (!callback)
+        return 0;
+    pthread_mutex_lock(&g_lock);
+    for (size_t i = 0; i < g_call_result_count;) {
+        if (g_call_results[i].object == callback && (!call || g_call_results[i].call == call)) {
+            g_call_results[i] = g_call_results[g_call_result_count - 1];
+            --g_call_result_count;
+            ++removed;
+        } else {
+            ++i;
+        }
+    }
+    pthread_mutex_unlock(&g_lock);
+    return removed;
+}
+
 void SteamAPI_RegisterCallback(void *callback, int type)
 {
     char args[96];
     snprintf(args, sizeof(args), "%p,%d", callback, type);
-    trace2("SteamAPI_RegisterCallback", args, 0);
+    trace2("SteamAPI_RegisterCallback", args, register_callback_object(callback, type));
 }
 
 void SteamAPI_UnregisterCallback(void *callback)
 {
     char args[64];
     snprintf(args, sizeof(args), "%p", callback);
-    trace2("SteamAPI_UnregisterCallback", args, 0);
+    trace2("SteamAPI_UnregisterCallback", args, unregister_callback_object(callback));
 }
 
 void SteamAPI_RegisterCallResult(void *callback, uint64_t call)
 {
     char args[96];
     snprintf(args, sizeof(args), "%p,%llu", callback, (unsigned long long)call);
-    trace2("SteamAPI_RegisterCallResult", args, 0);
+    trace2("SteamAPI_RegisterCallResult", args, register_call_result_object(callback, call));
 }
 
 void SteamAPI_UnregisterCallResult(void *callback, uint64_t call)
 {
     char args[96];
     snprintf(args, sizeof(args), "%p,%llu", callback, (unsigned long long)call);
-    trace2("SteamAPI_UnregisterCallResult", args, 0);
+    trace2("SteamAPI_UnregisterCallResult", args, unregister_call_result_object(callback, call));
 }
 
 void SteamAPI_SetTryCatchCallbacks(int enabled)
