@@ -8,6 +8,9 @@
 #include <string.h>
 #include <unistd.h>
 #include <time.h>
+#include <sys/stat.h>
+#include <dirent.h>
+#include <errno.h>
 #include <pthread.h>
 
 static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
@@ -129,6 +132,15 @@ static void trace_iface(const char *name)
     }
 }
 
+static void trace_iface_arg(const char *name, const char *arg)
+{
+    if (trace_enabled()) {
+        pthread_mutex_lock(&g_lock);
+        fprintf(g_trace, "iface:%s(%s)\n", name, arg ? arg : "");
+        pthread_mutex_unlock(&g_lock);
+    }
+}
+
 static int client_CreateSteamPipe(void *self) { (void)self; trace_iface("ISteamClient::CreateSteamPipe"); return 1; }
 static int client_BReleaseSteamPipe(void *self, int pipe) { (void)self; (void)pipe; trace_iface("ISteamClient::BReleaseSteamPipe"); return 1; }
 static int client_ConnectToGlobalUser(void *self, int pipe) { (void)self; (void)pipe; trace_iface("ISteamClient::ConnectToGlobalUser"); return 1; }
@@ -147,14 +159,176 @@ static int mm_GetNumLobbyMembers(void *self) { (void)self; trace_iface("ISteamMa
 static int mm_GetLobbyMemberLimit(void *self) { (void)self; trace_iface("ISteamMatchmaking::GetLobbyMemberLimit"); return 0; }
 static const char *mm_empty_string(void *self) { (void)self; trace_iface("ISteamMatchmaking::string-method"); return ""; }
 
-static int remote_FileWrite(void *self, const char *file, const void *data, int size) { (void)self;(void)file;(void)data;(void)size; trace_iface("ISteamRemoteStorage::FileWrite"); return 0; }
-static int remote_FileRead(void *self, const char *file, void *data, int size) { (void)self;(void)file;(void)data;(void)size; trace_iface("ISteamRemoteStorage::FileRead"); return 0; }
-static int remote_FileExists(void *self, const char *file) { (void)self;(void)file; trace_iface("ISteamRemoteStorage::FileExists"); return 0; }
-static int remote_GetFileCount(void *self) { (void)self; trace_iface("ISteamRemoteStorage::GetFileCount"); return 0; }
-static const char *remote_GetFileNameAndSize(void *self, int index, int *size) { (void)self;(void)index; trace_iface("ISteamRemoteStorage::GetFileNameAndSize"); if(size)*size=0; return ""; }
-static int remote_GetQuota(void *self, int *total, int *avail) { (void)self; trace_iface("ISteamRemoteStorage::GetQuota"); if(total)*total=0; if(avail)*avail=0; return 0; }
-static int remote_IsCloudEnabledForAccount(void *self) { (void)self; trace_iface("ISteamRemoteStorage::IsCloudEnabledForAccount"); return 0; }
-static int remote_IsCloudEnabledForApp(void *self) { (void)self; trace_iface("ISteamRemoteStorage::IsCloudEnabledForApp"); return 0; }
+#define REMOTE_ROOT "steam_fake_remote"
+
+static int remote_name_valid(const char *file)
+{
+    if (!file || !*file || file[0] == '/' || strstr(file, "..") || strchr(file, '\\'))
+        return 0;
+    return 1;
+}
+
+static int remote_path(char *out, size_t outsz, const char *file)
+{
+    if (!remote_name_valid(file))
+        return 0;
+    int n = snprintf(out, outsz, REMOTE_ROOT "/%s", file);
+    return n > 0 && (size_t)n < outsz;
+}
+
+static void remote_mkdirs(const char *path)
+{
+    char tmp[512];
+    snprintf(tmp, sizeof(tmp), "%s", path);
+    for (char *p = tmp + 1; *p; ++p) {
+        if (*p == '/') {
+            *p = 0;
+            mkdir(tmp, 0777);
+            *p = '/';
+        }
+    }
+}
+
+static int remote_FileWrite(void *self, const char *file, const void *data, int size)
+{
+    (void)self;
+    trace_iface_arg("ISteamRemoteStorage::FileWrite", file);
+    char path[512];
+    if (size < 0 || !data || !remote_path(path, sizeof(path), file))
+        return 0;
+    remote_mkdirs(path);
+    FILE *f = fopen(path, "wb");
+    if (!f)
+        return 0;
+    int ok = fwrite(data, 1, (size_t)size, f) == (size_t)size;
+    if (fclose(f) != 0)
+        ok = 0;
+    return ok;
+}
+
+static int remote_FileRead(void *self, const char *file, void *data, int size)
+{
+    (void)self;
+    trace_iface_arg("ISteamRemoteStorage::FileRead", file);
+    char path[512];
+    if (size < 0 || !data || !remote_path(path, sizeof(path), file))
+        return 0;
+    FILE *f = fopen(path, "rb");
+    if (!f)
+        return 0;
+    size_t n = fread(data, 1, (size_t)size, f);
+    fclose(f);
+    return (int)n;
+}
+
+static int remote_unlink_impl(const char *file)
+{
+    char path[512];
+    if (!remote_path(path, sizeof(path), file))
+        return 0;
+    return remove(path) == 0;
+}
+
+static int remote_FileForget(void *self, const char *file) { (void)self; trace_iface_arg("ISteamRemoteStorage::FileForget", file); return remote_unlink_impl(file); }
+static int remote_FileDelete(void *self, const char *file) { (void)self; trace_iface_arg("ISteamRemoteStorage::FileDelete", file); return remote_unlink_impl(file); }
+
+static int remote_FileExists(void *self, const char *file)
+{
+    (void)self;
+    trace_iface_arg("ISteamRemoteStorage::FileExists", file);
+    char path[512];
+    struct stat st;
+    return remote_path(path, sizeof(path), file) && stat(path, &st) == 0 && S_ISREG(st.st_mode);
+}
+
+static int remote_FilePersisted(void *self, const char *file) { return remote_FileExists(self, file); }
+
+static int remote_GetFileSize(void *self, const char *file)
+{
+    (void)self;
+    trace_iface_arg("ISteamRemoteStorage::GetFileSize", file);
+    char path[512];
+    struct stat st;
+    if (!remote_path(path, sizeof(path), file) || stat(path, &st) != 0 || !S_ISREG(st.st_mode))
+        return 0;
+    return (int)st.st_size;
+}
+
+static int64_t remote_GetFileTimestamp(void *self, const char *file)
+{
+    (void)self;
+    trace_iface_arg("ISteamRemoteStorage::GetFileTimestamp", file);
+    char path[512];
+    struct stat st;
+    if (!remote_path(path, sizeof(path), file) || stat(path, &st) != 0 || !S_ISREG(st.st_mode))
+        return 0;
+    return (int64_t)st.st_mtime;
+}
+
+static int remote_SetSyncPlatforms(void *self, const char *file, int platform) { (void)self;(void)file;(void)platform; trace_iface("ISteamRemoteStorage::SetSyncPlatforms"); return 1; }
+static int remote_GetSyncPlatforms(void *self, const char *file) { (void)self; (void)file; return 1; }
+static int remote_count_recursive(const char *dir, const char *prefix)
+{
+    int count = 0;
+    DIR *d = opendir(dir);
+    if (!d) return 0;
+    struct dirent *de;
+    while ((de = readdir(d))) {
+        if (!strcmp(de->d_name, ".") || !strcmp(de->d_name, "..")) continue;
+        char path[512], rel[512];
+        snprintf(path, sizeof(path), "%s/%s", dir, de->d_name);
+        snprintf(rel, sizeof(rel), "%s%s%s", prefix, *prefix ? "/" : "", de->d_name);
+        struct stat st;
+        if (stat(path, &st) != 0) continue;
+        if (S_ISDIR(st.st_mode)) count += remote_count_recursive(path, rel);
+        else if (S_ISREG(st.st_mode)) ++count;
+    }
+    closedir(d);
+    return count;
+}
+
+static int remote_find_recursive(const char *dir, const char *prefix, int *index, char *out, size_t outsz, int *size)
+{
+    DIR *d = opendir(dir);
+    if (!d) return 0;
+    struct dirent *de;
+    int found = 0;
+    while (!found && (de = readdir(d))) {
+        if (!strcmp(de->d_name, ".") || !strcmp(de->d_name, "..")) continue;
+        char path[512], rel[512];
+        snprintf(path, sizeof(path), "%s/%s", dir, de->d_name);
+        snprintf(rel, sizeof(rel), "%s%s%s", prefix, *prefix ? "/" : "", de->d_name);
+        struct stat st;
+        if (stat(path, &st) != 0) continue;
+        if (S_ISDIR(st.st_mode)) {
+            found = remote_find_recursive(path, rel, index, out, outsz, size);
+        } else if (S_ISREG(st.st_mode)) {
+            if ((*index)-- == 0) {
+                snprintf(out, outsz, "%s", rel);
+                if (size) *size = (int)st.st_size;
+                found = 1;
+            }
+        }
+    }
+    closedir(d);
+    return found;
+}
+
+static int remote_GetFileCount(void *self) { (void)self; trace_iface("ISteamRemoteStorage::GetFileCount"); return remote_count_recursive(REMOTE_ROOT, ""); }
+static const char *remote_GetFileNameAndSize(void *self, int index, int *size)
+{
+    (void)self;
+    trace_iface("ISteamRemoteStorage::GetFileNameAndSize");
+    static char name[512];
+    name[0]=0;
+    if(size)*size=0;
+    remote_find_recursive(REMOTE_ROOT, "", &index, name, sizeof(name), size);
+    return name;
+}
+static int remote_GetQuota(void *self, int *total, int *avail) { (void)self; trace_iface("ISteamRemoteStorage::GetQuota"); if(total)*total=100000000; if(avail)*avail=100000000; return 1; }
+static int remote_IsCloudEnabledForAccount(void *self) { (void)self; trace_iface("ISteamRemoteStorage::IsCloudEnabledForAccount"); return 1; }
+static int remote_IsCloudEnabledForApp(void *self) { (void)self; trace_iface("ISteamRemoteStorage::IsCloudEnabledForApp"); return 1; }
+static void remote_SetCloudEnabledForApp(void *self, int enabled) { (void)self;(void)enabled; trace_iface("ISteamRemoteStorage::SetCloudEnabledForApp"); }
 static int remote_GetCachedUGCCount(void *self) { (void)self; trace_iface("ISteamRemoteStorage::GetCachedUGCCount"); return 0; }
 
 static int gc_SendMessage(void *self, unsigned type, const void *data, unsigned size) { (void)self;(void)type;(void)data;(void)size; trace_iface("ISteamGameCoordinator::SendMessage"); return 3; }
@@ -250,7 +424,7 @@ static void init_interface_vtables(void)
     stats_vt[0]=(void*)stats_RequestCurrentStats; stats_vt[12]=(void*)stats_empty_string; stats_vt[14]=(void*)stats_GetNumAchievements; stats_vt[15]=(void*)stats_empty_string; stats_vt[24]=(void*)stats_empty_string;
     net_vt[1]=(void*)net_IsP2PPacketAvailable;
     mm_vt[0]=(void*)mm_GetFavoriteGameCount; mm_vt[12]=(void*)steam_id_return_stub; mm_vt[17]=(void*)mm_GetNumLobbyMembers; mm_vt[18]=(void*)steam_id_return_stub; mm_vt[19]=(void*)mm_empty_string; mm_vt[24]=(void*)mm_empty_string; mm_vt[32]=(void*)mm_GetLobbyMemberLimit; mm_vt[35]=(void*)steam_id_return_stub;
-    remote_vt[0]=(void*)remote_FileWrite; remote_vt[1]=(void*)remote_FileRead; remote_vt[10]=(void*)remote_FileExists; remote_vt[15]=(void*)remote_GetFileCount; remote_vt[16]=(void*)remote_GetFileNameAndSize; remote_vt[17]=(void*)remote_GetQuota; remote_vt[18]=(void*)remote_IsCloudEnabledForAccount; remote_vt[19]=(void*)remote_IsCloudEnabledForApp; remote_vt[25]=(void*)remote_GetCachedUGCCount;
+    remote_vt[0]=(void*)remote_FileWrite; remote_vt[1]=(void*)remote_FileRead; remote_vt[2]=(void*)remote_FileForget; remote_vt[3]=(void*)remote_FileDelete; remote_vt[5]=(void*)remote_SetSyncPlatforms; remote_vt[10]=(void*)remote_FileExists; remote_vt[11]=(void*)remote_FilePersisted; remote_vt[12]=(void*)remote_GetFileSize; remote_vt[13]=(void*)remote_GetFileTimestamp; remote_vt[14]=(void*)remote_GetSyncPlatforms; remote_vt[15]=(void*)remote_GetFileCount; remote_vt[16]=(void*)remote_GetFileNameAndSize; remote_vt[17]=(void*)remote_GetQuota; remote_vt[18]=(void*)remote_IsCloudEnabledForAccount; remote_vt[19]=(void*)remote_IsCloudEnabledForApp; remote_vt[20]=(void*)remote_SetCloudEnabledForApp; remote_vt[25]=(void*)remote_GetCachedUGCCount;
     gc_vt[0]=(void*)gc_SendMessage; gc_vt[1]=(void*)gc_IsMessageAvailable; gc_vt[2]=(void*)gc_RetrieveMessage;
     friends_vt[0]=(void*)friends_GetPersonaName; friends_vt[2]=(void*)friends_GetPersonaState; friends_vt[3]=(void*)friends_GetFriendCount; friends_vt[7]=(void*)friends_GetFriendPersonaName; friends_vt[9]=(void*)friends_GetFriendPersonaNameHistory; friends_vt[11]=(void*)friends_GetPlayerNickname; friends_vt[42]=(void*)friends_GetUserRestrictions; friends_vt[43]=(void*)friends_SetRichPresence; friends_vt[44]=(void*)friends_ClearRichPresence; friends_vt[45]=(void*)friends_GetFriendRichPresence;
 }
