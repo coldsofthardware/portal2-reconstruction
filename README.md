@@ -53,6 +53,16 @@ Known limitations include:
 ![Native PuzzleMaker editor](docs/screenshots/puzzlemaker-editor.png)
 ![PuzzleMaker compile attempt](docs/screenshots/puzzlemaker-compile.png)
 
+## Binary releases
+
+Research binary snapshots are published on the [GitHub Releases](https://github.com/coldsofthardware/portal2-reconstruction/releases) page. They are not standalone game packages. They contain only reconstruction binaries built from this project; they do not include game assets, VPKs, Steam depot content, Valve's official `puzzlemaker_dll.so`, Steam API libraries, localization/audio binaries, SDL, or renderer support binaries. Follow the depot and runtime assembly instructions below before using them.
+
+The Linux snapshot can be regenerated from an assembled runtime with:
+
+```bash
+./tools/package_linux_binaries.sh /path/to/runtime portal2-linux-binaries.tar.gz
+```
+
 ## Repository layout
 
 ```text
@@ -64,6 +74,7 @@ tools/build_linux.sh      Linux build automation
 tools/download_depots.sh  SteamCMD depot downloader
 tools/setup_runtime.sh    runtime assembler
 tools/sync_linux_runtime.sh
+tools/package_linux_binaries.sh  reconstruction-only release packaging
 docs/screenshots/         banner and verification screenshots
 ```
 
