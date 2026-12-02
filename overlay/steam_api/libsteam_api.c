@@ -150,9 +150,7 @@ static void *client_GetISteamUser(void *self, int user, int pipe, const char *ve
 static void *client_GetISteamFriends(void *self, int user, int pipe, const char *version) { (void)self; (void)user; (void)pipe; (void)version; trace_iface("ISteamClient::GetISteamFriends"); return &friends_obj; }
 static void *client_GetISteamUtils(void *self, int pipe, const char *version) { (void)self; (void)pipe; (void)version; trace_iface("ISteamClient::GetISteamUtils"); return &utils_obj; }
 static void *client_GetISteamApps(void *self, int user, int pipe, const char *version) { (void)self; (void)user; (void)pipe; (void)version; trace_iface("ISteamClient::GetISteamApps"); return &apps_obj; }
-static int stats_RequestCurrentStats(void *self) { (void)self; trace_iface("ISteamUserStats::RequestCurrentStats"); return 0; }
 static const char *stats_empty_string(void *self) { (void)self; trace_iface("ISteamUserStats::string-method"); return ""; }
-static unsigned stats_GetNumAchievements(void *self) { (void)self; trace_iface("ISteamUserStats::GetNumAchievements"); return 0; }
 static int net_IsP2PPacketAvailable(void *self, unsigned *size, int channel) { (void)self;(void)channel; trace_iface("ISteamNetworking::IsP2PPacketAvailable"); if(size)*size=0; return 0; }
 static int mm_GetFavoriteGameCount(void *self) { (void)self; trace_iface("ISteamMatchmaking::GetFavoriteGameCount"); return 0; }
 static int mm_GetNumLobbyMembers(void *self) { (void)self; trace_iface("ISteamMatchmaking::GetNumLobbyMembers"); return 0; }
@@ -1109,6 +1107,380 @@ static uint64_t remote_CommitPublishedFileUpdate(void *self, uint64_t h)
     return queue_call_result_event(1316, &res, sizeof(res));
 }
 
+
+#pragma pack(push,4)
+struct st_received { uint64_t gameid; int32_t result; uint64_t steamid; };
+struct st_stored { uint64_t gameid; int32_t result; };
+struct st_ach_stored { uint64_t gameid; uint8_t group; char name[64]; uint32_t cur; uint32_t max; };
+struct st_lb_find { uint64_t handle; uint8_t found; };
+struct st_lb_downloaded { uint64_t handle; uint64_t entries; int32_t count; };
+struct st_lb_uploaded { uint8_t success; uint64_t handle; int32_t score; uint8_t changed; int32_t rank_new; int32_t rank_prev; };
+#pragma pack(pop)
+
+#define STATS_ROOT "steam_fake_stats"
+
+static void stats_mkdir(void) { mkdir(STATS_ROOT, 0755); }
+
+static void stats_save_kv(const char *kind, const char *name, double val)
+{
+    if (!name || !*name) return;
+    char line[128], path[256], tmp[270];
+    snprintf(path, sizeof(path), "%s/stats.txt", STATS_ROOT);
+    snprintf(tmp, sizeof(tmp), "%s/stats.tmp", STATS_ROOT);
+    snprintf(line, sizeof(line), "%s %s", kind, name);
+    FILE *in = fopen(path, "rb");
+    FILE *out = fopen(tmp, "wb");
+    if (!out) { if (in) fclose(in); return; }
+    int written = 0;
+    if (in) {
+        char buf[160];
+        while (fgets(buf, sizeof(buf), in)) {
+            if (!strncmp(buf, line, strlen(line))) {
+                fprintf(out, "%s %s %.9g\n", kind, name, val);
+                written = 1;
+            } else {
+                fputs(buf, out);
+            }
+        }
+        fclose(in);
+    }
+    if (!written)
+        fprintf(out, "%s %s %.9g\n", kind, name, val);
+    fclose(out);
+    rename(tmp, path);
+}
+
+static int stats_load_kv(const char *kind, const char *name, double *out)
+{
+    char path[256], prefix[128], buf[160];
+    snprintf(path, sizeof(path), "%s/stats.txt", STATS_ROOT);
+    snprintf(prefix, sizeof(prefix), "%s %s ", kind, name);
+    FILE *f = fopen(path, "rb");
+    if (!f) return 0;
+    int found = 0;
+    while (fgets(buf, sizeof(buf), f)) {
+        if (!strncmp(buf, prefix, strlen(prefix))) {
+            *out = strtod(buf + strlen(prefix), NULL);
+            found = 1;
+            break;
+        }
+    }
+    fclose(f);
+    return found;
+}
+
+static int ach_get(const char *name, uint32_t *unlocktime)
+{
+    char path[256], buf[160];
+    snprintf(path, sizeof(path), "%s/achievements.txt", STATS_ROOT);
+    FILE *f = fopen(path, "rb");
+    if (!f) return 0;
+    int found = 0;
+    size_t nl = strlen(name);
+    while (fgets(buf, sizeof(buf), f)) {
+        if (!strncmp(buf, name, nl) && buf[nl] == ' ') {
+            if (unlocktime) *unlocktime = (uint32_t)strtoul(buf + nl + 1, NULL, 10);
+            found = 1;
+            break;
+        }
+    }
+    fclose(f);
+    return found;
+}
+
+static void ach_set(const char *name, int achieved)
+{
+    char path[256], tmp[270];
+    snprintf(path, sizeof(path), "%s/achievements.txt", STATS_ROOT);
+    snprintf(tmp, sizeof(tmp), "%s/achievements.tmp", STATS_ROOT);
+    stats_mkdir();
+    FILE *in = fopen(path, "rb");
+    FILE *out = fopen(tmp, "wb");
+    if (!out) { if (in) fclose(in); return; }
+    size_t nl = strlen(name);
+    int written = 0;
+    if (in) {
+        char buf[160];
+        while (fgets(buf, sizeof(buf), in)) {
+            if (!strncmp(buf, name, nl) && buf[nl] == ' ') {
+                if (achieved) { fprintf(out, "%s %lu\n", name, (unsigned long)time(NULL)); written = 1; }
+            } else {
+                fputs(buf, out);
+            }
+        }
+        fclose(in);
+    }
+    if (achieved && !written)
+        fprintf(out, "%s %lu\n", name, (unsigned long)time(NULL));
+    fclose(out);
+    rename(tmp, path);
+}
+
+static int stats_RequestCurrentStats_impl(void *self)
+{
+    (void)self;
+    trace_iface("ISteamUserStats::RequestCurrentStats");
+    stats_mkdir();
+    struct st_received data;
+    data.gameid = 620;
+    data.result = 1;
+    data.steamid = 0x0110000100000001ULL;
+    queue_broadcast_event(1101, &data, sizeof(data));
+    return 1;
+}
+
+static int stats_GetStatInt(void *self, const char *name, int32_t *out)
+{
+    (void)self;
+    trace_iface_arg("ISteamUserStats::GetStat(int)", name ? name : "(null)");
+    double v;
+    if (!name || !out) return 0;
+    if (!stats_load_kv("i", name, &v)) return 0;
+    *out = (int32_t)v;
+    return 1;
+}
+static int stats_GetStatFloat(void *self, const char *name, float *out)
+{
+    (void)self;
+    double v;
+    if (!name || !out) return 0;
+    if (!stats_load_kv("f", name, &v)) return 0;
+    *out = (float)v;
+    return 1;
+}
+static int stats_SetStatInt(void *self, const char *name, int32_t v)
+{
+    (void)self;
+    trace_iface_arg("ISteamUserStats::SetStat(int)", name ? name : "(null)");
+    if (!name) return 0;
+    stats_mkdir();
+    stats_save_kv("i", name, (double)v);
+    return 1;
+}
+static int stats_SetStatFloat(void *self, const char *name, float v)
+{
+    (void)self;
+    if (!name) return 0;
+    stats_mkdir();
+    stats_save_kv("f", name, (double)v);
+    return 1;
+}
+static int stats_GetAchievement_impl(void *self, const char *name, int *achieved)
+{
+    (void)self;
+    trace_iface_arg("ISteamUserStats::GetAchievement", name ? name : "(null)");
+    if (!name || !achieved) return 0;
+    *achieved = ach_get(name, NULL);
+    return 1;
+}
+static int stats_SetAchievement_impl(void *self, const char *name)
+{
+    (void)self;
+    trace_iface_arg("ISteamUserStats::SetAchievement", name ? name : "(null)");
+    if (!name) return 0;
+    ach_set(name, 1);
+    return 1;
+}
+static int stats_ClearAchievement_impl(void *self, const char *name)
+{
+    (void)self;
+    if (!name) return 0;
+    ach_set(name, 0);
+    return 1;
+}
+static int stats_GetAchievementAndUnlockTime_impl(void *self, const char *name, int *achieved, uint32_t *t)
+{
+    (void)self;
+    if (!name || !achieved) return 0;
+    *achieved = ach_get(name, t);
+    return 1;
+}
+static int stats_StoreStats_impl(void *self)
+{
+    (void)self;
+    trace_iface("ISteamUserStats::StoreStats");
+    struct st_stored data;
+    data.gameid = 620;
+    data.result = 1;
+    queue_broadcast_event(1102, &data, sizeof(data));
+    return 1;
+}
+static uint32_t stats_GetNumAchievements_impl(void *self)
+{
+    (void)self;
+    trace_iface("ISteamUserStats::GetNumAchievements");
+    return 0;
+}
+static int stats_ResetAllStats_impl(void *self, int achtoo)
+{
+    (void)self;
+    char path[256];
+    snprintf(path, sizeof(path), "%s/stats.txt", STATS_ROOT);
+    remove(path);
+    if (achtoo) {
+        snprintf(path, sizeof(path), "%s/achievements.txt", STATS_ROOT);
+        remove(path);
+    }
+    return 1;
+}
+
+#define MAX_LEADERBOARDS 64
+struct lb_entry { uint64_t steamid; int32_t score; };
+struct leaderboard {
+    int used;
+    char name[128];
+    struct lb_entry entries[16];
+    int count;
+};
+static struct leaderboard g_leaderboards[MAX_LEADERBOARDS];
+
+static struct leaderboard *lb_find_or_create(const char *name, int create)
+{
+    int freeidx = -1;
+    for (int i = 0; i < MAX_LEADERBOARDS; ++i) {
+        if (g_leaderboards[i].used && !strncmp(g_leaderboards[i].name, name, 127))
+            return &g_leaderboards[i];
+        if (!g_leaderboards[i].used && freeidx < 0)
+            freeidx = i;
+    }
+    if (!create || freeidx < 0) return NULL;
+    memset(&g_leaderboards[freeidx], 0, sizeof(g_leaderboards[freeidx]));
+    g_leaderboards[freeidx].used = 1;
+    snprintf(g_leaderboards[freeidx].name, 128, "%s", name);
+    return &g_leaderboards[freeidx];
+}
+
+static uint64_t lb_handle_of(struct leaderboard *lb)
+{
+    return (uint64_t)(lb - g_leaderboards) + 1;
+}
+static struct leaderboard *lb_from_handle(uint64_t h)
+{
+    if (!h || h > MAX_LEADERBOARDS) return NULL;
+    struct leaderboard *lb = &g_leaderboards[h - 1];
+    return lb->used ? lb : NULL;
+}
+
+static uint64_t stats_FindOrCreateLeaderboard_impl(void *self, const char *name, int sort, int display)
+{
+    (void)self; (void)sort; (void)display;
+    trace_iface_arg("ISteamUserStats::FindOrCreateLeaderboard", name ? name : "(null)");
+    struct st_lb_find res;
+    memset(&res, 0, sizeof(res));
+    if (!name) return queue_call_result_event(1104, &res, sizeof(res));
+    struct leaderboard *lb = lb_find_or_create(name, 1);
+    if (lb) {
+        res.handle = lb_handle_of(lb);
+        res.found = 1;
+    }
+    return queue_call_result_event(1104, &res, sizeof(res));
+}
+static uint64_t stats_FindLeaderboard_impl(void *self, const char *name)
+{
+    (void)self;
+    trace_iface_arg("ISteamUserStats::FindLeaderboard", name ? name : "(null)");
+    struct st_lb_find res;
+    memset(&res, 0, sizeof(res));
+    if (name) {
+        struct leaderboard *lb = lb_find_or_create(name, 0);
+        if (lb) {
+            res.handle = lb_handle_of(lb);
+            res.found = 1;
+        }
+    }
+    return queue_call_result_event(1104, &res, sizeof(res));
+}
+static const char *stats_GetLeaderboardName_impl(void *self, uint64_t h)
+{
+    (void)self;
+    struct leaderboard *lb = lb_from_handle(h);
+    return lb ? lb->name : "";
+}
+static int stats_GetLeaderboardEntryCount_impl(void *self, uint64_t h)
+{
+    (void)self;
+    struct leaderboard *lb = lb_from_handle(h);
+    return lb ? lb->count : 0;
+}
+
+#define MAX_LB_DOWNLOADS 16
+struct lb_download { int used; uint64_t lb; int start; };
+static struct lb_download g_lb_downloads[MAX_LB_DOWNLOADS];
+
+static uint64_t stats_DownloadLeaderboardEntries_impl(void *self, uint64_t h, int req, int start, int end)
+{
+    (void)self; (void)req;
+    trace_iface("ISteamUserStats::DownloadLeaderboardEntries");
+    struct st_lb_downloaded res;
+    memset(&res, 0, sizeof(res));
+    struct leaderboard *lb = lb_from_handle(h);
+    res.handle = h;
+    if (!lb) return queue_call_result_event(1105, &res, sizeof(res));
+    int count = end - start + 1;
+    if (count < 0) count = 0;
+    if (count > lb->count - start) count = lb->count - start;
+    if (count < 0) count = 0;
+    for (int i = 0; i < MAX_LB_DOWNLOADS; ++i) {
+        if (!g_lb_downloads[i].used) {
+            g_lb_downloads[i].used = 1;
+            g_lb_downloads[i].lb = h;
+            g_lb_downloads[i].start = start;
+            res.entries = (uint64_t)(i + 1);
+            break;
+        }
+    }
+    res.count = count;
+    return queue_call_result_event(1105, &res, sizeof(res));
+}
+
+static int stats_GetDownloadedLeaderboardEntry_impl(void *self, uint64_t dlhandle, int index, void *entry, int32_t *details, int maxdetails)
+{
+    (void)self; (void)details; (void)maxdetails;
+    struct { uint64_t steamid; int32_t rank; int32_t score; int32_t cdetails; uint64_t ugc; } *e = entry;
+    if (!dlhandle || dlhandle > MAX_LB_DOWNLOADS) return 0;
+    struct lb_download *dl = &g_lb_downloads[dlhandle - 1];
+    if (!dl->used || !e) return 0;
+    struct leaderboard *lb = lb_from_handle(dl->lb);
+    if (!lb) return 0;
+    int idx = dl->start + index;
+    if (idx < 0 || idx >= lb->count) return 0;
+    e->steamid = lb->entries[idx].steamid;
+    e->rank = idx + 1;
+    e->score = lb->entries[idx].score;
+    e->cdetails = 0;
+    e->ugc = 0;
+    return 1;
+}
+
+static uint64_t stats_UploadLeaderboardScore_impl(void *self, uint64_t h, int method, int32_t score, const int32_t *details, int ndetails)
+{
+    (void)self; (void)method; (void)details; (void)ndetails;
+    trace_iface("ISteamUserStats::UploadLeaderboardScore");
+    struct st_lb_uploaded res;
+    memset(&res, 0, sizeof(res));
+    struct leaderboard *lb = lb_from_handle(h);
+    res.handle = h;
+    res.score = score;
+    if (!lb) return queue_call_result_event(1106, &res, sizeof(res));
+    int found = -1;
+    for (int i = 0; i < lb->count; ++i)
+        if (lb->entries[i].steamid == 0x0110000100000001ULL) { found = i; break; }
+    res.rank_prev = found >= 0 ? found + 1 : 0;
+    int better = found < 0 || score > lb->entries[found].score;
+    if (found < 0 && lb->count < 16) {
+        lb->entries[lb->count].steamid = 0x0110000100000001ULL;
+        lb->entries[lb->count].score = score;
+        ++lb->count;
+        res.changed = 1;
+    } else if (found >= 0 && better) {
+        lb->entries[found].score = score;
+        res.changed = 1;
+    }
+    res.rank_new = res.changed ? 1 : (res.rank_prev ? res.rank_prev : 1);
+    res.success = 1;
+    return queue_call_result_event(1106, &res, sizeof(res));
+}
+
 static int gc_SendMessage(void *self, unsigned type, const void *data, unsigned size) { (void)self;(void)type;(void)data;(void)size; trace_iface("ISteamGameCoordinator::SendMessage"); return 3; }
 static int gc_IsMessageAvailable(void *self, unsigned *size) { (void)self; trace_iface("ISteamGameCoordinator::IsMessageAvailable"); if(size)*size=0; return 0; }
 static int gc_RetrieveMessage(void *self, unsigned *type, void *dest, unsigned destsize, unsigned *size) { (void)self;(void)dest;(void)destsize; trace_iface("ISteamGameCoordinator::RetrieveMessage"); if(type)*type=0; if(size)*size=0; return 1; }
@@ -1199,7 +1571,7 @@ static void init_interface_vtables(void)
     user_vt[0]=(void*)user_GetHSteamUser; user_vt[1]=(void*)user_BLoggedOn; user_vt[2]=(void*)steam_id_return_stub; user_vt[6]=(void*)user_GetUserDataFolder; user_vt[9]=(void*)user_GetAvailableVoice; user_vt[10]=(void*)user_GetVoice; user_vt[12]=(void*)user_GetVoiceOptimalSampleRate; user_vt[17]=(void*)user_UserHasLicenseForApp; user_vt[23]=(void*)user_GetPlayerSteamLevel; user_vt[28]=(void*)steam_id_return_stub;
     utils_vt[0]=(void*)utils_GetSecondsSinceAppActive; utils_vt[1]=(void*)utils_GetSecondsSinceComputerActive; utils_vt[2]=(void*)utils_GetConnectedUniverse; utils_vt[3]=(void*)utils_GetServerRealTime; utils_vt[4]=(void*)utils_GetIPCountry; utils_vt[8]=(void*)utils_GetCurrentBatteryPower; utils_vt[9]=(void*)utils_GetAppID; utils_vt[11]=(void*)utils_IsAPICallCompleted; utils_vt[12]=(void*)utils_GetAPICallFailureReason; utils_vt[17]=(void*)utils_IsOverlayEnabled; utils_vt[27]=(void*)utils_GetSteamUILanguage;
     apps_vt[0]=(void*)apps_BIsSubscribed; apps_vt[4]=(void*)apps_GetCurrentGameLanguage; apps_vt[5]=(void*)apps_GetAvailableGameLanguages; apps_vt[6]=(void*)apps_BIsSubscribedApp; apps_vt[7]=(void*)apps_BIsDlcInstalled; apps_vt[10]=(void*)apps_GetDLCCount; apps_vt[19]=(void*)apps_BIsAppInstalled; apps_vt[20]=(void*)steam_id_return_stub; apps_vt[21]=(void*)apps_GetLaunchQueryParam; apps_vt[23]=(void*)apps_GetAppBuildId;
-    stats_vt[0]=(void*)stats_RequestCurrentStats; stats_vt[12]=(void*)stats_empty_string; stats_vt[14]=(void*)stats_GetNumAchievements; stats_vt[15]=(void*)stats_empty_string; stats_vt[24]=(void*)stats_empty_string;
+    stats_vt[0]=(void*)stats_RequestCurrentStats_impl; stats_vt[1]=(void*)stats_GetStatInt; stats_vt[2]=(void*)stats_GetStatFloat; stats_vt[3]=(void*)stats_SetStatInt; stats_vt[4]=(void*)stats_SetStatFloat; stats_vt[6]=(void*)stats_GetAchievement_impl; stats_vt[7]=(void*)stats_SetAchievement_impl; stats_vt[8]=(void*)stats_ClearAchievement_impl; stats_vt[9]=(void*)stats_GetAchievementAndUnlockTime_impl; stats_vt[10]=(void*)stats_StoreStats_impl; stats_vt[12]=(void*)stats_empty_string; stats_vt[14]=(void*)stats_GetNumAchievements_impl; stats_vt[15]=(void*)stats_empty_string; stats_vt[21]=(void*)stats_ResetAllStats_impl; stats_vt[22]=(void*)stats_FindOrCreateLeaderboard_impl; stats_vt[23]=(void*)stats_FindLeaderboard_impl; stats_vt[24]=(void*)stats_GetLeaderboardName_impl; stats_vt[25]=(void*)stats_GetLeaderboardEntryCount_impl; stats_vt[28]=(void*)stats_DownloadLeaderboardEntries_impl; stats_vt[30]=(void*)stats_GetDownloadedLeaderboardEntry_impl; stats_vt[31]=(void*)stats_UploadLeaderboardScore_impl;
     net_vt[1]=(void*)net_IsP2PPacketAvailable;
     mm_vt[0]=(void*)mm_GetFavoriteGameCount; mm_vt[12]=(void*)steam_id_return_stub; mm_vt[17]=(void*)mm_GetNumLobbyMembers; mm_vt[18]=(void*)steam_id_return_stub; mm_vt[19]=(void*)mm_empty_string; mm_vt[24]=(void*)mm_empty_string; mm_vt[32]=(void*)mm_GetLobbyMemberLimit; mm_vt[35]=(void*)steam_id_return_stub;
     remote_vt[0]=(void*)remote_FileWrite; remote_vt[1]=(void*)remote_FileRead; remote_vt[2]=(void*)remote_FileForget; remote_vt[3]=(void*)remote_FileDelete; remote_vt[5]=(void*)remote_SetSyncPlatforms; remote_vt[10]=(void*)remote_FileExists; remote_vt[11]=(void*)remote_FilePersisted; remote_vt[12]=(void*)remote_GetFileSize; remote_vt[13]=(void*)remote_GetFileTimestamp; remote_vt[14]=(void*)remote_GetSyncPlatforms; remote_vt[15]=(void*)remote_GetFileCount; remote_vt[16]=(void*)remote_GetFileNameAndSize; remote_vt[17]=(void*)remote_GetQuota; remote_vt[18]=(void*)remote_IsCloudEnabledForAccount; remote_vt[19]=(void*)remote_IsCloudEnabledForApp; remote_vt[20]=(void*)remote_SetCloudEnabledForApp; remote_vt[25]=(void*)remote_GetCachedUGCCount;
