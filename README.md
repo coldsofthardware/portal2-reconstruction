@@ -16,7 +16,7 @@ A clean hybrid runtime assembled from the legal depots plus the locally built bi
 - menu-driven single-player into `sp_a1_intro1` with the intro room rendering (`docs/evidence/sp_a1_intro1-intro-room.png`);
 - mouse look, keyboard movement, Escape pause menu, and portal firing on portalable surfaces (`docs/evidence/portal-fired-chamber.png`);
 - the PuzzleMaker editor UI with item palette and chamber viewport (`docs/evidence/puzzlemaker-editor.png`), including `.p2c` autosave to `portal2\puzzles\0\autosave.p2c`;
-- the PuzzleMaker compile pipeline: `preview.vmf` export (622,888 bytes), then VBSP and VVIS completing with the locally rebuilt `vbsp.exe`/`vvis.exe` — including `preview.prt` generation with **no leak**, which is past the point where the Linux build currently blocks — and the locally rebuilt `vrad.exe` validated standalone on the exported map (exit code 0, lighting written to `preview.bsp`).
+- the PuzzleMaker compile pipeline: `preview.vmf` export (622,888 bytes), then VBSP and VVIS completing with the locally rebuilt `vbsp.exe`/`vvis.exe` — including `preview.prt` generation with **no leak** — and the locally rebuilt `vrad.exe` validated standalone on the exported map (exit code 0, lighting written to `preview.bsp`). Linux compile-to-preview is now fixed as well; remaining Windows-specific work is software-renderer stability during uninterrupted compile-to-preview.
 
 The renderer chain is depot 622's `dxvk_d3d9.dll` in front of a 32-bit Vulkan loader and Mesa Lavapipe x86, installed by `tools\install_software_renderer.ps1`. None of those binaries are committed; sources, hashes, and licenses are pinned in that script.
 
@@ -53,6 +53,12 @@ What is not proven yet:
 The archive already includes several Windows libraries that were missing or harder to use on Linux. The most important one is `lib/common/puzzlemaker_lib.lib`, a 64 MiB static library containing the PuzzleMaker implementation. The original client project file already links it on Win32, so the Windows build should use that path instead of the Linux `dlopen` integration.
 
 Embedded build paths show that `puzzlemaker_lib.lib` and `libprotobuf.lib` were compiled with Visual Studio 2010. The archive's project generator defaults to Visual Studio 2013 project files. That difference matters when diagnosing linker errors.
+
+## Binary releases
+
+Research binary snapshots are published on the [GitHub Releases](https://github.com/coldsofthardware/portal2-reconstruction/releases) page. They are not standalone game packages. They contain only reconstruction binaries built from this project; they do not include game assets, VPKs, Steam depot content, the Portal 2 source archive, Steam API binaries, SDL, DXVK/Vulkan renderer support binaries, or credentials. Follow the depot, runtime assembly, and renderer setup instructions below before using them.
+
+Windows binary archives are produced by the Blacksmith CI build job and include `SHA256SUMS.txt` for the compiled `.exe` and `.dll` outputs.
 
 ## Repository layout
 
