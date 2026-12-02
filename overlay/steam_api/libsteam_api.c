@@ -161,6 +161,168 @@ static const char *mm_empty_string(void *self) { (void)self; trace_iface("ISteam
 
 #define REMOTE_ROOT "steam_fake_remote"
 
+struct callback_entry {
+    void *object;
+    int type;
+};
+
+struct call_result_entry {
+    void *object;
+    uint64_t call;
+};
+
+#define MAX_PENDING_EVENTS 128
+#define MAX_EVENT_DATA 10240
+
+struct pending_event {
+    int type;
+    uint64_t call;
+    int is_call_result;
+    int size;
+    unsigned char data[MAX_EVENT_DATA];
+};
+
+#define MAX_CALLBACKS 512
+#define MAX_CALL_RESULTS 128
+static struct callback_entry g_callbacks[MAX_CALLBACKS];
+static size_t g_callback_count;
+static struct call_result_entry g_call_results[MAX_CALL_RESULTS];
+static size_t g_call_result_count;
+static struct pending_event g_pending_events[MAX_PENDING_EVENTS];
+static size_t g_pending_event_count;
+static uint64_t g_next_api_call = 1;
+
+static int register_callback_object(void *callback, int type)
+{
+    int rc = 0;
+    if (!callback)
+        return -1;
+    pthread_mutex_lock(&g_lock);
+    for (size_t i = 0; i < g_callback_count; ++i) {
+        if (g_callbacks[i].object == callback) {
+            g_callbacks[i].type = type;
+            pthread_mutex_unlock(&g_lock);
+            return 1;
+        }
+    }
+    if (g_callback_count < MAX_CALLBACKS) {
+        g_callbacks[g_callback_count].object = callback;
+        g_callbacks[g_callback_count].type = type;
+        ++g_callback_count;
+        rc = (int)g_callback_count;
+    } else {
+        rc = -2;
+    }
+    pthread_mutex_unlock(&g_lock);
+    return rc;
+}
+
+static int unregister_callback_object(void *callback)
+{
+    int removed = 0;
+    if (!callback)
+        return 0;
+    pthread_mutex_lock(&g_lock);
+    for (size_t i = 0; i < g_callback_count;) {
+        if (g_callbacks[i].object == callback) {
+            g_callbacks[i] = g_callbacks[g_callback_count - 1];
+            --g_callback_count;
+            ++removed;
+        } else {
+            ++i;
+        }
+    }
+    pthread_mutex_unlock(&g_lock);
+    return removed;
+}
+
+static int register_call_result_object(void *callback, uint64_t call)
+{
+    int rc = 0;
+    if (!callback)
+        return -1;
+    pthread_mutex_lock(&g_lock);
+    for (size_t i = 0; i < g_call_result_count; ++i) {
+        if (g_call_results[i].object == callback && g_call_results[i].call == call) {
+            pthread_mutex_unlock(&g_lock);
+            return 1;
+        }
+    }
+    if (g_call_result_count < MAX_CALL_RESULTS) {
+        g_call_results[g_call_result_count].object = callback;
+        g_call_results[g_call_result_count].call = call;
+        ++g_call_result_count;
+        rc = (int)g_call_result_count;
+    } else {
+        rc = -2;
+    }
+    pthread_mutex_unlock(&g_lock);
+    return rc;
+}
+
+static int unregister_call_result_object(void *callback, uint64_t call)
+{
+    int removed = 0;
+    if (!callback)
+        return 0;
+    pthread_mutex_lock(&g_lock);
+    for (size_t i = 0; i < g_call_result_count;) {
+        if (g_call_results[i].object == callback && (!call || g_call_results[i].call == call)) {
+            g_call_results[i] = g_call_results[g_call_result_count - 1];
+            --g_call_result_count;
+            ++removed;
+        } else {
+            ++i;
+        }
+    }
+    pthread_mutex_unlock(&g_lock);
+    return removed;
+}
+
+static uint64_t allocate_api_call(void)
+{
+    pthread_mutex_lock(&g_lock);
+    uint64_t call = g_next_api_call++;
+    if (!g_next_api_call)
+        g_next_api_call = 1;
+    pthread_mutex_unlock(&g_lock);
+    return call;
+}
+
+static int queue_event(int type, uint64_t call, int is_call_result, const void *data, int size)
+{
+    if (size < 0 || size > MAX_EVENT_DATA)
+        return 0;
+    pthread_mutex_lock(&g_lock);
+    if (g_pending_event_count >= MAX_PENDING_EVENTS) {
+        pthread_mutex_unlock(&g_lock);
+        return 0;
+    }
+    struct pending_event *ev = &g_pending_events[g_pending_event_count++];
+    ev->type = type;
+    ev->call = call;
+    ev->is_call_result = is_call_result;
+    ev->size = size;
+    if (size)
+        memcpy(ev->data, data, (size_t)size);
+    pthread_mutex_unlock(&g_lock);
+    return 1;
+}
+
+static int queue_broadcast_event(int type, const void *data, int size)
+{
+    return queue_event(type, 0, 0, data, size);
+}
+
+static uint64_t queue_call_result_event(int type, const void *data, int size)
+{
+    uint64_t call = allocate_api_call();
+    if (!queue_event(type, call, 1, data, size))
+        return 0;
+    return call;
+}
+
+
 static int remote_name_valid(const char *file)
 {
     if (!file || !*file || file[0] == '/' || strstr(file, "..") || strchr(file, '\\'))
@@ -330,6 +492,622 @@ static int remote_IsCloudEnabledForAccount(void *self) { (void)self; trace_iface
 static int remote_IsCloudEnabledForApp(void *self) { (void)self; trace_iface("ISteamRemoteStorage::IsCloudEnabledForApp"); return 1; }
 static void remote_SetCloudEnabledForApp(void *self, int enabled) { (void)self;(void)enabled; trace_iface("ISteamRemoteStorage::SetCloudEnabledForApp"); }
 static int remote_GetCachedUGCCount(void *self) { (void)self; trace_iface("ISteamRemoteStorage::GetCachedUGCCount"); return 0; }
+static int remote_FileFetch(void *self, const char *file) { (void)self; trace_iface_arg("ISteamRemoteStorage::FileFetch", file); return remote_FileExists(self, file); }
+static int remote_FilePersist(void *self, const char *file) { (void)self; trace_iface_arg("ISteamRemoteStorage::FilePersist", file); return remote_FileExists(self, file); }
+static void remote_GetFileListFromServer(void *self)
+{
+    (void)self;
+    trace_iface("ISteamRemoteStorage::GetFileListFromServer");
+    int32_t data[2] = { 620, 1 };
+    queue_broadcast_event(1305, data, sizeof(data));
+}
+static int remote_SynchronizeToClient(void *self)
+{
+    (void)self;
+    trace_iface("ISteamRemoteStorage::SynchronizeToClient");
+    int32_t data[3] = { 620, 1, 0 };
+    queue_broadcast_event(1301, data, sizeof(data));
+    return 1;
+}
+static int remote_SynchronizeToServer(void *self)
+{
+    (void)self;
+    trace_iface("ISteamRemoteStorage::SynchronizeToServer");
+    int32_t data[3] = { 620, 1, 0 };
+    queue_broadcast_event(1302, data, sizeof(data));
+    return 1;
+}
+static int remote_ResetFileRequestState(void *self) { (void)self; trace_iface("ISteamRemoteStorage::ResetFileRequestState"); return 1; }
+
+
+#pragma pack(push,4)
+struct rs_publish_result { int32_t result; uint64_t fileid; uint8_t needs_agreement; };
+struct rs_enum_published { int32_t result; int32_t returned; int32_t total; uint64_t ids[50]; };
+struct rs_enum_subscribed { int32_t result; int32_t returned; int32_t total; uint64_t ids[50]; uint32_t times[50]; };
+struct rs_id_result { int32_t result; uint64_t fileid; };
+struct rs_action_result { int32_t result; uint64_t fileid; int32_t action; };
+struct rs_enum_action { int32_t result; int32_t action; int32_t returned; int32_t total; uint64_t ids[50]; uint32_t times[50]; };
+struct rs_details_result {
+    int32_t result; uint64_t fileid; uint32_t creator_app; uint32_t consumer_app;
+    char title[129]; char description[8000];
+    uint64_t hfile; uint64_t hpreview; uint64_t owner;
+    uint32_t time_created; uint32_t time_updated; int32_t visibility;
+    uint8_t banned; char tags[1025]; uint8_t tags_truncated;
+    char filename[260]; int32_t filesize; int32_t previewsize;
+    char url[256]; int32_t filetype; uint8_t accepted;
+};
+struct rs_download_result {
+    int32_t result; uint64_t hfile; uint32_t appid; int32_t size;
+    char filename[260]; uint64_t owner;
+};
+#pragma pack(pop)
+
+#define WORKSHOP_ROOT "steam_fake_workshop"
+
+static int ws_mkdirs(const char *path)
+{
+    char tmp[512];
+    snprintf(tmp, sizeof(tmp), "%s", path);
+    for (char *c = tmp + 1; *c; ++c) {
+        if (*c == '/') { *c = 0; mkdir(tmp, 0755); *c = '/'; }
+    }
+    return mkdir(tmp, 0755) == 0 || errno == EEXIST;
+}
+
+static uint64_t ws_next_id(void)
+{
+    char path[256];
+    snprintf(path, sizeof(path), "%s/nextid", WORKSHOP_ROOT);
+    uint64_t id = 1;
+    FILE *f = fopen(path, "rb");
+    if (f) { if (fscanf(f, "%llu", (unsigned long long *)&id) != 1) id = 1; fclose(f); }
+    if (!id) id = 1;
+    ws_mkdirs(WORKSHOP_ROOT);
+    f = fopen(path, "wb");
+    if (f) { fprintf(f, "%llu\n", (unsigned long long)(id + 1)); fclose(f); }
+    return id;
+}
+
+static void ws_item_dir(char *out, size_t sz, uint64_t id)
+{
+    snprintf(out, sz, "%s/items/%llu", WORKSHOP_ROOT, (unsigned long long)id);
+}
+
+static int ws_copy_file(const char *src, const char *dst)
+{
+    FILE *in = fopen(src, "rb");
+    if (!in) return 0;
+    FILE *outf = fopen(dst, "wb");
+    if (!outf) { fclose(in); return 0; }
+    char buf[8192];
+    size_t n;
+    while ((n = fread(buf, 1, sizeof(buf), in)) > 0)
+        fwrite(buf, 1, n, outf);
+    fclose(in);
+    fclose(outf);
+    return 1;
+}
+
+static int ws_source_path(char *out, size_t sz, const char *file)
+{
+    int n = snprintf(out, sz, REMOTE_ROOT "/%s", file);
+    if (n > 0 && (size_t)n < sz && access(out, R_OK) == 0)
+        return 1;
+    n = snprintf(out, sz, "%s", file);
+    if (n > 0 && (size_t)n < sz && access(out, R_OK) == 0)
+        return 1;
+    return 0;
+}
+
+static void ws_write_meta(uint64_t id, const char *title, const char *desc, int visibility, int type, const char *tags, const char *filename)
+{
+    char dir[256], mp[300];
+    ws_item_dir(dir, sizeof(dir), id);
+    ws_mkdirs(dir);
+    snprintf(mp, sizeof(mp), "%s/meta", dir);
+    FILE *f = fopen(mp, "wb");
+    if (!f) return;
+    fprintf(f, "title=%s\ndescription=%s\nvisibility=%d\ntype=%d\ntime=%ld\ntags=%s\nfilename=%s\n",
+        title ? title : "", desc ? desc : "", visibility, type, (long)time(NULL), tags ? tags : "", filename ? filename : "");
+    fclose(f);
+}
+
+struct ws_meta {
+    char title[129];
+    char description[8000];
+    char tags[1025];
+    char filename[260];
+    int visibility;
+    int type;
+    long timev;
+};
+
+static void ws_copystr(char *dst, size_t sz, const char *src)
+{
+    if (!sz) return;
+    size_t n = strlen(src);
+    if (n >= sz) n = sz - 1;
+    memcpy(dst, src, n);
+    dst[n] = 0;
+}
+
+static int ws_read_meta(uint64_t id, struct ws_meta *m)
+{
+    char dir[256], mp[300];
+    ws_item_dir(dir, sizeof(dir), id);
+    snprintf(mp, sizeof(mp), "%s/meta", dir);
+    FILE *f = fopen(mp, "rb");
+    if (!f) return 0;
+    memset(m, 0, sizeof(*m));
+    char line[8500];
+    while (fgets(line, sizeof(line), f)) {
+        char *nl = strchr(line, '\n');
+        if (nl) *nl = 0;
+        if (!strncmp(line, "title=", 6)) ws_copystr(m->title, sizeof(m->title), line + 6);
+        else if (!strncmp(line, "description=", 12)) ws_copystr(m->description, sizeof(m->description), line + 12);
+        else if (!strncmp(line, "tags=", 5)) ws_copystr(m->tags, sizeof(m->tags), line + 5);
+        else if (!strncmp(line, "filename=", 9)) ws_copystr(m->filename, sizeof(m->filename), line + 9);
+        else if (!strncmp(line, "visibility=", 11)) m->visibility = atoi(line + 11);
+        else if (!strncmp(line, "type=", 5)) m->type = atoi(line + 5);
+        else if (!strncmp(line, "time=", 5)) m->timev = atol(line + 5);
+    }
+    fclose(f);
+    return 1;
+}
+
+static int ws_collect_ids(const char *listfile, uint64_t *ids, uint32_t *times, int maxn)
+{
+    int count = 0;
+    FILE *f = fopen(listfile, "rb");
+    if (!f) return 0;
+    unsigned long long id;
+    unsigned long t;
+    while (count < maxn && fscanf(f, "%llu %lu", &id, &t) == 2) {
+        ids[count] = id;
+        if (times) times[count] = (uint32_t)t;
+        ++count;
+    }
+    fclose(f);
+    return count;
+}
+
+static int ws_list_has(const char *listfile, uint64_t id)
+{
+    uint64_t ids[512];
+    int n = ws_collect_ids(listfile, ids, NULL, 512);
+    for (int i = 0; i < n; ++i)
+        if (ids[i] == id) return 1;
+    return 0;
+}
+
+static void ws_list_add(const char *listfile, uint64_t id)
+{
+    if (ws_list_has(listfile, id)) return;
+    ws_mkdirs(WORKSHOP_ROOT);
+    FILE *f = fopen(listfile, "ab");
+    if (!f) return;
+    fprintf(f, "%llu %lu\n", (unsigned long long)id, (unsigned long)time(NULL));
+    fclose(f);
+}
+
+static void ws_list_remove(const char *listfile, uint64_t id)
+{
+    uint64_t ids[512];
+    uint32_t times[512];
+    int n = ws_collect_ids(listfile, ids, times, 512);
+    FILE *f = fopen(listfile, "wb");
+    if (!f) return;
+    for (int i = 0; i < n; ++i)
+        if (ids[i] != id)
+            fprintf(f, "%llu %u\n", (unsigned long long)ids[i], times[i]);
+    fclose(f);
+}
+
+static int ws_enumerate_published(uint64_t *ids, int maxn)
+{
+    char root[256];
+    snprintf(root, sizeof(root), "%s/items", WORKSHOP_ROOT);
+    DIR *d = opendir(root);
+    if (!d) return 0;
+    int count = 0;
+    struct dirent *de;
+    while (count < maxn && (de = readdir(d)) != NULL) {
+        if (de->d_name[0] < '0' || de->d_name[0] > '9') continue;
+        ids[count++] = strtoull(de->d_name, NULL, 10);
+    }
+    closedir(d);
+    return count;
+}
+
+static void ws_tags_join(char *out, size_t sz, void *parr)
+{
+    out[0] = 0;
+    if (!parr) return;
+    struct { int count; const char **strings; } *arr = parr;
+    size_t len = 0;
+    for (int i = 0; i < arr->count && i < 32; ++i) {
+        if (!arr->strings[i]) continue;
+        int n = snprintf(out + len, sz - len, "%s%s", len ? "," : "", arr->strings[i]);
+        if (n < 0) break;
+        len += (size_t)n;
+        if (len >= sz) break;
+    }
+}
+
+static uint64_t remote_PublishWorkshopFile(void *self, const char *file, const char *preview, uint32_t appid, const char *title, const char *desc, int visibility, void *tags, int type)
+{
+    (void)self;
+    trace_iface_arg("ISteamRemoteStorage::PublishWorkshopFile", file ? file : "(null)");
+    struct rs_publish_result res;
+    memset(&res, 0, sizeof(res));
+    char src[512], dir[256], dst[600];
+    if (!file || !ws_source_path(src, sizeof(src), file)) {
+        res.result = 9;
+        return queue_call_result_event(1309, &res, sizeof(res));
+    }
+    uint64_t id = ws_next_id();
+    ws_item_dir(dir, sizeof(dir), id);
+    ws_mkdirs(dir);
+    snprintf(dst, sizeof(dst), "%s/file", dir);
+    ws_copy_file(src, dst);
+    if (preview && ws_source_path(src, sizeof(src), preview)) {
+        snprintf(dst, sizeof(dst), "%s/preview", dir);
+        ws_copy_file(src, dst);
+    }
+    char tagbuf[1025];
+    ws_tags_join(tagbuf, sizeof(tagbuf), tags);
+    ws_write_meta(id, title, desc, visibility, type, tagbuf, file);
+    (void)appid;
+    res.result = 1;
+    res.fileid = id;
+    res.needs_agreement = 0;
+    return queue_call_result_event(1309, &res, sizeof(res));
+}
+
+static uint64_t remote_EnumerateUserPublishedFiles(void *self, uint32_t start)
+{
+    (void)self;
+    trace_iface("ISteamRemoteStorage::EnumerateUserPublishedFiles");
+    struct rs_enum_published res;
+    memset(&res, 0, sizeof(res));
+    uint64_t all[512];
+    int n = ws_enumerate_published(all, 512);
+    res.result = 1;
+    res.total = n;
+    int outn = 0;
+    for (uint32_t i = start; i < (uint32_t)n && outn < 50; ++i)
+        res.ids[outn++] = all[i];
+    res.returned = outn;
+    return queue_call_result_event(1312, &res, sizeof(res));
+}
+
+static uint64_t remote_SubscribePublishedFile(void *self, uint64_t id)
+{
+    (void)self;
+    trace_iface("ISteamRemoteStorage::SubscribePublishedFile");
+    char lf[256];
+    snprintf(lf, sizeof(lf), "%s/subscriptions", WORKSHOP_ROOT);
+    struct rs_id_result res;
+    memset(&res, 0, sizeof(res));
+    char dir[256];
+    ws_item_dir(dir, sizeof(dir), id);
+    if (id && access(dir, F_OK) == 0) {
+        ws_list_add(lf, id);
+        res.result = 1;
+    } else {
+        res.result = 9;
+    }
+    res.fileid = id;
+    return queue_call_result_event(1313, &res, sizeof(res));
+}
+
+static uint64_t remote_UnsubscribePublishedFile(void *self, uint64_t id)
+{
+    (void)self;
+    trace_iface("ISteamRemoteStorage::UnsubscribePublishedFile");
+    char lf[256];
+    snprintf(lf, sizeof(lf), "%s/subscriptions", WORKSHOP_ROOT);
+    ws_list_remove(lf, id);
+    struct rs_id_result res;
+    memset(&res, 0, sizeof(res));
+    res.result = 1;
+    res.fileid = id;
+    return queue_call_result_event(1315, &res, sizeof(res));
+}
+
+static uint64_t remote_EnumerateUserSubscribedFiles(void *self, uint32_t start)
+{
+    (void)self;
+    trace_iface("ISteamRemoteStorage::EnumerateUserSubscribedFiles");
+    struct rs_enum_subscribed res;
+    memset(&res, 0, sizeof(res));
+    char lf[256];
+    snprintf(lf, sizeof(lf), "%s/subscriptions", WORKSHOP_ROOT);
+    uint64_t ids[512];
+    uint32_t times[512];
+    int n = ws_collect_ids(lf, ids, times, 512);
+    res.result = 1;
+    res.total = n;
+    int outn = 0;
+    for (uint32_t i = start; i < (uint32_t)n && outn < 50; ++i) {
+        res.ids[outn] = ids[i];
+        res.times[outn] = times[i];
+        ++outn;
+    }
+    res.returned = outn;
+    return queue_call_result_event(1314, &res, sizeof(res));
+}
+
+static const char *ws_action_file(int action)
+{
+    if (action == 1) return WORKSHOP_ROOT "/completed";
+    return WORKSHOP_ROOT "/played";
+}
+
+static uint64_t remote_SetUserPublishedFileAction(void *self, uint64_t id, int action)
+{
+    (void)self;
+    trace_iface("ISteamRemoteStorage::SetUserPublishedFileAction");
+    ws_list_add(ws_action_file(action), id);
+    struct rs_action_result res;
+    memset(&res, 0, sizeof(res));
+    res.result = 1;
+    res.fileid = id;
+    res.action = action;
+    return queue_call_result_event(1327, &res, sizeof(res));
+}
+
+static uint64_t remote_EnumeratePublishedFilesByUserAction(void *self, int action, uint32_t start)
+{
+    (void)self;
+    trace_iface("ISteamRemoteStorage::EnumeratePublishedFilesByUserAction");
+    struct rs_enum_action res;
+    memset(&res, 0, sizeof(res));
+    uint64_t ids[512];
+    uint32_t times[512];
+    int n = ws_collect_ids(ws_action_file(action), ids, times, 512);
+    res.result = 1;
+    res.action = action;
+    res.total = n;
+    int outn = 0;
+    for (uint32_t i = start; i < (uint32_t)n && outn < 50; ++i) {
+        res.ids[outn] = ids[i];
+        res.times[outn] = times[i];
+        ++outn;
+    }
+    res.returned = outn;
+    return queue_call_result_event(1328, &res, sizeof(res));
+}
+
+static uint64_t remote_GetPublishedFileDetails(void *self, uint64_t id, uint32_t maxage)
+{
+    (void)self; (void)maxage;
+    trace_iface("ISteamRemoteStorage::GetPublishedFileDetails");
+    struct rs_details_result res;
+    memset(&res, 0, sizeof(res));
+    struct ws_meta m;
+    if (!ws_read_meta(id, &m)) {
+        res.result = 9;
+        res.fileid = id;
+        return queue_call_result_event(1318, &res, sizeof(res));
+    }
+    char dir[256], fp[320];
+    ws_item_dir(dir, sizeof(dir), id);
+    res.result = 1;
+    res.fileid = id;
+    res.creator_app = 620;
+    res.consumer_app = 620;
+    ws_copystr(res.title, sizeof(res.title), m.title);
+    ws_copystr(res.description, sizeof(res.description), m.description);
+    res.hfile = id;
+    res.hpreview = id;
+    res.owner = 0x0110000100000001ULL;
+    res.time_created = (uint32_t)m.timev;
+    res.time_updated = (uint32_t)m.timev;
+    res.visibility = m.visibility;
+    ws_copystr(res.tags, sizeof(res.tags), m.tags);
+    ws_copystr(res.filename, sizeof(res.filename), m.filename);
+    snprintf(fp, sizeof(fp), "%s/file", dir);
+    struct stat st;
+    if (stat(fp, &st) == 0) res.filesize = (int32_t)st.st_size;
+    snprintf(fp, sizeof(fp), "%s/preview", dir);
+    if (stat(fp, &st) == 0) res.previewsize = (int32_t)st.st_size;
+    res.filetype = m.type;
+    res.accepted = 1;
+    return queue_call_result_event(1318, &res, sizeof(res));
+}
+
+static uint64_t remote_DeletePublishedFile(void *self, uint64_t id)
+{
+    (void)self;
+    trace_iface("ISteamRemoteStorage::DeletePublishedFile");
+    struct rs_id_result res;
+    memset(&res, 0, sizeof(res));
+    res.result = 1;
+    res.fileid = id;
+    return queue_call_result_event(1311, &res, sizeof(res));
+}
+
+static uint64_t remote_UGCDownload(void *self, uint64_t handle, uint32_t priority)
+{
+    (void)self; (void)priority;
+    trace_iface("ISteamRemoteStorage::UGCDownload");
+    struct rs_download_result res;
+    memset(&res, 0, sizeof(res));
+    char dir[256], src[320], cd[256], dst[512];
+    ws_item_dir(dir, sizeof(dir), handle);
+    snprintf(src, sizeof(src), "%s/file", dir);
+    struct stat st;
+    if (stat(src, &st) != 0) {
+        res.result = 9;
+        res.hfile = handle;
+        return queue_call_result_event(1317, &res, sizeof(res));
+    }
+    snprintf(cd, sizeof(cd), "%s/cache", WORKSHOP_ROOT);
+    ws_mkdirs(cd);
+    snprintf(dst, sizeof(dst), "%s/%llu.ugc", cd, (unsigned long long)handle);
+    ws_copy_file(src, dst);
+    struct ws_meta m;
+    memset(&m, 0, sizeof(m));
+    ws_read_meta(handle, &m);
+    res.result = 1;
+    res.hfile = handle;
+    res.appid = 620;
+    res.size = (int32_t)st.st_size;
+    ws_copystr(res.filename, sizeof(res.filename), m.filename[0] ? m.filename : "ugc_file");
+    res.owner = 0x0110000100000001ULL;
+    return queue_call_result_event(1317, &res, sizeof(res));
+}
+
+struct ws_update_req {
+    uint64_t id;
+    int used;
+    char file[260];
+    char preview[260];
+    char title[129];
+    char desc[8000];
+    int visibility;
+    char tags[1025];
+    int dirty;
+};
+#define MAX_UPDATE_REQS 32
+static struct ws_update_req g_update_reqs[MAX_UPDATE_REQS];
+static uint64_t g_next_update_handle = 1;
+
+static uint64_t remote_CreatePublishedFileUpdateRequest(void *self, uint64_t id)
+{
+    (void)self;
+    trace_iface("ISteamRemoteStorage::CreatePublishedFileUpdateRequest");
+    for (int i = 0; i < MAX_UPDATE_REQS; ++i) {
+        if (!g_update_reqs[i].used) {
+            memset(&g_update_reqs[i], 0, sizeof(g_update_reqs[i]));
+            g_update_reqs[i].used = 1;
+            g_update_reqs[i].id = id;
+            g_update_reqs[i].visibility = -1;
+            return g_next_update_handle++;
+        }
+    }
+    return (uint64_t)-1;
+}
+
+static struct ws_update_req *ws_find_req(uint64_t h)
+{
+    uint64_t idx = 0;
+    /* handles are sequential; find nth used slot matching allocation order — simpler: scan used slots in order */
+    uint64_t seq = 1;
+    for (int i = 0; i < MAX_UPDATE_REQS; ++i) {
+        if (!g_update_reqs[i].used) continue;
+        (void)idx;
+        if (seq == h) return &g_update_reqs[i];
+        ++seq;
+    }
+    return NULL;
+}
+
+static int remote_UpdatePublishedFileFile(void *self, uint64_t h, const char *file)
+{
+    (void)self;
+    trace_iface_arg("ISteamRemoteStorage::UpdatePublishedFileFile", file ? file : "(null)");
+    struct ws_update_req *r = ws_find_req(h);
+    if (!r || !file) return 0;
+    ws_copystr(r->file, sizeof(r->file), file);
+    r->dirty = 1;
+    return 1;
+}
+static int remote_UpdatePublishedFilePreviewFile(void *self, uint64_t h, const char *file)
+{
+    (void)self;
+    struct ws_update_req *r = ws_find_req(h);
+    if (!r || !file) return 0;
+    ws_copystr(r->preview, sizeof(r->preview), file);
+    r->dirty = 1;
+    return 1;
+}
+static int remote_UpdatePublishedFileTitle(void *self, uint64_t h, const char *title)
+{
+    (void)self;
+    trace_iface_arg("ISteamRemoteStorage::UpdatePublishedFileTitle", title ? title : "(null)");
+    struct ws_update_req *r = ws_find_req(h);
+    if (!r || !title) return 0;
+    ws_copystr(r->title, sizeof(r->title), title);
+    r->dirty = 1;
+    return 1;
+}
+static int remote_UpdatePublishedFileDescription(void *self, uint64_t h, const char *desc)
+{
+    (void)self;
+    struct ws_update_req *r = ws_find_req(h);
+    if (!r || !desc) return 0;
+    ws_copystr(r->desc, sizeof(r->desc), desc);
+    r->dirty = 1;
+    return 1;
+}
+static int remote_UpdatePublishedFileVisibility(void *self, uint64_t h, int vis)
+{
+    (void)self;
+    struct ws_update_req *r = ws_find_req(h);
+    if (!r) return 0;
+    r->visibility = vis;
+    r->dirty = 1;
+    return 1;
+}
+static int remote_UpdatePublishedFileTags(void *self, uint64_t h, void *tags)
+{
+    (void)self;
+    struct ws_update_req *r = ws_find_req(h);
+    if (!r) return 0;
+    ws_tags_join(r->tags, sizeof(r->tags), tags);
+    r->dirty = 1;
+    return 1;
+}
+static int remote_UpdatePublishedFileSetChangeDescription(void *self, uint64_t h, const char *desc)
+{
+    (void)self; (void)desc;
+    struct ws_update_req *r = ws_find_req(h);
+    return r ? 1 : 0;
+}
+
+struct rs_update_result { int32_t result; uint64_t fileid; uint8_t needs_agreement; };
+
+static uint64_t remote_CommitPublishedFileUpdate(void *self, uint64_t h)
+{
+    (void)self;
+    trace_iface("ISteamRemoteStorage::CommitPublishedFileUpdate");
+    struct rs_update_result res;
+    memset(&res, 0, sizeof(res));
+    struct ws_update_req *r = ws_find_req(h);
+    if (!r) {
+        res.result = 9;
+        return queue_call_result_event(1316, &res, sizeof(res));
+    }
+    struct ws_meta m;
+    memset(&m, 0, sizeof(m));
+    ws_read_meta(r->id, &m);
+    if (r->title[0]) ws_copystr(m.title, sizeof(m.title), r->title);
+    if (r->desc[0]) ws_copystr(m.description, sizeof(m.description), r->desc);
+    if (r->tags[0]) ws_copystr(m.tags, sizeof(m.tags), r->tags);
+    if (r->visibility >= 0) m.visibility = r->visibility;
+    m.timev = time(NULL);
+    char dir[256], src[512], dst[600];
+    ws_item_dir(dir, sizeof(dir), r->id);
+    ws_mkdirs(dir);
+    if (r->file[0]) {
+        ws_copystr(m.filename, sizeof(m.filename), r->file);
+        if (ws_source_path(src, sizeof(src), r->file)) {
+            snprintf(dst, sizeof(dst), "%s/file", dir);
+            ws_copy_file(src, dst);
+        }
+    }
+    if (r->preview[0] && ws_source_path(src, sizeof(src), r->preview)) {
+        snprintf(dst, sizeof(dst), "%s/preview", dir);
+        ws_copy_file(src, dst);
+    }
+    ws_write_meta(r->id, m.title, m.description, m.visibility, m.type, m.tags, m.filename);
+    res.result = 1;
+    res.fileid = r->id;
+    r->used = 0;
+    return queue_call_result_event(1316, &res, sizeof(res));
+}
 
 static int gc_SendMessage(void *self, unsigned type, const void *data, unsigned size) { (void)self;(void)type;(void)data;(void)size; trace_iface("ISteamGameCoordinator::SendMessage"); return 3; }
 static int gc_IsMessageAvailable(void *self, unsigned *size) { (void)self; trace_iface("ISteamGameCoordinator::IsMessageAvailable"); if(size)*size=0; return 0; }
@@ -425,6 +1203,8 @@ static void init_interface_vtables(void)
     net_vt[1]=(void*)net_IsP2PPacketAvailable;
     mm_vt[0]=(void*)mm_GetFavoriteGameCount; mm_vt[12]=(void*)steam_id_return_stub; mm_vt[17]=(void*)mm_GetNumLobbyMembers; mm_vt[18]=(void*)steam_id_return_stub; mm_vt[19]=(void*)mm_empty_string; mm_vt[24]=(void*)mm_empty_string; mm_vt[32]=(void*)mm_GetLobbyMemberLimit; mm_vt[35]=(void*)steam_id_return_stub;
     remote_vt[0]=(void*)remote_FileWrite; remote_vt[1]=(void*)remote_FileRead; remote_vt[2]=(void*)remote_FileForget; remote_vt[3]=(void*)remote_FileDelete; remote_vt[5]=(void*)remote_SetSyncPlatforms; remote_vt[10]=(void*)remote_FileExists; remote_vt[11]=(void*)remote_FilePersisted; remote_vt[12]=(void*)remote_GetFileSize; remote_vt[13]=(void*)remote_GetFileTimestamp; remote_vt[14]=(void*)remote_GetSyncPlatforms; remote_vt[15]=(void*)remote_GetFileCount; remote_vt[16]=(void*)remote_GetFileNameAndSize; remote_vt[17]=(void*)remote_GetQuota; remote_vt[18]=(void*)remote_IsCloudEnabledForAccount; remote_vt[19]=(void*)remote_IsCloudEnabledForApp; remote_vt[20]=(void*)remote_SetCloudEnabledForApp; remote_vt[25]=(void*)remote_GetCachedUGCCount;
+    remote_vt[21]=(void*)remote_UGCDownload; remote_vt[33]=(void*)remote_PublishWorkshopFile; remote_vt[34]=(void*)remote_CreatePublishedFileUpdateRequest; remote_vt[35]=(void*)remote_UpdatePublishedFileFile; remote_vt[36]=(void*)remote_UpdatePublishedFilePreviewFile; remote_vt[37]=(void*)remote_UpdatePublishedFileTitle; remote_vt[38]=(void*)remote_UpdatePublishedFileDescription; remote_vt[39]=(void*)remote_UpdatePublishedFileVisibility; remote_vt[40]=(void*)remote_UpdatePublishedFileTags; remote_vt[41]=(void*)remote_CommitPublishedFileUpdate; remote_vt[42]=(void*)remote_GetPublishedFileDetails; remote_vt[43]=(void*)remote_DeletePublishedFile; remote_vt[44]=(void*)remote_EnumerateUserPublishedFiles; remote_vt[45]=(void*)remote_SubscribePublishedFile; remote_vt[46]=(void*)remote_EnumerateUserSubscribedFiles; remote_vt[47]=(void*)remote_UnsubscribePublishedFile; remote_vt[48]=(void*)remote_UpdatePublishedFileSetChangeDescription; remote_vt[54]=(void*)remote_SetUserPublishedFileAction; remote_vt[55]=(void*)remote_EnumeratePublishedFilesByUserAction;
+    remote_vt[27]=(void*)remote_GetFileListFromServer; remote_vt[28]=(void*)remote_FileFetch; remote_vt[29]=(void*)remote_FilePersist; remote_vt[30]=(void*)remote_SynchronizeToClient; remote_vt[31]=(void*)remote_SynchronizeToServer; remote_vt[32]=(void*)remote_ResetFileRequestState;
     gc_vt[0]=(void*)gc_SendMessage; gc_vt[1]=(void*)gc_IsMessageAvailable; gc_vt[2]=(void*)gc_RetrieveMessage;
     friends_vt[0]=(void*)friends_GetPersonaName; friends_vt[2]=(void*)friends_GetPersonaState; friends_vt[3]=(void*)friends_GetFriendCount; friends_vt[7]=(void*)friends_GetFriendPersonaName; friends_vt[9]=(void*)friends_GetFriendPersonaNameHistory; friends_vt[11]=(void*)friends_GetPlayerNickname; friends_vt[42]=(void*)friends_GetUserRestrictions; friends_vt[43]=(void*)friends_SetRichPresence; friends_vt[44]=(void*)friends_ClearRichPresence; friends_vt[45]=(void*)friends_GetFriendRichPresence;
 }
@@ -464,8 +1244,58 @@ void SteamAPI_Shutdown(void)
     trace2("SteamAPI_Shutdown", "", 0);
 }
 
+typedef void (*run_callback_fn)(void *object, void *param);
+typedef void (*run_call_result_fn)(void *object, void *param, int io_failure, uint32_t call_low, uint32_t call_high);
+
 void SteamAPI_RunCallbacks(void)
 {
+    for (;;) {
+        struct pending_event ev;
+        pthread_mutex_lock(&g_lock);
+        if (!g_pending_event_count) {
+            pthread_mutex_unlock(&g_lock);
+            break;
+        }
+        ev = g_pending_events[0];
+        memmove(&g_pending_events[0], &g_pending_events[1], sizeof(g_pending_events[0]) * (g_pending_event_count - 1));
+        --g_pending_event_count;
+        pthread_mutex_unlock(&g_lock);
+
+        if (ev.is_call_result) {
+            void *object = NULL;
+            pthread_mutex_lock(&g_lock);
+            for (size_t i = 0; i < g_call_result_count; ++i) {
+                if (g_call_results[i].call == ev.call) {
+                    object = g_call_results[i].object;
+                    g_call_results[i] = g_call_results[g_call_result_count - 1];
+                    --g_call_result_count;
+                    break;
+                }
+            }
+            pthread_mutex_unlock(&g_lock);
+            if (object) {
+                void **vt = *(void ***)object;
+                if (vt && vt[1]) {
+                    run_call_result_fn run = (run_call_result_fn)vt[1];
+                    run(object, ev.data, 0, (uint32_t)ev.call, (uint32_t)(ev.call >> 32));
+                }
+            }
+        } else {
+            void *objects[MAX_CALLBACKS];
+            size_t count = 0;
+            pthread_mutex_lock(&g_lock);
+            for (size_t i = 0; i < g_callback_count && count < MAX_CALLBACKS; ++i) {
+                if (g_callbacks[i].type == ev.type)
+                    objects[count++] = g_callbacks[i].object;
+            }
+            pthread_mutex_unlock(&g_lock);
+            for (size_t i = 0; i < count; ++i) {
+                void **vt = *(void ***)objects[i];
+                if (vt && vt[0])
+                    ((run_callback_fn)vt[0])(objects[i], ev.data);
+            }
+        }
+    }
 }
 
 int SteamAPI_GetHSteamUser(void)
@@ -540,110 +1370,6 @@ void *SteamInternal_ContextInit(void *context)
         trace2("SteamInternal_ContextInit", args, u ? (long)&u[1] : 0);
     }
     return u ? (void *)&u[1] : NULL;
-}
-
-struct callback_entry {
-    void *object;
-    int type;
-};
-
-struct call_result_entry {
-    void *object;
-    uint64_t call;
-};
-
-#define MAX_CALLBACKS 512
-#define MAX_CALL_RESULTS 128
-static struct callback_entry g_callbacks[MAX_CALLBACKS];
-static size_t g_callback_count;
-static struct call_result_entry g_call_results[MAX_CALL_RESULTS];
-static size_t g_call_result_count;
-
-static int register_callback_object(void *callback, int type)
-{
-    int rc = 0;
-    if (!callback)
-        return -1;
-    pthread_mutex_lock(&g_lock);
-    for (size_t i = 0; i < g_callback_count; ++i) {
-        if (g_callbacks[i].object == callback) {
-            g_callbacks[i].type = type;
-            pthread_mutex_unlock(&g_lock);
-            return 1;
-        }
-    }
-    if (g_callback_count < MAX_CALLBACKS) {
-        g_callbacks[g_callback_count].object = callback;
-        g_callbacks[g_callback_count].type = type;
-        ++g_callback_count;
-        rc = (int)g_callback_count;
-    } else {
-        rc = -2;
-    }
-    pthread_mutex_unlock(&g_lock);
-    return rc;
-}
-
-static int unregister_callback_object(void *callback)
-{
-    int removed = 0;
-    if (!callback)
-        return 0;
-    pthread_mutex_lock(&g_lock);
-    for (size_t i = 0; i < g_callback_count;) {
-        if (g_callbacks[i].object == callback) {
-            g_callbacks[i] = g_callbacks[g_callback_count - 1];
-            --g_callback_count;
-            ++removed;
-        } else {
-            ++i;
-        }
-    }
-    pthread_mutex_unlock(&g_lock);
-    return removed;
-}
-
-static int register_call_result_object(void *callback, uint64_t call)
-{
-    int rc = 0;
-    if (!callback)
-        return -1;
-    pthread_mutex_lock(&g_lock);
-    for (size_t i = 0; i < g_call_result_count; ++i) {
-        if (g_call_results[i].object == callback && g_call_results[i].call == call) {
-            pthread_mutex_unlock(&g_lock);
-            return 1;
-        }
-    }
-    if (g_call_result_count < MAX_CALL_RESULTS) {
-        g_call_results[g_call_result_count].object = callback;
-        g_call_results[g_call_result_count].call = call;
-        ++g_call_result_count;
-        rc = (int)g_call_result_count;
-    } else {
-        rc = -2;
-    }
-    pthread_mutex_unlock(&g_lock);
-    return rc;
-}
-
-static int unregister_call_result_object(void *callback, uint64_t call)
-{
-    int removed = 0;
-    if (!callback)
-        return 0;
-    pthread_mutex_lock(&g_lock);
-    for (size_t i = 0; i < g_call_result_count;) {
-        if (g_call_results[i].object == callback && (!call || g_call_results[i].call == call)) {
-            g_call_results[i] = g_call_results[g_call_result_count - 1];
-            --g_call_result_count;
-            ++removed;
-        } else {
-            ++i;
-        }
-    }
-    pthread_mutex_unlock(&g_lock);
-    return removed;
 }
 
 void SteamAPI_RegisterCallback(void *callback, int type)
