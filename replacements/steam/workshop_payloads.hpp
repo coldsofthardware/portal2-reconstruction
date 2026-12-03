@@ -78,8 +78,33 @@ struct Details {
     std::int32_t type;
     bool accepted;
 };
+struct VoteDetails {
+    std::int32_t result;
+    Id id;
+    std::int32_t votes_for;
+    std::int32_t votes_against;
+    std::int32_t reports;
+    float score;
+};
+struct UserVote {
+    std::int32_t result;
+    Id id;
+    std::int32_t vote;
+};
+struct WorkshopList {
+    std::int32_t result;
+    std::int32_t returned;
+    std::int32_t total;
+    Id ids[page_size];
+    float scores[page_size];
+    AppId app;
+    std::uint32_t start;
+};
 #pragma pack(pop)
 
+static_assert(sizeof(VoteDetails) == 28 && offsetof(VoteDetails, score) == 24);
+static_assert(sizeof(UserVote) == 16 && offsetof(UserVote, vote) == 12);
+static_assert(sizeof(WorkshopList) == 620 && offsetof(WorkshopList, scores) == 412 && offsetof(WorkshopList, start) == 616);
 static_assert(sizeof(Mutation) == 12 && offsetof(Mutation, id) == 4);
 static_assert(sizeof(Publication) == 16 && offsetof(Publication, agreement) == 12);
 static_assert(sizeof(List) == 412 && offsetof(List, ids) == 12);

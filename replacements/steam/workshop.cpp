@@ -8,6 +8,7 @@
 #include <array>
 #include <charconv>
 #include <cstdlib>
+#include <cstdio>
 #include <ctime>
 #include <fcntl.h>
 #include <fstream>
@@ -52,6 +53,19 @@ std::map<fs::path, Downloads> downloads;
 Downloads &current_downloads() {
     return downloads[fs::current_path()];
 }
+
+bool tracing() {
+    static const bool enabled = std::getenv("STEAM_FAKE_TRACE") != nullptr;
+    return enabled;
+}
+
+#define TRACE(...)                                     \
+    do {                                               \
+        if (tracing()) {                               \
+            std::fprintf(stderr, "[steam] " __VA_ARGS__); \
+            std::fputc('\n', stderr);                  \
+        }                                              \
+    } while (0)
 
 class StoreLock {
 public:
@@ -483,6 +497,7 @@ Call RemoteStorage012::DeletePublishedFile(Id id) {
 }
 
 Call RemoteStorage012::EnumerateUserPublishedFiles(std::uint32_t start) {
+    TRACE("EnumerateUserPublishedFiles start=%u", start);
     return respond<List>(1312, [&](List &reply) {
         const auto ids = item_ids();
         reply.result = ok;
@@ -510,6 +525,7 @@ Call RemoteStorage012::SubscribePublishedFile(Id id) {
 }
 
 Call RemoteStorage012::EnumerateUserSubscribedFiles(std::uint32_t start) {
+    TRACE("EnumerateUserSubscribedFiles start=%u", start);
     return respond<DatedList>(1314, [&](DatedList &reply) {
         if (auto list = read_timeline("subscriptions"))
             dated_page(reply, start, *list);
@@ -557,7 +573,93 @@ Call RemoteStorage012::EnumeratePublishedFilesByUserAction(int action, std::uint
     });
 }
 
+Call RemoteStorage012::GetPublishedItemVoteDetails(Id id) {
+    TRACE("GetPublishedItemVoteDetails id=%llu", (unsigned long long)id);
+    return respond<VoteDetails>(1320, [&](VoteDetails &reply) {
+        reply.id = id;
+        reply.result = exists(id) ? ok : not_found;
+        std::uint32_t vote = 0;
+        if (auto list = read_timeline("uservotes")) {
+            const auto found = list->find(id);
+            if (found != list->end())
+                vote = found->second;
+        }
+        reply.votes_for = vote == 1 ? 1 : 0;
+        reply.votes_against = vote == 2 ? 1 : 0;
+        reply.score = vote == 1 ? 1.0f : 0.5f;
+    });
+}
+
+Call RemoteStorage012::UpdateUserPublishedItemVote(Id id, bool up) {
+    TRACE("UpdateUserPublishedItemVote id=%llu up=%d", (unsigned long long)id, up ? 1 : 0);
+    return respond<Mutation>(1324, [&](Mutation &reply) {
+        reply.id = id;
+        if (!exists(id)) {
+            reply.result = not_found;
+            return;
+        }
+        if (auto list = read_timeline("uservotes")) {
+            (*list)[id] = up ? 1 : 2;
+            if (save_timeline("uservotes", *list))
+                reply.result = ok;
+        }
+    });
+}
+
+Call RemoteStorage012::GetUserPublishedItemVoteDetails(Id id) {
+    TRACE("GetUserPublishedItemVoteDetails id=%llu", (unsigned long long)id);
+    return respond<UserVote>(1325, [&](UserVote &reply) {
+        reply.id = id;
+        reply.result = exists(id) ? ok : not_found;
+        if (auto list = read_timeline("uservotes")) {
+            const auto found = list->find(id);
+            if (found != list->end())
+                reply.vote = found->second;
+        }
+    });
+}
+
+Call RemoteStorage012::EnumerateUserSharedWorkshopFiles(SteamId, std::uint32_t start, StringArray *, StringArray *) {
+    TRACE("EnumerateUserSharedWorkshopFiles start=%u", start);
+    return respond<List>(1326, [&](List &reply) {
+        const auto ids = item_ids();
+        reply.result = ok;
+        reply.total = ids.size();
+        if (start < ids.size()) {
+            reply.returned = std::min<std::size_t>(page_size, ids.size() - start);
+            std::copy_n(ids.data() + start, reply.returned, reply.ids);
+        }
+    });
+}
+
+Call RemoteStorage012::EnumeratePublishedWorkshopFiles(int, std::uint32_t start, std::uint32_t, std::uint32_t, StringArray *, StringArray *) {
+    TRACE("EnumeratePublishedWorkshopFiles start=%u", start);
+    return respond<WorkshopList>(1319, [&](WorkshopList &reply) {
+        auto ids = item_ids();
+        std::map<Id, std::uint32_t> updated;
+        for (const auto id : ids) {
+            std::uint32_t stamp = 0;
+            if (auto metadata = read_metadata(item_path(id) / "meta"))
+                stamp = static_cast<std::uint32_t>(std::strtoul(std::string(field(*metadata, "updated")).c_str(), nullptr, 10));
+            updated[id] = stamp;
+        }
+        std::sort(ids.begin(), ids.end(), [&](Id a, Id b) { return updated[a] > updated[b]; });
+        reply.result = ok;
+        reply.total = ids.size();
+        reply.app = app_id;
+        reply.start = start;
+        if (start < ids.size()) {
+            reply.returned = std::min<std::size_t>(page_size, ids.size() - start);
+            for (std::size_t index = 0; index < static_cast<std::size_t>(reply.returned); ++index) {
+                reply.ids[index] = ids[start + index];
+                reply.scores[index] = 0.5f;
+            }
+        }
+    });
+}
+
 Call RemoteStorage012::UGCDownload(Id id, std::uint32_t) {
+    TRACE("UGCDownload id=%llu", (unsigned long long)id);
     return respond<Download>(1317, [&](Download &reply) {
         reply.file = id;
         const auto path = item_path(id);

@@ -405,14 +405,14 @@ struct RemoteStorage012 {
     virtual Call EnumerateUserSubscribedFiles(std::uint32_t unStartIndex);  // 46
     virtual Call UnsubscribePublishedFile(std::uint64_t unPublishedFileId);  // 47
     virtual bool UpdatePublishedFileSetChangeDescription(std::uint64_t updateHandle, const char *pchChangeDescription);  // 48
-    virtual Call GetPublishedItemVoteDetails(std::uint64_t) { return {}; }  // 49
-    virtual Call UpdateUserPublishedItemVote(std::uint64_t, bool) { return {}; }  // 50
-    virtual Call GetUserPublishedItemVoteDetails(std::uint64_t) { return {}; }  // 51
-    virtual Call EnumerateUserSharedWorkshopFiles(SteamId, std::uint32_t, StringArray *, StringArray *) { return {}; }  // 52
+    virtual Call GetPublishedItemVoteDetails(std::uint64_t unPublishedFileId);  // 49
+    virtual Call UpdateUserPublishedItemVote(std::uint64_t unPublishedFileId, bool bVoteUp);  // 50
+    virtual Call GetUserPublishedItemVoteDetails(std::uint64_t unPublishedFileId);  // 51
+    virtual Call EnumerateUserSharedWorkshopFiles(SteamId steamId, std::uint32_t unStartIndex, StringArray *pRequiredTags, StringArray *pExcludedTags);  // 52
     virtual Call PublishVideo(int, const char *, const char *, const char *, AppId, const char *, const char *, int, StringArray *) { return {}; }  // 53
     virtual Call SetUserPublishedFileAction(std::uint64_t unPublishedFileId, int eAction);  // 54
     virtual Call EnumeratePublishedFilesByUserAction(int eAction, std::uint32_t unStartIndex);  // 55
-    virtual Call EnumeratePublishedWorkshopFiles(int, std::uint32_t, std::uint32_t, std::uint32_t, StringArray *, StringArray *) { return {}; }  // 56
+    virtual Call EnumeratePublishedWorkshopFiles(int eEnumerationType, std::uint32_t unStartIndex, std::uint32_t unCount, std::uint32_t unDays, StringArray *pTags, StringArray *pUserTags);  // 56
     virtual Call UGCDownloadToLocation(std::uint64_t, const char *, std::uint32_t) { return {}; }  // 57
 };
 
