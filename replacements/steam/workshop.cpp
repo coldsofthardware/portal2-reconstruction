@@ -637,10 +637,32 @@ Call RemoteStorage012::EnumerateUserSharedWorkshopFiles(SteamId, std::uint32_t s
     });
 }
 
-Call RemoteStorage012::EnumeratePublishedWorkshopFiles(int, std::uint32_t start, std::uint32_t, std::uint32_t, StringArray *, StringArray *) {
+Call RemoteStorage012::EnumeratePublishedWorkshopFiles(int, std::uint32_t start, std::uint32_t, std::uint32_t, StringArray *required, StringArray *) {
     TRACE("EnumeratePublishedWorkshopFiles start=%u", start);
     return respond<WorkshopList>(1319, [&](WorkshopList &reply) {
         auto ids = item_ids();
+        if (required && required->strings && required->count > 0) {
+            std::vector<Id> filtered;
+            for (const auto id : ids) {
+                auto metadata = read_metadata(item_path(id) / "meta");
+                if (!metadata)
+                    continue;
+                const std::string tags{field(*metadata, "tags")};
+                bool matches = true;
+                for (std::int32_t index = 0; index < required->count; ++index) {
+                    const char *need = required->strings[index];
+                    if (!need || !*need)
+                        continue;
+                    if (tags.find(need) == std::string::npos) {
+                        matches = false;
+                        break;
+                    }
+                }
+                if (matches)
+                    filtered.push_back(id);
+            }
+            ids = std::move(filtered);
+        }
         std::map<Id, std::uint32_t> updated;
         for (const auto id : ids) {
             std::uint32_t stamp = 0;
