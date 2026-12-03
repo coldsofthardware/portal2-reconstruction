@@ -71,6 +71,12 @@ STEAM_EXPORT void SteamAPI_Shutdown() {
     ++state.generation;
 }
 STEAM_EXPORT bool SteamAPI_IsSteamRunning() { return steam::enabled(); }
+
+// Windows-only export the Linux ABI never exercised: launcher.dll imports it.
+// Retail reads the install path from the Steam registry keys; the replacement
+// backend is local-only, so the honest value is an empty path. Flagged as
+// unspecified behavior in the port notes.
+STEAM_EXPORT const char *SteamAPI_GetSteamInstallPath() { return ""; }
 STEAM_EXPORT bool SteamAPI_RestartAppIfNecessary(AppId app) {
     return app && !configured_app_id() && !has_app_id();
 }

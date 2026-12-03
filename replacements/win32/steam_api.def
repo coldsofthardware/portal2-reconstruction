@@ -30,4 +30,5 @@ EXPORTS
     SteamInternal_CreateInterface
     SteamInternal_FindOrCreateGameServerInterface
     SteamInternal_FindOrCreateUserInterface
+    SteamAPI_GetSteamInstallPath
     g_pSteamClientGameServer DATA
