@@ -214,4 +214,21 @@ const char *RemoteStorage012::GetFileNameAndSize(int index, std::int32_t *size) 
     return name.c_str();
 }
 
+bool RemoteStorage012::GetQuota(std::int32_t *total, std::int32_t *available) {
+    constexpr std::int64_t capacity = 100ll * 1024 * 1024;
+    std::int64_t used = 0;
+    std::error_code error;
+    for (storage::fs::recursive_directory_iterator directory(storage::cloud_root, error), end;
+         !error && directory != end; directory.increment(error)) {
+        if (storage::regular_file(directory->path()))
+            used += static_cast<std::int64_t>(storage::fs::file_size(directory->path(), error));
+    }
+    const std::int64_t remaining = capacity - used;
+    if (total)
+        *total = static_cast<std::int32_t>(capacity);
+    if (available)
+        *available = static_cast<std::int32_t>(remaining < 0 ? 0 : remaining);
+    return true;
+}
+
 }  // namespace steam

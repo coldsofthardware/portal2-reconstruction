@@ -375,7 +375,7 @@ struct RemoteStorage012 {
     virtual int GetSyncPlatforms(const char *) { return {}; }  // 14
     virtual std::int32_t GetFileCount();  // 15
     virtual const char * GetFileNameAndSize(int iFile, std::int32_t *pnFileSizeInBytes);  // 16
-    virtual bool GetQuota(std::int32_t *, std::int32_t *) { return false; }  // 17
+    virtual bool GetQuota(std::int32_t *total, std::int32_t *available);  // 17
     virtual bool IsCloudEnabledForAccount() { return false; }  // 18
     virtual bool IsCloudEnabledForApp() { return false; }  // 19
     virtual void SetCloudEnabledForApp(bool) {}  // 20
