@@ -5,13 +5,27 @@
 #include "async.hpp"
 #include "vtables.hpp"
 
+#include <cstdio>
 #include <cstring>
+#include <cstdlib>
 #include <map>
 #include <mutex>
 #include <vector>
 
 namespace steam {
 namespace {
+
+bool tracing() {
+    return std::getenv("STEAM_FAKE_TRACE") != nullptr;
+}
+
+#define TRACE(...)                                     \
+    do {                                               \
+        if (tracing()) {                               \
+            std::fprintf(stderr, "[mm] " __VA_ARGS__); \
+            std::fprintf(stderr, "\n");                \
+        }                                              \
+    } while (0)
 
 #pragma pack(push, 4)
 struct LobbyEnter {
@@ -117,6 +131,7 @@ void broadcast_chat_update(std::uint64_t lobby, std::uint64_t changed, std::uint
 }  // namespace
 
 Call Matchmaking009::RequestLobbyList() {
+    TRACE("RequestLobbyList");
     auto event = async::Event::result(510);
     if (!event)
         return 0;
@@ -136,6 +151,7 @@ SteamId Matchmaking009::GetLobbyByIndex(int index) {
 }
 
 Call Matchmaking009::CreateLobby(int type, int max_members) {
+    TRACE("CreateLobby type=%d max=%d", type, max_members);
     auto event = async::Event::result(513);
     if (!event)
         return 0;
@@ -157,6 +173,7 @@ Call Matchmaking009::CreateLobby(int type, int max_members) {
 }
 
 Call Matchmaking009::JoinLobby(SteamId steam_id) {
+    TRACE("JoinLobby id=%llx", (unsigned long long)steam_id.value);
     auto event = async::Event::result(504);
     if (!event)
         return 0;
@@ -174,6 +191,7 @@ Call Matchmaking009::JoinLobby(SteamId steam_id) {
 }
 
 void Matchmaking009::LeaveLobby(SteamId steam_id) {
+    TRACE("LeaveLobby id=%llx", (unsigned long long)steam_id.value);
     std::lock_guard lock(mutex);
     Lobby *lobby = find(steam_id.value);
     if (!lobby)
@@ -188,10 +206,12 @@ void Matchmaking009::LeaveLobby(SteamId steam_id) {
 }
 
 bool Matchmaking009::InviteUserToLobby(SteamId, SteamId) {
+    TRACE("InviteUserToLobby");
     return true;
 }
 
 int Matchmaking009::GetNumLobbyMembers(SteamId steam_id) {
+    TRACE("GetNumLobbyMembers id=%llx", (unsigned long long)steam_id.value);
     std::lock_guard lock(mutex);
     Lobby *lobby = find(steam_id.value);
     return lobby ? static_cast<int>(lobby->members.size()) : 0;
@@ -206,6 +226,7 @@ SteamId Matchmaking009::GetLobbyMemberByIndex(SteamId steam_id, int index) {
 }
 
 const char *Matchmaking009::GetLobbyData(SteamId steam_id, const char *key) {
+    TRACE("GetLobbyData id=%llx key=%s", (unsigned long long)steam_id.value, key ? key : "(null)");
     std::lock_guard lock(mutex);
     Lobby *lobby = find(steam_id.value);
     if (!lobby || !key)
@@ -215,6 +236,7 @@ const char *Matchmaking009::GetLobbyData(SteamId steam_id, const char *key) {
 }
 
 bool Matchmaking009::SetLobbyData(SteamId steam_id, const char *key, const char *value) {
+    TRACE("SetLobbyData id=%llx key=%s val=%s", (unsigned long long)steam_id.value, key ? key : "(null)", value ? value : "(null)");
     std::lock_guard lock(mutex);
     Lobby *lobby = find(steam_id.value);
     if (!lobby || !key || !value)
@@ -257,6 +279,7 @@ bool Matchmaking009::DeleteLobbyData(SteamId steam_id, const char *key) {
 }
 
 const char *Matchmaking009::GetLobbyMemberData(SteamId steam_id, SteamId user, const char *key) {
+    TRACE("GetLobbyMemberData key=%s", key ? key : "(null)");
     std::lock_guard lock(mutex);
     Lobby *lobby = find(steam_id.value);
     if (!lobby || !key)
@@ -269,6 +292,7 @@ const char *Matchmaking009::GetLobbyMemberData(SteamId steam_id, SteamId user, c
 }
 
 void Matchmaking009::SetLobbyMemberData(SteamId steam_id, const char *key, const char *value) {
+    TRACE("SetLobbyMemberData key=%s val=%s", key ? key : "(null)", value ? value : "(null)");
     std::lock_guard lock(mutex);
     Lobby *lobby = find(steam_id.value);
     if (!lobby || !key || !value)
@@ -278,6 +302,7 @@ void Matchmaking009::SetLobbyMemberData(SteamId steam_id, const char *key, const
 }
 
 bool Matchmaking009::SendLobbyChatMsg(SteamId steam_id, const void *body, int size) {
+    TRACE("SendLobbyChatMsg id=%llx size=%d", (unsigned long long)steam_id.value, size);
     std::lock_guard lock(mutex);
     Lobby *lobby = find(steam_id.value);
     if (!lobby || !body || size <= 0 || !member_of(*lobby, local_id.value))
@@ -312,6 +337,7 @@ int Matchmaking009::GetLobbyChatEntry(SteamId steam_id, int chat_id, SteamId *us
 }
 
 bool Matchmaking009::RequestLobbyData(SteamId steam_id) {
+    TRACE("RequestLobbyData id=%llx", (unsigned long long)steam_id.value);
     std::lock_guard lock(mutex);
     if (!find(steam_id.value))
         return false;
@@ -320,6 +346,7 @@ bool Matchmaking009::RequestLobbyData(SteamId steam_id) {
 }
 
 void Matchmaking009::SetLobbyGameServer(SteamId steam_id, std::uint32_t ip, std::uint16_t port, SteamId server) {
+    TRACE("SetLobbyGameServer id=%llx ip=%x port=%u server=%llx", (unsigned long long)steam_id.value, ip, port, (unsigned long long)server.value);
     std::lock_guard lock(mutex);
     Lobby *lobby = find(steam_id.value);
     if (!lobby)
@@ -333,6 +360,7 @@ void Matchmaking009::SetLobbyGameServer(SteamId steam_id, std::uint32_t ip, std:
 }
 
 bool Matchmaking009::GetLobbyGameServer(SteamId steam_id, std::uint32_t *ip, std::uint16_t *port, SteamId *server) {
+    TRACE("GetLobbyGameServer id=%llx", (unsigned long long)steam_id.value);
     std::lock_guard lock(mutex);
     Lobby *lobby = find(steam_id.value);
     if (!lobby || !lobby->has_server)
@@ -362,6 +390,7 @@ int Matchmaking009::GetLobbyMemberLimit(SteamId steam_id) {
 }
 
 bool Matchmaking009::SetLobbyType(SteamId steam_id, int type) {
+    TRACE("SetLobbyType id=%llx type=%d", (unsigned long long)steam_id.value, type);
     std::lock_guard lock(mutex);
     Lobby *lobby = find(steam_id.value);
     if (!lobby)
@@ -381,6 +410,7 @@ bool Matchmaking009::SetLobbyJoinable(SteamId steam_id, bool joinable) {
 }
 
 SteamId Matchmaking009::GetLobbyOwner(SteamId steam_id) {
+    TRACE("GetLobbyOwner id=%llx", (unsigned long long)steam_id.value);
     std::lock_guard lock(mutex);
     Lobby *lobby = find(steam_id.value);
     return lobby ? SteamId{lobby->owner} : SteamId{0};
