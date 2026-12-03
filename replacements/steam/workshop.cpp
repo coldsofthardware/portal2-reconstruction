@@ -354,6 +354,7 @@ void storage::reset_updates() {
 Call RemoteStorage012::PublishWorkshopFile(const char *file, const char *preview, AppId app,
                                           const char *title, const char *description,
                                           int visibility, StringArray *tags, int type) {
+    TRACE("PublishWorkshopFile file=%s title=%s", file ? file : "(null)", title ? title : "(null)");
     return respond<Publication>(1309, [&](Publication &reply) {
         const auto joined = join_tags(tags);
         if (!text_valid(file, 260) || !*file || !text_valid(preview, 260) || !*preview ||
@@ -438,6 +439,7 @@ bool RemoteStorage012::UpdatePublishedFileSetChangeDescription(Id handle, const 
 }
 
 Call RemoteStorage012::CommitPublishedFileUpdate(Id handle) {
+    TRACE("CommitPublishedFileUpdate handle=%llu", static_cast<unsigned long long>(handle));
     return respond<Publication>(1316, [&](Publication &reply) {
         std::lock_guard lock(updates_mutex);
         auto entry = std::find_if(updates.begin(), updates.end(), [handle](const auto &update) {
@@ -460,6 +462,7 @@ Call RemoteStorage012::CommitPublishedFileUpdate(Id handle) {
 }
 
 Call RemoteStorage012::GetPublishedFileDetails(Id id, std::uint32_t) {
+    TRACE("GetPublishedFileDetails id=%llu", static_cast<unsigned long long>(id));
     return respond<Details>(1318, [&](Details &reply) {
         const auto path = item_path(id);
         reply.id = id;
@@ -510,6 +513,7 @@ Call RemoteStorage012::EnumerateUserPublishedFiles(std::uint32_t start) {
 }
 
 Call RemoteStorage012::SubscribePublishedFile(Id id) {
+    TRACE("SubscribePublishedFile id=%llu", static_cast<unsigned long long>(id));
     return respond<Mutation>(1313, [&](Mutation &reply) {
         reply.id = id;
         if (!exists(id)) {
@@ -533,6 +537,7 @@ Call RemoteStorage012::EnumerateUserSubscribedFiles(std::uint32_t start) {
 }
 
 Call RemoteStorage012::UnsubscribePublishedFile(Id id) {
+    TRACE("UnsubscribePublishedFile id=%llu", static_cast<unsigned long long>(id));
     return respond<Mutation>(1315, [&](Mutation &reply) {
         reply.id = id;
         if (auto list = read_timeline("subscriptions")) {

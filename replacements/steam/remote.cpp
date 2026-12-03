@@ -144,6 +144,24 @@ std::optional<Id> identifier(std::string_view value) {
 }  // namespace steam::storage
 
 namespace steam {
+
+namespace {
+
+bool tracing() {
+    static const bool enabled = std::getenv("STEAM_FAKE_TRACE") != nullptr;
+    return enabled;
+}
+
+#define TRACE(...)                                     \
+    do {                                               \
+        if (tracing()) {                               \
+            std::fprintf(stderr, "[steam] " __VA_ARGS__); \
+            std::fputc('\n', stderr);                  \
+        }                                              \
+    } while (0)
+
+}  // namespace
+
 namespace {
 
 std::vector<std::string> cloud_files() {
@@ -163,6 +181,7 @@ std::vector<std::string> cloud_files() {
 }  // namespace
 
 bool RemoteStorage012::FileWrite(const char *name, const void *data, std::int32_t size) {
+    TRACE("FileWrite name=%s size=%d", name ? name : "(null)", size);
     auto path = storage::cloud_path(name);
     return path && size >= 0 && (size == 0 || data) && storage::write(*path, data, size);
 }
