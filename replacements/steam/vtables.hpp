@@ -55,7 +55,7 @@ struct Client017 {
     virtual void * GetISteamHTTP(Handle, Handle, const char *) { return {}; }  // 24
     virtual void * GetISteamUnifiedMessages(Handle, Handle, const char *) { return {}; }  // 25
     virtual void * GetISteamController(Handle, Handle, const char *) { return {}; }  // 26
-    virtual void * GetISteamUGC(Handle, Handle, const char *) { return {}; }  // 27
+    virtual void * GetISteamUGC(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 27
     virtual void * GetISteamAppList(Handle, Handle, const char *) { return {}; }  // 28
     virtual void * GetISteamMusic(Handle, Handle, const char *) { return {}; }  // 29
     virtual void * GetISteamMusicRemote(Handle, Handle, const char *) { return {}; }  // 30
@@ -233,9 +233,9 @@ struct Friends015 {
 };
 
 struct Coordinator001 {
-    virtual int SendMessage(std::uint32_t, const void *, std::uint32_t) { return 3; }  // 0
-    virtual bool IsMessageAvailable(std::uint32_t *) { return false; }  // 1
-    virtual int RetrieveMessage(std::uint32_t *, void *, std::uint32_t, std::uint32_t *) { return 1; }  // 2
+    virtual int SendMessage(std::uint32_t unMsgType, const void *pubData, std::uint32_t cubData);  // 0
+    virtual bool IsMessageAvailable(std::uint32_t *pcubMsgSize);  // 1
+    virtual int RetrieveMessage(std::uint32_t *punMsgType, void *pubDest, std::uint32_t cubDest, std::uint32_t *pcubMsgSize);  // 2
 };
 
 struct Matchmaking009 {
@@ -680,7 +680,7 @@ struct Client020 {
     virtual void * GetISteamHTTP(Handle, Handle, const char *) { return {}; }  // 24
     virtual void * GetISteamUnifiedMessages(Handle, Handle, const char *) { return {}; }  // 25
     virtual void * GetISteamController(Handle, Handle, const char *) { return {}; }  // 26
-    virtual void * GetISteamUGC(Handle, Handle, const char *) { return {}; }  // 27
+    virtual void * GetISteamUGC(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 27
     virtual void * GetISteamAppList(Handle, Handle, const char *) { return {}; }  // 28
     virtual void * GetISteamMusic(Handle, Handle, const char *) { return {}; }  // 29
     virtual void * GetISteamMusicRemote(Handle, Handle, const char *) { return {}; }  // 30

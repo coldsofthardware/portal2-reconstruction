@@ -127,6 +127,13 @@ CLIENT_METHODS(Client017)
 CLIENT_METHODS(Client020)
 #undef CLIENT_METHODS
 
+void *Client017::GetISteamUGC(Handle user, Handle pipe, const char *version) {
+    return valid_handle(pipe) ? exact(ugc, user, version) : nullptr;
+}
+void *Client020::GetISteamUGC(Handle user, Handle pipe, const char *version) {
+    return valid_handle(pipe) ? exact(ugc, user, version) : nullptr;
+}
+
 #define USER_METHODS(Type) \
     Handle Type::GetHSteamUser() { return enabled() ? local_handle : 0; } \
     bool Type::BLoggedOn() { return logged_on(); } \
