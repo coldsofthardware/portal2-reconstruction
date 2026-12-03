@@ -88,7 +88,16 @@ public:
         if (!handle)
             return std::nullopt;
         const auto close = slot<void (*)(void *, void *)>(base, 3);
-        const auto size = slot<unsigned (*)(void *, void *)>(base, 6)(base, handle);
+        // MSVC places overloaded virtual methods in reverse order vs gcc:
+        // Size(handle) is slot 6 on Linux but slot 7 on Win32 (slot 6 there is
+        // Size(filename, pathID), which would eat the handle as a string).
+        const unsigned size_slot =
+#if defined(_WIN32)
+            7;
+#else
+            6;
+#endif
+        const auto size = slot<unsigned (*)(void *, void *)>(base, size_slot)(base, handle);
         if (!size || size > INT32_MAX) {
             close(base, handle);
             return size == 0 ? std::optional(std::string{}) : std::nullopt;
