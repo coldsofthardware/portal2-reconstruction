@@ -59,6 +59,7 @@ constexpr Version coordinator[] = {{"SteamGameCoordinator001", instance<Coordina
 
 void *gamesearch_instance(Handle) { return stub_interface(); }
 constexpr Version gamesearch[] = {{"SteamMatchGameSearch001", gamesearch_instance}};
+constexpr Version gamestats[] = {{"SteamGameStats001", instance<GameStats001>}};
 
 template <std::size_t N>
 void *exact(const Version (&versions)[N], Handle user, const char *version) {
@@ -99,7 +100,7 @@ void *create_interface(const char *version) {
 }
 
 void *user_interface(Handle user, const char *version) {
-    if (std::getenv("STEAM_FAKE_TRACE")) { std::fprintf(stderr, "[iface] %s\n", version ? version : "(null)"); } return known(user, version, users, friends, utils, apps, matchmaking, stats, networking, coordinator, remote, ugc, gamesearch);
+    if (std::getenv("STEAM_FAKE_TRACE")) { std::fprintf(stderr, "[iface] %s\n", version ? version : "(null)"); } return known(user, version, users, friends, utils, apps, matchmaking, stats, networking, coordinator, remote, ugc, gamesearch, gamestats);
 }
 
 #define CLIENT_METHODS(Type) \

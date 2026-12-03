@@ -332,6 +332,22 @@ struct UserStats011 {
     virtual bool GetUserStatsData(void *, std::uint32_t, std::uint32_t *);  // 46
 };
 
+struct GameStats001 {
+    virtual Call GetNewSession(std::int8_t account_type, std::uint64_t account_id, std::int32_t app, std::uint32_t time_started);  // 0
+    virtual Call EndSession(std::uint64_t session, std::uint32_t time_ended, int reason);  // 1
+    virtual std::int32_t AddSessionAttributeInt(std::uint64_t, const char *, std::int32_t) { return 1; }  // 2
+    virtual std::int32_t AddSessionAttributeString(std::uint64_t, const char *, const char *) { return 1; }  // 3
+    virtual std::int32_t AddSessionAttributeFloat(std::uint64_t, const char *, float) { return 1; }  // 4
+    virtual std::int32_t AddNewRow(std::uint64_t *row, std::uint64_t session, const char *table);  // 5
+    virtual std::int32_t CommitRow(std::uint64_t) { return 1; }  // 6
+    virtual std::int32_t CommitOutstandingRows(std::uint64_t) { return 1; }  // 7
+    virtual std::int32_t AddRowAttributeInt(std::uint64_t, const char *, std::int32_t) { return 1; }  // 8
+    virtual std::int32_t AddRowAtributeString(std::uint64_t, const char *, const char *) { return 1; }  // 9
+    virtual std::int32_t AddRowAttributeFloat(std::uint64_t, const char *, float) { return 1; }  // 10
+    virtual std::int32_t AddSessionAttributeInt64(std::uint64_t, const char *, std::int64_t) { return 1; }  // 11
+    virtual std::int32_t AddRowAttributeInt64(std::uint64_t, const char *, std::int64_t) { return 1; }  // 12
+};
+
 struct Networking005 {
     virtual bool SendP2PPacket(SteamId, const void *, std::uint32_t, int, int) { return {}; }  // 0
     virtual bool IsP2PPacketAvailable(std::uint32_t *, int) { return {}; }  // 1
