@@ -76,6 +76,15 @@ STEAM_EXPORT bool SteamAPI_RestartAppIfNecessary(AppId app) {
 }
 
 STEAM_EXPORT void SteamAPI_RunCallbacks() {
+    if (steam::enabled() && steam::logged_on()) {
+        static bool announced = false;
+        if (!announced) {
+            announced = true;
+            // k_iSteamUserCallbacks + 1: steam servers connected, payload EResult (1 = ok)
+            if (auto event = steam::async::Event::broadcast(101))
+                event->publish(std::int32_t{1});
+        }
+    }
     if (!catch_callbacks.load(std::memory_order_relaxed)) {
         steam::async::pump();
         return;
