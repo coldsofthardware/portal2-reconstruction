@@ -48,7 +48,7 @@ struct File {
 
 struct Filesystem {
     std::array<void *, 88> main{};
-    std::array<void *, 7> base{};
+    std::array<void *, 8> base{};
     std::array<void **, 2> object{main.data(), base.data()};
     std::map<std::string, std::string> files;
     std::array<std::string, 2> languages{"caption_english.txt", "caption_french.txt"};
@@ -130,7 +130,9 @@ Filesystem::Filesystem() {
     base[1] = reinterpret_cast<void *>(write_file);
     base[2] = reinterpret_cast<void *>(open_file);
     base[3] = reinterpret_cast<void *>(close_file);
-    base[6] = reinterpret_cast<void *>(size_file);
+    // MSVC reverses overload order vs gcc: Size(handle) is slot 7 in the
+    // retail Win32 filesystem_stdio.dll the library consumes in-game.
+    base[7] = reinterpret_cast<void *>(size_file);
 }
 
 void *factory(const char *name, int *) {
