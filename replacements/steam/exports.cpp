@@ -127,6 +127,8 @@ STEAM_EXPORT void **SteamInternal_ContextInit(steam::Context *record) {
 }
 
 STEAM_EXPORT void SteamAPI_RegisterCallback(void *object, int type) {
+    if (std::getenv("STEAM_FAKE_TRACE"))
+        std::fprintf(stderr, "[cb] register type=%d\n", type);
     steam::async::register_callback(object, type);
 }
 
@@ -135,6 +137,8 @@ STEAM_EXPORT void SteamAPI_UnregisterCallback(void *object) {
 }
 
 STEAM_EXPORT void SteamAPI_RegisterCallResult(void *object, Call handle) {
+    if (std::getenv("STEAM_FAKE_TRACE"))
+        std::fprintf(stderr, "[cb] callresult handle=%llu\n", (unsigned long long)handle);
     steam::async::register_result(object, handle);
 }
 

@@ -4,6 +4,9 @@
 
 namespace steam {
 
+void *stub_interface();
+
+
 // Only the ABI-visible address point and each method signature matter here.
 // These types deliberately have no virtual destructor.
 struct GameId { std::uint64_t value; };
@@ -39,31 +42,31 @@ struct Client017 {
     virtual void * GetISteamFriends(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 8
     virtual void * GetISteamUtils(Handle hSteamPipe, const char *pchVersion);  // 9
     virtual void * GetISteamMatchmaking(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 10
-    virtual void * GetISteamMatchmakingServers(Handle, Handle, const char *) { return {}; }  // 11
+    virtual void * GetISteamMatchmakingServers(Handle, Handle, const char *);  // 11
     virtual void * GetISteamGenericInterface(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 12
     virtual void * GetISteamUserStats(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 13
     virtual void * GetISteamGameServerStats(Handle, Handle, const char *) { return {}; }  // 14
     virtual void * GetISteamApps(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 15
     virtual void * GetISteamNetworking(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 16
     virtual void * GetISteamRemoteStorage(Handle hSteamuser, Handle hSteamPipe, const char *pchVersion);  // 17
-    virtual void * GetISteamScreenshots(Handle, Handle, const char *) { return {}; }  // 18
+    virtual void * GetISteamScreenshots(Handle, Handle, const char *);  // 18
     virtual void RunFrame() {}  // 19
     virtual std::uint32_t GetIPCCallCount() { return {}; }  // 20
     virtual void SetWarningMessageHook(WarningHook) {}  // 21
     virtual bool BShutdownIfAllPipesClosed() { return {}; }  // 22
-    virtual void * GetISteamHTTP(Handle, Handle, const char *) { return {}; }  // 23
-    virtual void * GetISteamUnifiedMessages(Handle, Handle, const char *) { return {}; }  // 24
-    virtual void * GetISteamController(Handle, Handle, const char *) { return {}; }  // 25
+    virtual void * GetISteamHTTP(Handle, Handle, const char *);  // 23
+    virtual void * GetISteamUnifiedMessages(Handle, Handle, const char *);  // 24
+    virtual void * GetISteamController(Handle, Handle, const char *);  // 25
     virtual void * GetISteamUGC(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 26
-    virtual void * GetISteamAppList(Handle, Handle, const char *) { return {}; }  // 28
-    virtual void * GetISteamMusic(Handle, Handle, const char *) { return {}; }  // 29
-    virtual void * GetISteamMusicRemote(Handle, Handle, const char *) { return {}; }  // 30
-    virtual void * GetISteamHTMLSurface(Handle, Handle, const char *) { return {}; }  // 31
+    virtual void * GetISteamAppList(Handle, Handle, const char *);  // 28
+    virtual void * GetISteamMusic(Handle, Handle, const char *);  // 29
+    virtual void * GetISteamMusicRemote(Handle, Handle, const char *);  // 30
+    virtual void * GetISteamHTMLSurface(Handle, Handle, const char *);  // 31
     virtual void Set_SteamAPI_CPostAPIResultInProcess(PostResultHook) {}  // 32
     virtual void Remove_SteamAPI_CPostAPIResultInProcess(PostResultHook) {}  // 33
     virtual void Set_SteamAPI_CCheckCallbackRegisteredInProcess(IsRegisteredHook) {}  // 34
-    virtual void * GetISteamInventory(Handle, Handle, const char *) { return {}; }  // 35
-    virtual void * GetISteamVideo(Handle, Handle, const char *) { return {}; }  // 36
+    virtual void * GetISteamInventory(Handle, Handle, const char *);  // 35
+    virtual void * GetISteamVideo(Handle, Handle, const char *);  // 36
 };
 
 struct User018 {
@@ -126,7 +129,7 @@ struct Utils007 {
     virtual bool ShowGamepadTextInput(int, int, const char *, std::uint32_t, const char *) { return {}; }  // 24
     virtual std::uint32_t GetEnteredGamepadTextLength() { return {}; }  // 25
     virtual bool GetEnteredGamepadTextInput(char *, std::uint32_t) { return {}; }  // 26
-    virtual const char * GetSteamUILanguage() { return {}; }  // 27
+    virtual const char * GetSteamUILanguage() { return "english"; }  // 27
     virtual bool IsSteamRunningInVR() { return {}; }  // 28
 };
 
@@ -135,8 +138,8 @@ struct Apps007 {
     virtual bool BIsLowViolence() { return {}; }  // 1
     virtual bool BIsCybercafe() { return {}; }  // 2
     virtual bool BIsVACBanned() { return {}; }  // 3
-    virtual const char * GetCurrentGameLanguage() { return {}; }  // 4
-    virtual const char * GetAvailableGameLanguages() { return {}; }  // 5
+    virtual const char * GetCurrentGameLanguage() { return "english"; }  // 4
+    virtual const char * GetAvailableGameLanguages() { return "english"; }  // 5
     virtual bool BIsSubscribedApp(AppId) { return {}; }  // 6
     virtual bool BIsDlcInstalled(AppId) { return {}; }  // 7
     virtual std::uint32_t GetEarliestPurchaseUnixTime(AppId) { return {}; }  // 8
@@ -382,13 +385,12 @@ struct RemoteStorage012 {
     virtual std::int32_t UGCRead(std::uint64_t hContent, void *pvData, std::int32_t cubDataToRead, std::uint32_t cOffset, int eAction);  // 24
     virtual std::int32_t GetCachedUGCCount();  // 25
     virtual std::uint64_t GetCachedUGCHandle(std::int32_t iCachedContent);  // 26
-    virtual void GetFileListFromServer();  // 27
-    virtual bool FileFetch(const char *) { return false; }  // 28
-    virtual bool FilePersist(const char *) { return false; }  // 29
-    virtual bool SynchronizeToClient();  // 30
-    virtual bool SynchronizeToServer();  // 31
-    virtual bool ResetFileRequestState();  // 32
-    virtual Call PublishWorkshopFile(const char *pchFile, const char *pchPreviewFile, AppId nConsumerAppId, const char *pchTitle, const char *pchDescription, int eVisibility, StringArray *pTags, int eWorkshopFileType);  // 33
+    // The six legacy file-sync methods (GetFileListFromServer, FileFetch,
+    // FilePersist, SynchronizeToClient, SynchronizeToServer,
+    // ResetFileRequestState) are guarded by #if defined(_PS3) ||
+    // defined(_SERVER) in the retail header and are absent from the client
+    // vtable. Including them here shifts every workshop slot by six.
+    virtual Call PublishWorkshopFile(const char *pchFile, const char *pchPreviewFile, AppId nConsumerAppId, const char *pchTitle, const char *pchDescription, int eVisibility, StringArray *pTags, int eWorkshopFileType);  // 27
     virtual std::uint64_t CreatePublishedFileUpdateRequest(std::uint64_t unPublishedFileId);  // 34
     virtual bool UpdatePublishedFileFile(std::uint64_t updateHandle, const char *pchFile);  // 35
     virtual bool UpdatePublishedFilePreviewFile(std::uint64_t updateHandle, const char *pchPreviewFile);  // 36
@@ -504,8 +506,8 @@ struct Apps008 {
     virtual bool BIsLowViolence() { return {}; }  // 1
     virtual bool BIsCybercafe() { return {}; }  // 2
     virtual bool BIsVACBanned() { return {}; }  // 3
-    virtual const char * GetCurrentGameLanguage() { return {}; }  // 4
-    virtual const char * GetAvailableGameLanguages() { return {}; }  // 5
+    virtual const char * GetCurrentGameLanguage() { return "english"; }  // 4
+    virtual const char * GetAvailableGameLanguages() { return "english"; }  // 5
     virtual bool BIsSubscribedApp(AppId) { return {}; }  // 6
     virtual bool BIsDlcInstalled(AppId) { return {}; }  // 7
     virtual std::uint32_t GetEarliestPurchaseUnixTime(AppId) { return {}; }  // 8
@@ -634,7 +636,7 @@ struct Utils010 {
     virtual bool ShowGamepadTextInput(int, int, const char *, std::uint32_t, const char *) { return {}; }  // 20
     virtual std::uint32_t GetEnteredGamepadTextLength() { return {}; }  // 21
     virtual bool GetEnteredGamepadTextInput(char *, std::uint32_t) { return {}; }  // 22
-    virtual const char * GetSteamUILanguage() { return {}; }  // 23
+    virtual const char * GetSteamUILanguage() { return "english"; }  // 23
     virtual bool IsSteamRunningInVR() { return {}; }  // 24
     virtual void SetOverlayNotificationInset(int, int) {}  // 25
     virtual bool IsSteamInBigPictureMode() { return {}; }  // 26
@@ -663,35 +665,34 @@ struct Client020 {
     virtual void * GetISteamFriends(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 8
     virtual void * GetISteamUtils(Handle hSteamPipe, const char *pchVersion);  // 9
     virtual void * GetISteamMatchmaking(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 10
-    virtual void * GetISteamMatchmakingServers(Handle, Handle, const char *) { return {}; }  // 11
+    virtual void * GetISteamMatchmakingServers(Handle, Handle, const char *);  // 11
     virtual void * GetISteamGenericInterface(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 12
     virtual void * GetISteamUserStats(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 13
     virtual void * GetISteamGameServerStats(Handle, Handle, const char *) { return {}; }  // 14
     virtual void * GetISteamApps(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 15
     virtual void * GetISteamNetworking(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 16
     virtual void * GetISteamRemoteStorage(Handle hSteamuser, Handle hSteamPipe, const char *pchVersion);  // 17
-    virtual void * GetISteamScreenshots(Handle, Handle, const char *) { return {}; }  // 18
-    virtual void * GetISteamGameSearch(Handle, Handle, const char *) { return {}; }  // 19
+    virtual void * GetISteamScreenshots(Handle, Handle, const char *);  // 18
     virtual void RunFrame() {}  // 20
     virtual std::uint32_t GetIPCCallCount() { return {}; }  // 21
     virtual void SetWarningMessageHook(WarningHook) {}  // 22
     virtual bool BShutdownIfAllPipesClosed() { return {}; }  // 23
-    virtual void * GetISteamHTTP(Handle, Handle, const char *) { return {}; }  // 24
-    virtual void * GetISteamUnifiedMessages(Handle, Handle, const char *) { return {}; }  // 25
-    virtual void * GetISteamController(Handle, Handle, const char *) { return {}; }  // 26
+    virtual void * GetISteamHTTP(Handle, Handle, const char *);  // 24
+    virtual void * GetISteamUnifiedMessages(Handle, Handle, const char *);  // 25
+    virtual void * GetISteamController(Handle, Handle, const char *);  // 26
     virtual void * GetISteamUGC(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 27
-    virtual void * GetISteamAppList(Handle, Handle, const char *) { return {}; }  // 28
-    virtual void * GetISteamMusic(Handle, Handle, const char *) { return {}; }  // 29
-    virtual void * GetISteamMusicRemote(Handle, Handle, const char *) { return {}; }  // 30
-    virtual void * GetISteamHTMLSurface(Handle, Handle, const char *) { return {}; }  // 31
+    virtual void * GetISteamAppList(Handle, Handle, const char *);  // 28
+    virtual void * GetISteamMusic(Handle, Handle, const char *);  // 29
+    virtual void * GetISteamMusicRemote(Handle, Handle, const char *);  // 30
+    virtual void * GetISteamHTMLSurface(Handle, Handle, const char *);  // 31
     virtual void Set_SteamAPI_CPostAPIResultInProcess(PostResultHook) {}  // 32
     virtual void Remove_SteamAPI_CPostAPIResultInProcess(PostResultHook) {}  // 33
     virtual void Set_SteamAPI_CCheckCallbackRegisteredInProcess(IsRegisteredHook) {}  // 34
-    virtual void * GetISteamInventory(Handle, Handle, const char *) { return {}; }  // 35
-    virtual void * GetISteamVideo(Handle, Handle, const char *) { return {}; }  // 36
-    virtual void * GetISteamParentalSettings(Handle, Handle, const char *) { return {}; }  // 37
-    virtual void * GetISteamInput(Handle, Handle, const char *) { return {}; }  // 38
-    virtual void * GetISteamParties(Handle, Handle, const char *) { return {}; }  // 39
+    virtual void * GetISteamInventory(Handle, Handle, const char *);  // 35
+    virtual void * GetISteamVideo(Handle, Handle, const char *);  // 36
+    virtual void * GetISteamParentalSettings(Handle, Handle, const char *) { return stub_interface(); }  // 37
+    virtual void * GetISteamInput(Handle, Handle, const char *) { return stub_interface(); }  // 38
+    virtual void * GetISteamParties(Handle, Handle, const char *) { return stub_interface(); }  // 39
     virtual void * GetISteamRemotePlay(Handle, Handle, const char *) { return {}; }  // 40
 };
 

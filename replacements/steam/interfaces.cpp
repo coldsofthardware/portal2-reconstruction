@@ -7,6 +7,13 @@
 #include <string_view>
 
 namespace steam {
+
+#define CTRACE(name) \
+    do { \
+        if (std::getenv("STEAM_FAKE_TRACE")) \
+            std::fprintf(stderr, "[client] %s\n", name); \
+    } while (0)
+
 namespace {
 
 bool flag(const char *name) {
@@ -50,6 +57,9 @@ constexpr Version remote[] = {{"STEAMREMOTESTORAGE_INTERFACE_VERSION012", instan
 constexpr Version ugc[] = {{"STEAMUGC_INTERFACE_VERSION005", instance<UGC005>}};
 constexpr Version coordinator[] = {{"SteamGameCoordinator001", instance<Coordinator001>}};
 
+void *gamesearch_instance(Handle) { return stub_interface(); }
+constexpr Version gamesearch[] = {{"SteamMatchGameSearch001", gamesearch_instance}};
+
 template <std::size_t N>
 void *exact(const Version (&versions)[N], Handle user, const char *version) {
     if (!enabled() || !version || !valid_handle(user))
@@ -89,37 +99,45 @@ void *create_interface(const char *version) {
 }
 
 void *user_interface(Handle user, const char *version) {
-    if (std::getenv("STEAM_FAKE_TRACE")) { std::fprintf(stderr, "[iface] %s\n", version ? version : "(null)"); } return known(user, version, users, friends, utils, apps, matchmaking, stats, networking, coordinator, remote, ugc);
+    if (std::getenv("STEAM_FAKE_TRACE")) { std::fprintf(stderr, "[iface] %s\n", version ? version : "(null)"); } return known(user, version, users, friends, utils, apps, matchmaking, stats, networking, coordinator, remote, ugc, gamesearch);
 }
 
 #define CLIENT_METHODS(Type) \
     Handle Type::CreateSteamPipe() { return enabled() ? local_handle : 0; } \
     Handle Type::ConnectToGlobalUser(Handle pipe) { return enabled() && valid_handle(pipe) ? local_handle : 0; } \
     void *Type::GetISteamUser(Handle user, Handle pipe, const char *version) { \
+        CTRACE("GetISteamUser"); \
         return valid_handle(pipe) ? exact(users, user, version) : nullptr; \
     } \
     void *Type::GetISteamFriends(Handle user, Handle pipe, const char *version) { \
+        CTRACE("GetISteamFriends"); \
         return valid_handle(pipe) ? exact(friends, user, version) : nullptr; \
     } \
     void *Type::GetISteamUtils(Handle pipe, const char *version) { \
+        CTRACE("GetISteamUtils"); \
         return valid_handle(pipe) ? exact(utils, local_handle, version) : nullptr; \
     } \
     void *Type::GetISteamMatchmaking(Handle user, Handle pipe, const char *version) { \
+        CTRACE("GetISteamMatchmaking"); \
         return valid_handle(pipe) ? exact(matchmaking, user, version) : nullptr; \
     } \
     void *Type::GetISteamGenericInterface(Handle user, Handle pipe, const char *version) { \
         return valid_handle(pipe) ? user_interface(user, version) : nullptr; \
     } \
     void *Type::GetISteamUserStats(Handle user, Handle pipe, const char *version) { \
+        CTRACE("GetISteamUserStats"); \
         return valid_handle(pipe) ? exact(stats, user, version) : nullptr; \
     } \
     void *Type::GetISteamApps(Handle user, Handle pipe, const char *version) { \
+        CTRACE("GetISteamApps"); \
         return valid_handle(pipe) ? exact(apps, user, version) : nullptr; \
     } \
     void *Type::GetISteamNetworking(Handle user, Handle pipe, const char *version) { \
+        CTRACE("GetISteamNetworking"); \
         return valid_handle(pipe) ? exact(networking, user, version) : nullptr; \
     } \
     void *Type::GetISteamRemoteStorage(Handle user, Handle pipe, const char *version) { \
+        CTRACE("GetISteamRemoteStorage"); \
         return valid_handle(pipe) ? exact(remote, user, version) : nullptr; \
     }
 
@@ -127,7 +145,102 @@ CLIENT_METHODS(Client017)
 CLIENT_METHODS(Client020)
 #undef CLIENT_METHODS
 
+
+void *Client017::GetISteamScreenshots(Handle, Handle, const char *) {
+    CTRACE("017::GetISteamScreenshots");
+    return stub_interface();
+}
+void *Client017::GetISteamHTTP(Handle, Handle, const char *) {
+    CTRACE("017::GetISteamHTTP");
+    return stub_interface();
+}
+void *Client017::GetISteamUnifiedMessages(Handle, Handle, const char *) {
+    CTRACE("017::GetISteamUnifiedMessages");
+    return stub_interface();
+}
+void *Client017::GetISteamController(Handle, Handle, const char *) {
+    CTRACE("017::GetISteamController");
+    return stub_interface();
+}
+void *Client017::GetISteamAppList(Handle, Handle, const char *) {
+    CTRACE("017::GetISteamAppList");
+    return stub_interface();
+}
+void *Client017::GetISteamMusic(Handle, Handle, const char *) {
+    CTRACE("017::GetISteamMusic");
+    return stub_interface();
+}
+void *Client017::GetISteamMusicRemote(Handle, Handle, const char *) {
+    CTRACE("017::GetISteamMusicRemote");
+    return stub_interface();
+}
+void *Client017::GetISteamHTMLSurface(Handle, Handle, const char *) {
+    CTRACE("017::GetISteamHTMLSurface");
+    return stub_interface();
+}
+void *Client017::GetISteamInventory(Handle, Handle, const char *) {
+    CTRACE("017::GetISteamInventory");
+    return stub_interface();
+}
+void *Client017::GetISteamVideo(Handle, Handle, const char *) {
+    CTRACE("017::GetISteamVideo");
+    return stub_interface();
+}
+
+
+void *Client017::GetISteamMatchmakingServers(Handle, Handle, const char *) {
+    CTRACE("017::GetISteamMatchmakingServers");
+    return stub_interface();
+}
+void *Client020::GetISteamMatchmakingServers(Handle, Handle, const char *) {
+    CTRACE("020::GetISteamMatchmakingServers");
+    return stub_interface();
+}
+
+
+void *Client020::GetISteamScreenshots(Handle, Handle, const char *) {
+    CTRACE("020::GetISteamScreenshots");
+    return stub_interface();
+}
+void *Client020::GetISteamHTTP(Handle, Handle, const char *) {
+    CTRACE("020::GetISteamHTTP");
+    return stub_interface();
+}
+void *Client020::GetISteamUnifiedMessages(Handle, Handle, const char *) {
+    CTRACE("020::GetISteamUnifiedMessages");
+    return stub_interface();
+}
+void *Client020::GetISteamController(Handle, Handle, const char *) {
+    CTRACE("020::GetISteamController");
+    return stub_interface();
+}
+void *Client020::GetISteamAppList(Handle, Handle, const char *) {
+    CTRACE("020::GetISteamAppList");
+    return stub_interface();
+}
+void *Client020::GetISteamMusic(Handle, Handle, const char *) {
+    CTRACE("020::GetISteamMusic");
+    return stub_interface();
+}
+void *Client020::GetISteamMusicRemote(Handle, Handle, const char *) {
+    CTRACE("020::GetISteamMusicRemote");
+    return stub_interface();
+}
+void *Client020::GetISteamHTMLSurface(Handle, Handle, const char *) {
+    CTRACE("020::GetISteamHTMLSurface");
+    return stub_interface();
+}
+void *Client020::GetISteamInventory(Handle, Handle, const char *) {
+    CTRACE("020::GetISteamInventory");
+    return stub_interface();
+}
+void *Client020::GetISteamVideo(Handle, Handle, const char *) {
+    CTRACE("020::GetISteamVideo");
+    return stub_interface();
+}
+
 void *Client017::GetISteamUGC(Handle user, Handle pipe, const char *version) {
+    CTRACE("GetISteamUGC(017)");
     return valid_handle(pipe) ? exact(ugc, user, version) : nullptr;
 }
 void *Client020::GetISteamUGC(Handle user, Handle pipe, const char *version) {

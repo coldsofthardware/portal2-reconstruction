@@ -159,24 +159,6 @@ std::vector<std::string> cloud_files() {
     return files;
 }
 
-struct SyncStatus {
-    AppId app;
-    std::int32_t result;
-};
-struct SyncComplete {
-    AppId app;
-    std::int32_t result;
-    std::int32_t transferred;
-};
-static_assert(sizeof(SyncStatus) == 8 && sizeof(SyncComplete) == 12);
-
-bool sync(int callback) {
-    auto event = async::Event::broadcast(callback);
-    if (!event)
-        return false;
-    event->publish(SyncComplete{app_id, 1, 0});
-    return true;
-}
 
 }  // namespace
 
@@ -231,14 +213,5 @@ const char *RemoteStorage012::GetFileNameAndSize(int index, std::int32_t *size) 
         *size = GetFileSize(name.c_str());
     return name.c_str();
 }
-
-void RemoteStorage012::GetFileListFromServer() {
-    if (auto event = async::Event::broadcast(1305))
-        event->publish(SyncStatus{app_id, 1});
-}
-
-bool RemoteStorage012::SynchronizeToClient() { return sync(1301); }
-bool RemoteStorage012::SynchronizeToServer() { return sync(1302); }
-bool RemoteStorage012::ResetFileRequestState() { return true; }
 
 }  // namespace steam
