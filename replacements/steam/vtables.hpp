@@ -349,14 +349,14 @@ struct GameStats001 {
 };
 
 struct Networking005 {
-    virtual bool SendP2PPacket(SteamId, const void *, std::uint32_t, int, int) { return {}; }  // 0
-    virtual bool IsP2PPacketAvailable(std::uint32_t *, int) { return {}; }  // 1
-    virtual bool ReadP2PPacket(void *, std::uint32_t, std::uint32_t *, SteamId *, int) { return {}; }  // 2
-    virtual bool AcceptP2PSessionWithUser(SteamId) { return {}; }  // 3
-    virtual bool CloseP2PSessionWithUser(SteamId) { return {}; }  // 4
-    virtual bool CloseP2PChannelWithUser(SteamId, int) { return {}; }  // 5
-    virtual bool GetP2PSessionState(SteamId, P2PSessionState_t *) { return {}; }  // 6
-    virtual bool AllowP2PPacketRelay(bool) { return {}; }  // 7
+    virtual bool SendP2PPacket(SteamId, const void *, std::uint32_t, int, int);  // 0
+    virtual bool IsP2PPacketAvailable(std::uint32_t *, int);  // 1
+    virtual bool ReadP2PPacket(void *, std::uint32_t, std::uint32_t *, SteamId *, int);  // 2
+    virtual bool AcceptP2PSessionWithUser(SteamId);  // 3
+    virtual bool CloseP2PSessionWithUser(SteamId);  // 4
+    virtual bool CloseP2PChannelWithUser(SteamId, int);  // 5
+    virtual bool GetP2PSessionState(SteamId, P2PSessionState_t *);  // 6
+    virtual bool AllowP2PPacketRelay(bool);  // 7
     virtual std::uint32_t CreateListenSocket(int, std::uint32_t, std::uint16_t, bool) { return {}; }  // 8
     virtual std::uint32_t CreateP2PConnectionSocket(SteamId, int, int, bool) { return {}; }  // 9
     virtual std::uint32_t CreateConnectionSocket(std::uint32_t, std::uint16_t, int) { return {}; }  // 10
