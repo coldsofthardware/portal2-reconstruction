@@ -3,6 +3,7 @@ EXPORTS
     GetHSteamPipe
     GetHSteamUser
     SteamAPI_GetHSteamPipe
+    SteamAPI_GetSteamInstallPath
     SteamAPI_GetHSteamUser
     SteamAPI_Init
     SteamAPI_InitSafe

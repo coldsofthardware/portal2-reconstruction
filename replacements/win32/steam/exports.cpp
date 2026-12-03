@@ -140,6 +140,12 @@ P2_EXPORT void SteamAPI_SetTryCatchCallbacks(bool enabled) {
     catch_callbacks.store(enabled, std::memory_order_relaxed);
 }
 
+// Retail returns the Steam client install path. With no client present the
+// retail behavior is an empty string; consumers treat it as "unknown".
+P2_EXPORT const char *SteamAPI_GetSteamInstallPath() {
+    return "";
+}
+
 P2_EXPORT void SteamAPI_UseBreakpadCrashHandler(const char *, const char *, const char *,
                                                   bool, void *, void (*)(void *)) {}
 P2_EXPORT void SteamAPI_SetMiniDumpComment(const char *) {}
