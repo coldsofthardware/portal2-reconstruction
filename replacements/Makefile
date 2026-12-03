@@ -25,6 +25,12 @@ $(BUILD)/libsteam_api.so: $(steam_objects) steam/exports.map
 $(BUILD)/steam_test: tests/steam_test.cpp $(steam_objects)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(LDFLAGS) -o $@ $^ -ldl -pthread
 
+$(BUILD)/net_test: tests/net_test.cpp $(steam_objects)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(LDFLAGS) -o $@ $^ -ldl -pthread
+
+check-net: $(BUILD)/libsteam_api.so $(BUILD)/net_test
+	tests/net_test.sh $(abspath $(BUILD)/net_test) $(abspath $(BUILD)/libsteam_api.so)
+
 check-steam: $(BUILD)/libsteam_api.so $(BUILD)/steam_test
 	$(RUN) $(abspath $(BUILD)/steam_test) $(abspath $(BUILD)/libsteam_api.so)
 	nm -D --defined-only $(BUILD)/libsteam_api.so | awk '{print $$3}' | LC_ALL=C sort | diff - tests/steam_exports.txt
@@ -36,7 +42,7 @@ check-steam: $(BUILD)/libsteam_api.so $(BUILD)/steam_test
 SPEEX_CFLAGS ?=
 SPEEX_LIBS ?= -lspeex
 
-.PHONY: audio check-audio check-audio-golden
+.PHONY: audio check-audio check-audio-golden check-net
 audio: $(BUILD)/vaudio_speex.so
 
 $(BUILD)/vaudio_speex.so: audio/codec.cpp
