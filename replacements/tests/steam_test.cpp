@@ -1,0 +1,568 @@
+#include "async.hpp"
+
+#include <array>
+#include <cassert>
+#include <cstdlib>
+#include <cstring>
+#include <dlfcn.h>
+#ifdef _WIN32
+#include "vcall.hpp"
+#endif
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <string_view>
+#include <type_traits>
+#include <unistd.h>
+
+namespace fs = std::filesystem;
+using Call = std::uint64_t;
+
+namespace {
+
+template <typename Fn>
+Fn symbol(void *library, const char *name) {
+    void *address = dlsym(library, name);
+    if (!address) {
+        std::cerr << "Missing symbol " << name << '\n';
+        std::abort();
+    }
+    return reinterpret_cast<Fn>(address);
+}
+
+template <typename Fn>
+auto slot(void *object, unsigned index) {
+    assert(object);
+    void *const *table;
+    std::memcpy(&table, object, sizeof(table));
+#ifdef _WIN32
+    return vcall::Invoker<Fn>{table[index]};
+#else
+    return reinterpret_cast<Fn>(table[index]);
+#endif
+}
+
+class TempDirectory {
+public:
+    TempDirectory() : original_(fs::current_path()) {
+        char name[] = "steam-abi-XXXXXX";
+        char *directory = mkdtemp(name);
+        assert(directory);
+        path_ = directory;
+        fs::current_path(path_);
+    }
+    ~TempDirectory() {
+        fs::current_path(original_);
+        fs::remove_all(path_);
+    }
+private:
+    fs::path original_;
+    fs::path path_;
+};
+
+struct ContextProbe {
+    void (*create)(void **);
+    std::uint32_t generation;
+    void *interface;
+};
+static_assert(sizeof(ContextProbe) == 12 && offsetof(ContextProbe, interface) == 8);
+
+#pragma pack(push, 1)
+struct IdProbe { std::uint64_t value; };
+#pragma pack(pop)
+
+void create_context(void **out) {
+    static unsigned calls = 0;
+    *out = reinterpret_cast<void *>(++calls);
+}
+
+void test_bootstrap(void *library) {
+    using Bool = bool (*)();
+    using Number = int (*)();
+    using Pointer = void *(*)();
+    using Create = void *(*)(const char *);
+    using Find = void *(*)(int, const char *);
+
+    unsetenv("STEAM_FAKE_INTERFACES");
+    assert(!symbol<Bool>(library, "SteamAPI_Init")());
+    assert(!symbol<Bool>(library, "SteamAPI_InitSafe")());
+    assert(!symbol<Bool>(library, "SteamAPI_IsSteamRunning")());
+    assert(!symbol<Pointer>(library, "SteamClient")());
+    for (const char *name : {"SteamAPI_GetHSteamUser", "SteamAPI_GetHSteamPipe",
+                            "GetHSteamUser", "GetHSteamPipe",
+                            "SteamGameServer_GetHSteamUser", "SteamGameServer_GetHSteamPipe",
+                            "SteamGameServer_GetIPCCallCount"}) {
+        assert(symbol<Number>(library, name)() == 0);
+    }
+    assert(!*symbol<void **>(library, "g_pSteamClientGameServer"));
+    using InitServer = bool (*)(unsigned, std::uint16_t, std::uint16_t,
+                                std::uint16_t, int, const char *);
+    assert(!symbol<InitServer>(library, "SteamGameServer_InitSafe")(0, 26901, 27015, 65535, 2, "2.0.0.1"));
+    assert(!symbol<InitServer>(library, "SteamGameServer_Init")(0, 26901, 27015, 65535, 2, "2.0.0.1"));
+    auto create = symbol<Create>(library, "SteamInternal_CreateInterface");
+    for (const char *version : {"SteamClient017", "SteamClient020", "SteamUser018",
+                                "SteamUser021", "SteamUtils007", "SteamUtils010",
+                                "SteamFriends015", "SteamMatchMaking009", ""})
+        assert(!create(version));
+
+    auto user = symbol<Find>(library, "SteamInternal_FindOrCreateUserInterface");
+    auto server = symbol<Find>(library, "SteamInternal_FindOrCreateGameServerInterface");
+    assert(!user(0, "SteamUser021"));
+    assert(!server(0, "SteamGameServer012"));
+
+    auto restart = symbol<bool (*)(unsigned)>(library, "SteamAPI_RestartAppIfNecessary");
+    unsetenv("SteamAppId");
+    struct Row { const char *content; bool expected; };
+    const Row cases[] = {{nullptr, true}, {"", true}, {"620\n", false}, {"215\n", false},
+                         {"1\n", false}, {"junk\n", true}, {"  620  \n", false},
+                         {"\t+0tail", true}, {" -123", false}, {"+ 1", true},
+                         {"\n620", true}, {"+7tail", false}};
+    for (const auto &row : cases) {
+        fs::remove("steam_appid.txt");
+        if (row.content)
+            std::ofstream("steam_appid.txt") << row.content;
+        assert(restart(215) == row.expected);
+        assert(restart(620) == row.expected);
+        assert(!restart(0));
+    }
+    fs::remove("steam_appid.txt");
+    setenv("SteamAppId", "620", 1);
+    assert(!restart(215));
+    setenv("SteamAppId", "0", 1);
+    assert(restart(215));
+    unsetenv("SteamAppId");
+
+    auto context_init = symbol<void **(*)(ContextProbe *)>(library, "SteamInternal_ContextInit");
+    ContextProbe context{create_context, 0, nullptr};
+    assert(context_init(&context) == &context.interface);
+    assert(context.interface == reinterpret_cast<void *>(1) && context.generation != 0);
+    const auto first_generation = context.generation;
+    assert(context_init(&context) == &context.interface);
+    assert(context.interface == reinterpret_cast<void *>(1) && context.generation == first_generation);
+    symbol<void (*)()>(library, "SteamAPI_Shutdown")();
+    assert(context_init(&context) == &context.interface);
+    assert(context.interface == reinterpret_cast<void *>(2) && context.generation != first_generation);
+    context.create = nullptr;
+    assert(context_init(&context) == &context.interface);
+    assert(context.interface == reinterpret_cast<void *>(2));
+    assert(context_init(nullptr) == nullptr);
+    std::cout << "PASS bootstrap, restart matrix and context record\n";
+}
+
+void test_interfaces(void *library) {
+    setenv("STEAM_FAKE_INTERFACES", "1", 1);
+    unsetenv("STEAM_FAKE_LOGGED_ON");
+    auto init = symbol<bool (*)()>(library, "SteamAPI_InitSafe");
+    auto create = symbol<void *(*)(const char *)>(library, "SteamInternal_CreateInterface");
+    auto find = symbol<void *(*)(int, const char *)>(library, "SteamInternal_FindOrCreateUserInterface");
+
+    assert(init());
+    assert(symbol<bool (*)()>(library, "SteamAPI_IsSteamRunning")());
+    assert(symbol<int (*)()>(library, "SteamAPI_GetHSteamUser")() == 1);
+    auto client = symbol<void *(*)()>(library, "SteamClient")();
+    auto old_client = create("SteamClient017");
+    assert(client && old_client && old_client != client);
+    assert(create("SteamClient020") == client);
+    assert(!create("SteamClient020x") && !create("SteamClient019") && !create(nullptr));
+    assert((slot<int (*)(void *)>(client, 0)(client) == 1));
+
+    using Getter = void *(*)(void *, int, int, const char *);
+    const struct { unsigned slot; const char *version; } access[] = {
+        {5, "SteamUser018"}, {5, "SteamUser021"}, {8, "SteamFriends015"},
+        {8, "SteamFriends017"}, {10, "SteamMatchMaking009"},
+        {12, "SteamGameCoordinator001"}, {13, "STEAMUSERSTATS_INTERFACE_VERSION011"},
+        {15, "STEAMAPPS_INTERFACE_VERSION007"}, {15, "STEAMAPPS_INTERFACE_VERSION008"},
+        {16, "SteamNetworking005"},
+    };
+    for (const auto &row : access) {
+        auto get = slot<Getter>(client, row.slot);
+        auto object = get(client, 1, 1, row.version);
+        assert(object && object == find(1, row.version) && object == get(client, 1, 1, row.version));
+        assert(find(0, row.version) && find(0, row.version) != object);
+        assert(!get(client, 2, 1, row.version) && !get(client, 1, 2, row.version));
+        assert(!get(client, 1, 1, "unknown"));
+    }
+
+    auto user = find(1, "SteamUser021");
+    assert(slot<int (*)(void *)>(user, 0)(user) == 1);
+    assert(!slot<bool (*)(void *)>(user, 1)(user));
+    setenv("STEAM_FAKE_LOGGED_ON", "1", 1);
+    assert(slot<bool (*)(void *)>(user, 1)(user));
+    using GetId = IdProbe (*)(void *);
+    for (const char *version : {"SteamUser021", "SteamUser018"}) {
+        auto object = find(1, version);
+        assert(slot<GetId>(object, 2)(object).value == 0x0110000100000001ULL);
+    }
+    assert(slot<int (*)(void *, IdProbe, unsigned)>(user, 17)(user, IdProbe{17}, 620) == 2);
+
+    for (const char *version : {"SteamUtils007", "SteamUtils010"}) {
+        auto utils = slot<void *(*)(void *, int, const char *)>(client, 9)(client, 1, version);
+        assert(slot<int (*)(void *)>(utils, 2)(utils) == 1);
+        assert(slot<unsigned (*)(void *)>(utils, 9)(utils) == 620);
+    }
+    auto matchmaking = find(1, "SteamMatchMaking009");
+    assert(slot<GetId>(matchmaking, 35)(matchmaking).value == 0);
+    auto coordinator = find(1, "SteamGameCoordinator001");
+    assert(!slot<bool (*)(void *, unsigned *)>(coordinator, 1)(coordinator, nullptr));
+    auto apps = find(1, "STEAMAPPS_INTERFACE_VERSION007");
+    assert(!slot<bool (*)(void *)>(apps, 0)(apps));
+    assert(slot<GetId>(apps, 20)(apps).value == 0);
+
+    unsetenv("STEAM_FAKE_INTERFACES");
+    unsetenv("STEAM_FAKE_LOGGED_ON");
+    assert(!init() && !create("SteamClient020"));
+    std::cout << "PASS client factories, exact versions, cache keys and Steam ID return ABI\n";
+}
+
+struct Callback {
+    Callback *remove = nullptr;
+    Callback *add = nullptr;
+    unsigned broadcasts = 0;
+    unsigned results = 0;
+    Call handle = 0;
+    std::array<unsigned char, 12> received{};
+    virtual void Run(void *data) {
+        ++broadcasts;
+        std::memcpy(received.data(), data, received.size());
+        if (remove)
+            steam::async::unregister_callback(remove);
+        if (add)
+            steam::async::register_callback(add, 1301);
+        steam::async::pump();
+    }
+    virtual void Run(void *data, bool io_failed, Call call) {
+        assert(!io_failed);
+        ++results;
+        handle = call;
+        std::memcpy(received.data(), data, received.size());
+    }
+    virtual int GetCallbackSizeBytes() { return sizeof(received); }
+};
+
+void test_async() {
+    using steam::async::Event;
+    using namespace steam::async;
+    const std::array<unsigned char, 12> payload{1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 0xff, 13};
+    Callback first, second, removed, added, result, wrong;
+
+    first.add = &added;
+    first.remove = &removed;
+    register_callback(&first, 1301);
+    register_callback(&first, 1301);
+    register_callback(&second, 1301);
+    register_callback(&removed, 1301);
+    register_callback(&wrong, 1305);
+    Event::broadcast(1301)->publish(payload);
+    pump();
+    assert(first.broadcasts == 1 && second.broadcasts == 1 && removed.broadcasts == 0);
+    assert(added.broadcasts == 0 && wrong.broadcasts == 0);
+    assert(first.received == payload && second.received == payload);
+    auto call = Event::result(1309)->publish(payload);
+    assert(call);
+    register_result(&wrong, call | (1ULL << 32));
+    register_result(&result, call);
+    Event::broadcast(1301)->publish(payload);
+    pump();
+    pump();
+    assert(result.results == 1 && result.handle == call && result.received == payload);
+    assert(wrong.results == 0 && added.broadcasts == 1);
+    auto cancelled = Event::result(1309)->publish(payload);
+    register_result(&result, cancelled);
+    unregister_result(&result, cancelled);
+    pump();
+    assert(result.results == 1);
+    for (std::size_t i = 0; i < max_events; ++i)
+        Event::broadcast(1301)->publish(payload);
+    assert(!Event::result(1309));
+    clear();
+    pump();
+    assert(first.broadcasts == 2);
+    Event::broadcast(1301)->publish(payload);
+    pump();
+    assert(first.broadcasts == 2);
+    clear();
+    std::cout << "PASS byte-matched broadcast and call result, reentrancy, cancellation and queue capacity\n";
+}
+
+struct ExternalCallback {
+    std::array<unsigned char, 10240> bytes{};
+    std::size_t expected_size = 0;
+    unsigned broadcasts = 0;
+    unsigned results = 0;
+    Call handle = 0;
+    virtual void Run(void *data) {
+        ++broadcasts;
+        std::memcpy(bytes.data(), data, expected_size);
+    }
+    virtual void Run(void *data, bool io_failed, Call call) {
+        assert(!io_failed);
+        ++results;
+        handle = call;
+        std::memcpy(bytes.data(), data, expected_size);
+    }
+    virtual int GetCallbackSizeBytes() { return expected_size; }
+};
+
+template <typename Integer>
+Integer field_at(const ExternalCallback &callback, std::size_t offset) {
+    Integer value{};
+    std::memcpy(&value, callback.bytes.data() + offset, sizeof(value));
+    return value;
+}
+
+std::string read_all(const fs::path &path) {
+    std::ifstream stream(path, std::ios::binary);
+    return {std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>()};
+}
+
+void test_storage(void *library) {
+    setenv("STEAM_FAKE_INTERFACES", "1", 1);
+    auto find = symbol<void *(*)(int, const char *)>(library, "SteamInternal_FindOrCreateUserInterface");
+    auto client = symbol<void *(*)()>(library, "SteamClient")();
+    auto get = slot<void *(*)(void *, int, int, const char *)>(client, 17);
+    const char *version = "STEAMREMOTESTORAGE_INTERFACE_VERSION012";
+    void *storage = get(client, 1, 1, version);
+    assert(storage && storage == find(1, version));
+    assert(!get(client, 1, 1, "STEAMREMOTESTORAGE_INTERFACE_VERSION016"));
+
+    auto register_callback = symbol<void (*)(void *, int)>(library, "SteamAPI_RegisterCallback");
+    auto unregister_callback = symbol<void (*)(void *)>(library, "SteamAPI_UnregisterCallback");
+    auto register_result = symbol<void (*)(void *, Call)>(library, "SteamAPI_RegisterCallResult");
+    auto pump = symbol<void (*)()>(library, "SteamAPI_RunCallbacks");
+    auto shutdown = symbol<void (*)()>(library, "SteamAPI_Shutdown");
+    auto init = symbol<bool (*)()>(library, "SteamAPI_InitSafe");
+    auto write = slot<bool (*)(void *, const char *, const void *, int)>(storage, 0);
+    auto read = slot<int (*)(void *, const char *, void *, int)>(storage, 1);
+    auto size = slot<int (*)(void *, const char *)>(storage, 12);
+    auto file_exists = slot<bool (*)(void *, const char *)>(storage, 10);
+
+    const std::array<char, 5> config{'h', 'i', '\0', '\n', '!'};
+    assert(write(storage, "cfg/Config.CFG", config.data(), config.size()));
+    assert(read_all("steam_fake_remote/cfg/config.cfg") == std::string(config.data(), config.size()));
+    assert(write(storage, "empty", nullptr, 0));
+    assert(file_exists(storage, "empty") && size(storage, "empty") == 0);
+    assert(!file_exists(storage, "missing"));
+    assert(!write(storage, "../outside", config.data(), config.size()));
+    assert(!write(storage, "/tmp/outside", config.data(), config.size()));
+    assert(!write(storage, "cfg/config.cfg", nullptr, 1));
+    assert(!write(storage, "cfg/config.cfg", config.data(), -1));
+    fs::create_symlink("config.cfg", "steam_fake_remote/cfg/link");
+    assert(!file_exists(storage, "cfg/link") && !write(storage, "cfg/link", nullptr, 0));
+    shutdown();
+    assert(init());
+    std::array<char, 5> restored{};
+    assert(size(storage, "cfg/config.cfg") == 5);
+    assert(read(storage, "cfg/config.cfg", restored.data(), restored.size()) == 5 && restored == config);
+    assert(read(storage, "cfg/config.cfg", restored.data(), 3) == 3);
+
+    ExternalCallback sync_status, sync_status_second, sync_client, sync_server;
+    sync_status.expected_size = sync_status_second.expected_size = 8;
+    sync_client.expected_size = sync_server.expected_size = 12;
+    register_callback(&sync_status, 1305);
+    register_callback(&sync_status_second, 1305);
+    register_callback(&sync_client, 1301);
+    register_callback(&sync_server, 1302);
+    slot<void (*)(void *)>(storage, 27)(storage);
+    assert(slot<bool (*)(void *)>(storage, 30)(storage));
+    assert(slot<bool (*)(void *)>(storage, 31)(storage));
+    assert(slot<bool (*)(void *)>(storage, 32)(storage));
+    assert(sync_status.broadcasts == 0);
+    pump();
+    const unsigned char sync_expected[] = {0x6c, 0x02, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0};
+    for (const auto *callback : {&sync_status, &sync_status_second, &sync_client, &sync_server}) {
+        assert(callback->broadcasts == 1);
+        assert(std::memcmp(callback->bytes.data(), sync_expected, callback->expected_size) == 0);
+    }
+    unregister_callback(&sync_status);
+    slot<void (*)(void *)>(storage, 27)(storage);
+    pump();
+    assert(sync_status.broadcasts == 1 && sync_status_second.broadcasts == 2);
+
+    ExternalCallback result;
+    auto deliver = [&](Call call, std::size_t bytes) {
+        assert(call);
+        result.expected_size = bytes;
+        unsigned previous = result.results;
+        register_result(&result, call);
+        pump();
+        assert(result.results == previous + 1 && result.handle == call);
+        pump();
+        assert(result.results == previous + 1);
+    };
+
+    using IdMethod = Call (*)(void *, std::uint64_t);
+    using EnumMethod = Call (*)(void *, std::uint32_t);
+    struct Tags { const char *const *strings; int count; };
+    auto publish = slot<Call (*)(void *, const char *, const char *, unsigned, const char *,
+                                const char *, int, Tags *, int)>(storage, 33);
+    auto details = slot<Call (*)(void *, std::uint64_t, unsigned)>(storage, 42);
+    auto enumpub = slot<EnumMethod>(storage, 44);
+    auto subscribe = slot<IdMethod>(storage, 45);
+    auto enumsub = slot<EnumMethod>(storage, 46);
+    auto unsubscribe = slot<IdMethod>(storage, 47);
+    auto download = slot<Call (*)(void *, std::uint64_t, unsigned)>(storage, 21);
+    auto action = slot<Call (*)(void *, std::uint64_t, int)>(storage, 54);
+    auto enumaction = slot<Call (*)(void *, int, unsigned)>(storage, 55);
+    const char *strings[] = {"Singleplayer", "Easy"};
+    Tags tags{strings, 2};
+    std::ofstream("fixture.bin", std::ios::binary) << "raw fallback";
+    std::ofstream("preview.dat", std::ios::binary) << "thumbnail";
+    assert(write(storage, "fixture.bin", config.data(), config.size()));
+
+    deliver(publish(storage, "fixture.bin", "preview.dat", 620, "Original title", "Notes", 0, &tags, 1), 16);
+    const unsigned char published[] = {1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    assert(std::memcmp(result.bytes.data(), published, sizeof(published)) == 0);
+    const auto id = field_at<std::uint64_t>(result, 4);
+    const fs::path item = "steam_fake_workshop/items/1";
+    assert(read_all(item / "file") == std::string(config.data(), config.size()));
+    assert(read_all(item / "preview") == "thumbnail");
+    assert(read_all(item / "meta").find("tags=Singleplayer,Easy\n") != std::string::npos);
+    assert(read_all("steam_fake_workshop/nextid") == "2\n");
+
+    deliver(enumpub(storage, 0), 412);
+    assert(field_at<int>(result, 0) == 1 && field_at<int>(result, 4) == 1);
+    assert(field_at<int>(result, 8) == 1 && field_at<std::uint64_t>(result, 12) == id);
+    deliver(enumpub(storage, 1), 412);
+    assert(field_at<int>(result, 4) == 0 && field_at<int>(result, 8) == 1);
+    deliver(subscribe(storage, 4444), 12);
+    assert(field_at<int>(result, 0) == 9 && field_at<std::uint64_t>(result, 4) == 4444);
+    deliver(subscribe(storage, id), 12);
+    assert(field_at<int>(result, 0) == 1 && field_at<std::uint64_t>(result, 4) == id);
+    deliver(action(storage, id, 0), 16);
+    assert(field_at<int>(result, 0) == 1 && field_at<int>(result, 12) == 0);
+    deliver(action(storage, id, 1), 16);
+    assert(field_at<int>(result, 0) == 1 && field_at<int>(result, 12) == 1);
+    assert(read_all("steam_fake_workshop/played").starts_with("1 "));
+    assert(read_all("steam_fake_workshop/completed").starts_with("1 "));
+
+    auto open_update = slot<IdMethod>(storage, 34);
+    auto field_update = [&](unsigned index) {
+        return slot<bool (*)(void *, std::uint64_t, const char *)>(storage, index);
+    };
+    auto commit = slot<IdMethod>(storage, 41);
+    const auto update = open_update(storage, id);
+    assert(update != UINT64_MAX);
+    std::array<Call, 31> waiting{};
+    for (Call &handle : waiting) {
+        handle = open_update(storage, id);
+        assert(handle != UINT64_MAX && handle != update);
+    }
+    assert(open_update(storage, id) == UINT64_MAX);
+    assert(field_update(37)(storage, update, "Updated title"));
+    assert(field_update(38)(storage, update, "Updated description"));
+    assert(field_update(48)(storage, update, "Changes"));
+    assert(slot<bool (*)(void *, std::uint64_t, int)>(storage, 39)(storage, update, 2));
+    assert(slot<bool (*)(void *, std::uint64_t, Tags *)>(storage, 40)(storage, update, nullptr));
+    assert(field_update(35)(storage, update, "does-not-exist"));
+    deliver(commit(storage, update), 16);
+    assert(field_at<int>(result, 0) == 2);
+    assert(read_all(item / "meta").find("title=Original title\n") != std::string::npos);
+    assert(field_update(35)(storage, update, "fixture.bin"));
+    assert(field_update(36)(storage, update, "preview.dat"));
+    deliver(commit(storage, update), 16);
+    assert(field_at<int>(result, 0) == 1 && field_at<std::uint64_t>(result, 4) == id);
+    auto recycled = open_update(storage, id);
+    assert(recycled != UINT64_MAX && recycled != update && recycled > waiting.back());
+    assert(!field_update(37)(storage, update, "stale request"));
+    assert(field_update(37)(storage, recycled, "never committed"));
+
+    shutdown();
+    assert(init());
+    assert(!field_update(37)(storage, recycled, "after shutdown"));
+    deliver(enumsub(storage, 0), 612);
+    assert(field_at<int>(result, 0) == 1 && field_at<int>(result, 4) == 1);
+    assert(field_at<std::uint64_t>(result, 12) == id && field_at<unsigned>(result, 412) != 0);
+    deliver(enumaction(storage, 1, 0), 616);
+    assert(field_at<int>(result, 0) == 1 && field_at<int>(result, 4) == 1);
+    assert(field_at<int>(result, 8) == 1 && field_at<std::uint64_t>(result, 16) == id);
+    deliver(details(storage, id, 0), 9748);
+    assert(field_at<int>(result, 0) == 1 && field_at<std::uint64_t>(result, 4) == id);
+    assert(field_at<unsigned>(result, 12) == 620 && field_at<unsigned>(result, 16) == 620);
+    auto str = [&](unsigned offset) { return reinterpret_cast<const char *>(result.bytes.data() + offset); };
+    assert(std::string_view(str(20)) == "Updated title");
+    assert(std::string_view(str(149)) == "Updated description");
+    assert(field_at<std::uint64_t>(result, 8152) == id);
+    assert(field_at<int>(result, 8184) == 2 && field_at<unsigned char>(result, 8188) == 0);
+    assert(std::string_view(str(9215)) == "fixture.bin");
+    assert(field_at<int>(result, 9476) == 5 && field_at<int>(result, 9480) == 9);
+    assert(field_at<int>(result, 9740) == 1 && field_at<unsigned>(result, 9744) == 0);
+    std::array<unsigned char, 9748> expected{};
+    auto place = [&]<typename T>(std::size_t offset, T value) {
+        std::memcpy(expected.data() + offset, &value, sizeof(T));
+    };
+    auto put_string = [&](std::size_t offset, std::string_view value) {
+        std::memcpy(expected.data() + offset, value.data(), value.size());
+    };
+    const auto persisted_meta = read_all(item / "meta");
+    auto meta_time = [&](std::string_view field) {
+        const auto start = persisted_meta.find(field);
+        assert(start != std::string::npos);
+        return static_cast<std::uint32_t>(std::stoul(persisted_meta.substr(start + field.size())));
+    };
+    place(0, std::int32_t(1));
+    place(4, id);
+    place(12, std::uint32_t(620));
+    place(16, std::uint32_t(620));
+    put_string(20, "Updated title");
+    put_string(149, "Updated description");
+    place(8152, id);
+    place(8160, std::uint64_t(UINT64_MAX));
+    place(8168, std::uint64_t(0x0110000100000001ULL));
+    place(8176, meta_time("\ntime="));
+    place(8180, meta_time("\nupdated="));
+    place(8184, std::int32_t(2));
+    put_string(9215, "fixture.bin");
+    place(9476, std::int32_t(5));
+    place(9480, std::int32_t(9));
+    place(9740, std::int32_t(1));
+    assert(std::memcmp(result.bytes.data(), expected.data(), expected.size()) == 0);
+    deliver(details(storage, 4444, 0), 9748);
+    assert(field_at<int>(result, 0) == 9);
+
+    deliver(download(storage, id, 0), 288);
+    assert(field_at<int>(result, 0) == 1 && field_at<std::uint64_t>(result, 4) == id);
+    assert(field_at<unsigned>(result, 12) == 620 && field_at<int>(result, 16) == 5);
+    assert(std::string_view(str(20)) == "fixture.bin");
+    assert(field_at<std::uint64_t>(result, 280) == 0x0110000100000001ULL);
+    assert(read_all("steam_fake_workshop/cache/1.ugc") == std::string(config.data(), config.size()));
+    auto ugc_read = slot<int (*)(void *, std::uint64_t, void *, int, unsigned, int)>(storage, 24);
+    assert(ugc_read(storage, id, restored.data(), 5, 0, 0) == 5 && restored == config);
+    assert(ugc_read(storage, id, restored.data(), 5, 0, 0) == 0);
+    deliver(unsubscribe(storage, id), 12);
+    assert(field_at<int>(result, 0) == 1 && read_all("steam_fake_workshop/subscriptions").empty());
+    deliver(slot<IdMethod>(storage, 43)(storage, id), 12);
+    assert(field_at<int>(result, 0) == 1 && fs::exists(item / "file"));
+
+    deliver(publish(storage, "fixture.bin", "preview.dat", 620, "Next", "Notes", 0, nullptr, 1), 16);
+    assert(field_at<std::uint64_t>(result, 4) == 2);
+    for (std::uint64_t published_id = 3; published_id <= 52; ++published_id) {
+        deliver(publish(storage, "fixture.bin", "preview.dat", 620, "Page", "", 0, nullptr, 1), 16);
+        assert(field_at<int>(result, 0) == 1 && field_at<std::uint64_t>(result, 4) == published_id);
+    }
+    deliver(enumpub(storage, 0), 412);
+    assert(field_at<int>(result, 4) == 50 && field_at<int>(result, 8) == 52);
+    assert(field_at<std::uint64_t>(result, 12) == 1 && field_at<std::uint64_t>(result, 404) == 50);
+    deliver(enumpub(storage, 50), 412);
+    assert(field_at<int>(result, 4) == 2 && field_at<int>(result, 8) == 52);
+    assert(field_at<std::uint64_t>(result, 12) == 51 && field_at<std::uint64_t>(result, 20) == 52);
+    shutdown();
+    unsetenv("STEAM_FAKE_INTERFACES");
+    std::cout << "PASS Cloud sync and disk round-trip, Workshop payloads, updates, errors and persistence\n";
+}
+
+}  // namespace
+
+int main(int argc, char **argv) {
+    assert(argc == 2);
+    TempDirectory directory;
+    void *library = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
+    if (!library) {
+        std::cerr << dlerror() << '\n';
+        return 1;
+    }
+    test_bootstrap(library);
+    test_interfaces(library);
+    test_async();
+    test_storage(library);
+    assert(dlclose(library) == 0);
+}

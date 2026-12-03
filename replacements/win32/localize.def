@@ -1,0 +1,4 @@
+LIBRARY localize
+EXPORTS
+    s_pInterfaceRegs DATA
+    CreateInterface

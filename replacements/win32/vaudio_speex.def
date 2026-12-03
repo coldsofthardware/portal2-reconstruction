@@ -1,0 +1,4 @@
+LIBRARY vaudio_speex
+EXPORTS
+    s_pInterfaceRegs DATA
+    CreateInterface
