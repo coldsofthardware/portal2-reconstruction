@@ -252,7 +252,7 @@ struct Matchmaking009 {
     virtual bool GetFavoriteGame(int, AppId *, std::uint32_t *, std::uint16_t *, std::uint16_t *, std::uint32_t *, std::uint32_t *) { return {}; }  // 1
     virtual int AddFavoriteGame(AppId, std::uint32_t, std::uint16_t, std::uint16_t, std::uint32_t, std::uint32_t) { return {}; }  // 2
     virtual bool RemoveFavoriteGame(AppId, std::uint32_t, std::uint16_t, std::uint16_t, std::uint32_t) { return {}; }  // 3
-    virtual Call RequestLobbyList() { return {}; }  // 4
+    virtual Call RequestLobbyList();  // 4
     virtual void AddRequestLobbyListStringFilter(const char *, const char *, int) {}  // 5
     virtual void AddRequestLobbyListNumericalFilter(const char *, int, int) {}  // 6
     virtual void AddRequestLobbyListNearValueFilter(const char *, int) {}  // 7
@@ -260,32 +260,32 @@ struct Matchmaking009 {
     virtual void AddRequestLobbyListDistanceFilter(int) {}  // 9
     virtual void AddRequestLobbyListResultCountFilter(int) {}  // 10
     virtual void AddRequestLobbyListCompatibleMembersFilter(SteamId) {}  // 11
-    virtual SteamId GetLobbyByIndex(int) { return {}; }  // 12
-    virtual Call CreateLobby(int, int) { return {}; }  // 13
-    virtual Call JoinLobby(SteamId) { return {}; }  // 14
-    virtual void LeaveLobby(SteamId) {}  // 15
-    virtual bool InviteUserToLobby(SteamId, SteamId) { return {}; }  // 16
-    virtual int GetNumLobbyMembers(SteamId) { return {}; }  // 17
-    virtual SteamId GetLobbyMemberByIndex(SteamId, int) { return {}; }  // 18
-    virtual const char * GetLobbyData(SteamId, const char *) { return {}; }  // 19
-    virtual bool SetLobbyData(SteamId, const char *, const char *) { return {}; }  // 20
-    virtual int GetLobbyDataCount(SteamId) { return {}; }  // 21
-    virtual bool GetLobbyDataByIndex(SteamId, int, char *, int, char *, int) { return {}; }  // 22
-    virtual bool DeleteLobbyData(SteamId, const char *) { return {}; }  // 23
-    virtual const char * GetLobbyMemberData(SteamId, SteamId, const char *) { return {}; }  // 24
-    virtual void SetLobbyMemberData(SteamId, const char *, const char *) {}  // 25
-    virtual bool SendLobbyChatMsg(SteamId, const void *, int) { return {}; }  // 26
-    virtual int GetLobbyChatEntry(SteamId, int, SteamId *, void *, int, int *) { return {}; }  // 27
-    virtual bool RequestLobbyData(SteamId) { return {}; }  // 28
-    virtual void SetLobbyGameServer(SteamId, std::uint32_t, std::uint16_t, SteamId) {}  // 29
-    virtual bool GetLobbyGameServer(SteamId, std::uint32_t *, std::uint16_t *, SteamId *) { return {}; }  // 30
-    virtual bool SetLobbyMemberLimit(SteamId, int) { return {}; }  // 31
-    virtual int GetLobbyMemberLimit(SteamId) { return {}; }  // 32
-    virtual bool SetLobbyType(SteamId, int) { return {}; }  // 33
-    virtual bool SetLobbyJoinable(SteamId, bool) { return {}; }  // 34
-    virtual SteamId GetLobbyOwner(SteamId) { return {}; }  // 35
-    virtual bool SetLobbyOwner(SteamId, SteamId) { return {}; }  // 36
-    virtual bool SetLinkedLobby(SteamId, SteamId) { return {}; }  // 37
+    virtual SteamId GetLobbyByIndex(int);  // 12
+    virtual Call CreateLobby(int, int);  // 13
+    virtual Call JoinLobby(SteamId);  // 14
+    virtual void LeaveLobby(SteamId);  // 15
+    virtual bool InviteUserToLobby(SteamId, SteamId);  // 16
+    virtual int GetNumLobbyMembers(SteamId);  // 17
+    virtual SteamId GetLobbyMemberByIndex(SteamId, int);  // 18
+    virtual const char * GetLobbyData(SteamId, const char *);  // 19
+    virtual bool SetLobbyData(SteamId, const char *, const char *);  // 20
+    virtual int GetLobbyDataCount(SteamId);  // 21
+    virtual bool GetLobbyDataByIndex(SteamId, int, char *, int, char *, int);  // 22
+    virtual bool DeleteLobbyData(SteamId, const char *);  // 23
+    virtual const char * GetLobbyMemberData(SteamId, SteamId, const char *);  // 24
+    virtual void SetLobbyMemberData(SteamId, const char *, const char *);  // 25
+    virtual bool SendLobbyChatMsg(SteamId, const void *, int);  // 26
+    virtual int GetLobbyChatEntry(SteamId, int, SteamId *, void *, int, int *);  // 27
+    virtual bool RequestLobbyData(SteamId);  // 28
+    virtual void SetLobbyGameServer(SteamId, std::uint32_t, std::uint16_t, SteamId);  // 29
+    virtual bool GetLobbyGameServer(SteamId, std::uint32_t *, std::uint16_t *, SteamId *);  // 30
+    virtual bool SetLobbyMemberLimit(SteamId, int);  // 31
+    virtual int GetLobbyMemberLimit(SteamId);  // 32
+    virtual bool SetLobbyType(SteamId, int);  // 33
+    virtual bool SetLobbyJoinable(SteamId, bool);  // 34
+    virtual SteamId GetLobbyOwner(SteamId);  // 35
+    virtual bool SetLobbyOwner(SteamId, SteamId);  // 36
+    virtual bool SetLinkedLobby(SteamId, SteamId);  // 37
     virtual void CheckForPSNGameBootInvite(unsigned int) {}  // 38
 };
 

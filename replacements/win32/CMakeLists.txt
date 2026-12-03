@@ -22,6 +22,10 @@ if(NOT DEFINED SPEEX105_SOURCE)
 endif()
 
 add_compile_definitions(_CRT_SECURE_NO_WARNINGS NOMINMAX WIN32_LEAN_AND_MEAN)
+add_compile_options(\$<\$<COMPILE_LANGUAGE:CXX>:/EHsc>)
+# The LLVM release available here is clang 18 while the 14.44 STL expects 19;
+# the mismatch is benign for this C++20 subset.
+add_compile_definitions(_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH)
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
     add_compile_options($<$<COMPILE_LANGUAGE:C>:/clang:-Wno-deprecated-non-prototype>)
 endif()
@@ -43,7 +47,7 @@ target_include_directories(win32_files PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 
 set(steam_sources
     steam/async.cpp steam/exports.cpp steam/interfaces.cpp steam/remote.cpp
-    steam/stats.cpp steam/workshop.cpp)
+    steam/matchmaking.cpp steam/stats.cpp steam/workshop.cpp)
 add_library(steam_objects OBJECT ${steam_sources})
 target_include_directories(steam_objects PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" steam)
 add_library(steam_api SHARED $<TARGET_OBJECTS:steam_objects> steam/win32.def)

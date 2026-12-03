@@ -71,22 +71,41 @@ bool equal(std::string_view left, std::string_view right) {
 
 class FileAccess {
 public:
+    static void trace(const char *stage, const void *a = nullptr, const void *b = nullptr) {
+        if (std::FILE *log = std::fopen("localize_debug.log", "ab")) {
+            std::fprintf(log, "%s a=%p b=%p\n", stage, a, b);
+            std::fclose(log);
+        }
+    }
+
     void connect(Factory factory) {
         filesystem_ = factory ? factory("VFileSystem017", nullptr) : nullptr;
+        trace(factory ? "connect factory-present" : "connect factory-null", filesystem_);
+        if (filesystem_) {
+            void *const *table;
+            std::memcpy(&table, filesystem_, sizeof(table));
+            trace("connect vtable", table, table ? table[0] : nullptr);
+        }
     }
 
     std::optional<std::string> read(const char *filename, const char *path_id) const {
         if (!filesystem_) {
+            trace("read fallback-no-filesystem", filename);
             std::ifstream input(filename, std::ios::binary);
-            if (!input)
+            if (!input) {
+                trace("read ifstream-open-failed", filename);
                 return std::nullopt;
+            }
             return std::string(std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>());
         }
         auto base = static_cast<char *>(filesystem_) + sizeof(void *);
         auto handle = slot<void *(*)(void *, const char *, const char *, const char *)>(base, 2)(
             base, filename, "rb", path_id);
-        if (!handle)
+        if (!handle) {
+            trace("read open-null", filename, path_id);
             return std::nullopt;
+        }
+        trace("read open-ok", filename);
         const auto close = slot<void (*)(void *, void *)>(base, 3);
         const auto size = slot<unsigned (*)(void *, void *)>(base, 6)(base, handle);
         if (!size || size > INT32_MAX) {
