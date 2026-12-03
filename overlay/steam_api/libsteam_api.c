@@ -1734,14 +1734,14 @@ void *SteamInternal_ContextInit(void *context)
     uint32_t *u = (uint32_t *)context;
     if (u && u[0]) {
         typedef int (*create_fn_t)(uint32_t *);
-        ((create_fn_t)u[0])(&u[1]);
+        ((create_fn_t)u[0])(&u[2]);
     }
     if (trace_enabled()) {
         char args[128];
-        snprintf(args, sizeof(args), "%p iface=%p", context, u ? (void *)u[1] : NULL);
+        snprintf(args, sizeof(args), "%p iface=%p", context, u ? (void *)u[2] : NULL);
         trace2("SteamInternal_ContextInit", args, u ? (long)&u[1] : 0);
     }
-    return u ? (void *)&u[1] : NULL;
+    return u ? (void *)&u[2] : NULL;
 }
 
 void SteamAPI_RegisterCallback(void *callback, int type)
