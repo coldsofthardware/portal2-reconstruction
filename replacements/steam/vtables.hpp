@@ -51,11 +51,10 @@ struct Client017 {
     virtual std::uint32_t GetIPCCallCount() { return {}; }  // 20
     virtual void SetWarningMessageHook(WarningHook) {}  // 21
     virtual bool BShutdownIfAllPipesClosed() { return {}; }  // 22
-    virtual void * GetISteamPS3OverlayRender() { return {}; }  // 23
-    virtual void * GetISteamHTTP(Handle, Handle, const char *) { return {}; }  // 24
-    virtual void * GetISteamUnifiedMessages(Handle, Handle, const char *) { return {}; }  // 25
-    virtual void * GetISteamController(Handle, Handle, const char *) { return {}; }  // 26
-    virtual void * GetISteamUGC(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 27
+    virtual void * GetISteamHTTP(Handle, Handle, const char *) { return {}; }  // 23
+    virtual void * GetISteamUnifiedMessages(Handle, Handle, const char *) { return {}; }  // 24
+    virtual void * GetISteamController(Handle, Handle, const char *) { return {}; }  // 25
+    virtual void * GetISteamUGC(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 26
     virtual void * GetISteamAppList(Handle, Handle, const char *) { return {}; }  // 28
     virtual void * GetISteamMusic(Handle, Handle, const char *) { return {}; }  // 29
     virtual void * GetISteamMusicRemote(Handle, Handle, const char *) { return {}; }  // 30
