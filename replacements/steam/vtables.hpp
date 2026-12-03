@@ -416,6 +416,55 @@ struct RemoteStorage012 {
     virtual Call UGCDownloadToLocation(std::uint64_t, const char *, std::uint32_t) { return {}; }  // 57
 };
 
+struct UGC005 {
+    virtual std::uint64_t CreateQueryUserUGCRequest(std::uint32_t unAccountID, int eListType, int eMatchingUGCType, int eSortOrder, AppId nCreatorAppID, AppId nConsumerAppID, std::uint32_t unPage);  // 0
+    virtual std::uint64_t CreateQueryAllUGCRequest(int eQueryType, int eMatchingeMatchingUGCTypeFileType, AppId nCreatorAppID, AppId nConsumerAppID, std::uint32_t unPage);  // 1
+    virtual std::uint64_t CreateQueryUGCDetailsRequest(std::uint64_t *pvecPublishedFileID, std::uint32_t unNumPublishedFileIDs);  // 2
+    virtual Call SendQueryUGCRequest(std::uint64_t handle);  // 3
+    virtual bool GetQueryUGCResult(std::uint64_t handle, std::uint32_t index, void *pDetails);  // 4
+    virtual bool GetQueryUGCPreviewURL(std::uint64_t, std::uint32_t, char *, std::uint32_t) { return false; }  // 5
+    virtual bool GetQueryUGCMetadata(std::uint64_t, std::uint32_t, char *, std::uint32_t) { return false; }  // 6
+    virtual bool GetQueryUGCChildren(std::uint64_t, std::uint32_t, std::uint64_t *, std::uint32_t) { return false; }  // 7
+    virtual bool GetQueryUGCStatistic(std::uint64_t, std::uint32_t, int, std::uint32_t *) { return false; }  // 8
+    virtual std::uint32_t GetQueryUGCNumAdditionalPreviews(std::uint64_t, std::uint32_t) { return 0; }  // 9
+    virtual bool GetQueryUGCAdditionalPreview(std::uint64_t, std::uint32_t, std::uint32_t, char *, std::uint32_t, bool *) { return false; }  // 10
+    virtual bool ReleaseQueryUGCRequest(std::uint64_t handle);  // 11
+    virtual bool AddRequiredTag(std::uint64_t, const char *) { return true; }  // 12
+    virtual bool AddExcludedTag(std::uint64_t, const char *) { return true; }  // 13
+    virtual bool SetReturnLongDescription(std::uint64_t, bool) { return true; }  // 14
+    virtual bool SetReturnMetadata(std::uint64_t, bool) { return true; }  // 15
+    virtual bool SetReturnChildren(std::uint64_t, bool) { return true; }  // 16
+    virtual bool SetReturnAdditionalPreviews(std::uint64_t, bool) { return true; }  // 17
+    virtual bool SetReturnTotalOnly(std::uint64_t, bool) { return true; }  // 18
+    virtual bool SetAllowCachedResponse(std::uint64_t, std::uint32_t) { return true; }  // 19
+    virtual bool SetCloudFileNameFilter(std::uint64_t, const char *) { return true; }  // 20
+    virtual bool SetMatchAnyTag(std::uint64_t, bool) { return true; }  // 21
+    virtual bool SetSearchText(std::uint64_t, const char *) { return true; }  // 22
+    virtual bool SetRankedByTrendDays(std::uint64_t, std::uint32_t) { return true; }  // 23
+    virtual Call RequestUGCDetails(std::uint64_t, std::uint32_t) { return {}; }  // 24
+    virtual Call CreateItem(AppId, int) { return {}; }  // 25
+    virtual std::uint64_t StartItemUpdate(AppId, std::uint64_t) { return 0xffffffffffffffffull; }  // 26
+    virtual bool SetItemTitle(std::uint64_t, const char *) { return false; }  // 27
+    virtual bool SetItemDescription(std::uint64_t, const char *) { return false; }  // 28
+    virtual bool SetItemMetadata(std::uint64_t, const char *) { return false; }  // 29
+    virtual bool SetItemVisibility(std::uint64_t, int) { return false; }  // 30
+    virtual bool SetItemTags(std::uint64_t, const void *) { return false; }  // 31
+    virtual bool SetItemContent(std::uint64_t, const char *) { return false; }  // 32
+    virtual bool SetItemPreview(std::uint64_t, const char *) { return false; }  // 33
+    virtual Call SubmitItemUpdate(std::uint64_t, const char *) { return {}; }  // 34
+    virtual int GetItemUpdateProgress(std::uint64_t, std::uint64_t *, std::uint64_t *) { return 0; }  // 35
+    virtual Call AddItemToFavorites(AppId, std::uint64_t) { return {}; }  // 36
+    virtual Call RemoveItemFromFavorites(AppId, std::uint64_t) { return {}; }  // 37
+    virtual Call SubscribeItem(std::uint64_t nPublishedFileID);  // 38
+    virtual Call UnsubscribeItem(std::uint64_t nPublishedFileID);  // 39
+    virtual std::uint32_t GetNumSubscribedItems();  // 40
+    virtual std::uint32_t GetSubscribedItems(std::uint64_t *pvecPublishedFileID, std::uint32_t cMaxEntries);  // 41
+    virtual std::uint32_t GetItemState(std::uint64_t nPublishedFileID);  // 42
+    virtual bool GetItemInstallInfo(std::uint64_t nPublishedFileID, std::uint64_t *punSizeOnDisk, char *pchFolder, std::uint32_t cchFolderSize, std::uint32_t *punTimeStamp);  // 43
+    virtual bool GetItemDownloadInfo(std::uint64_t, std::uint64_t *, std::uint64_t *) { return false; }  // 44
+    virtual bool DownloadItem(std::uint64_t nPublishedFileID, bool bHighPriority);  // 45
+};
+
 struct User021 {
     virtual Handle GetHSteamUser();  // 0
     virtual bool BLoggedOn();  // 1

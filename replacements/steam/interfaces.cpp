@@ -2,6 +2,7 @@
 #include "vtables.hpp"
 
 #include <array>
+#include <cstdio>
 #include <cstdlib>
 #include <string_view>
 
@@ -46,6 +47,7 @@ constexpr Version matchmaking[] = {{"SteamMatchMaking009", instance<Matchmaking0
 constexpr Version stats[] = {{"STEAMUSERSTATS_INTERFACE_VERSION011", instance<UserStats011>}};
 constexpr Version networking[] = {{"SteamNetworking005", instance<Networking005>}};
 constexpr Version remote[] = {{"STEAMREMOTESTORAGE_INTERFACE_VERSION012", instance<RemoteStorage012>}};
+constexpr Version ugc[] = {{"STEAMUGC_INTERFACE_VERSION005", instance<UGC005>}};
 constexpr Version coordinator[] = {{"SteamGameCoordinator001", instance<Coordinator001>}};
 
 template <std::size_t N>
@@ -87,7 +89,7 @@ void *create_interface(const char *version) {
 }
 
 void *user_interface(Handle user, const char *version) {
-    return known(user, version, users, friends, utils, apps, matchmaking, stats, networking, coordinator, remote);
+    if (std::getenv("STEAM_FAKE_TRACE")) { std::fprintf(stderr, "[iface] %s\n", version ? version : "(null)"); } return known(user, version, users, friends, utils, apps, matchmaking, stats, networking, coordinator, remote, ugc);
 }
 
 #define CLIENT_METHODS(Type) \
