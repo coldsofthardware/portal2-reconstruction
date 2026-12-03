@@ -1,0 +1,4 @@
+LIBRARY puzzlemaker_dll
+EXPORTS
+    CreateInterface
+    g_pPuzzleMaker DATA

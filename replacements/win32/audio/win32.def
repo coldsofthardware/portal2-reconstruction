@@ -1,0 +1,3 @@
+LIBRARY vaudio_speex
+EXPORTS
+    CreateInterface
