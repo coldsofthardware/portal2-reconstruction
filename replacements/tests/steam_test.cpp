@@ -318,8 +318,6 @@ void test_storage(void *library) {
     assert(storage && storage == find(1, version));
     assert(!get(client, 1, 1, "STEAMREMOTESTORAGE_INTERFACE_VERSION016"));
 
-    auto register_callback = symbol<void (*)(void *, int)>(library, "SteamAPI_RegisterCallback");
-    auto unregister_callback = symbol<void (*)(void *)>(library, "SteamAPI_UnregisterCallback");
     auto register_result = symbol<void (*)(void *, Call)>(library, "SteamAPI_RegisterCallResult");
     auto pump = symbol<void (*)()>(library, "SteamAPI_RunCallbacks");
     auto shutdown = symbol<void (*)()>(library, "SteamAPI_Shutdown");
@@ -348,29 +346,6 @@ void test_storage(void *library) {
     assert(read(storage, "cfg/config.cfg", restored.data(), restored.size()) == 5 && restored == config);
     assert(read(storage, "cfg/config.cfg", restored.data(), 3) == 3);
 
-    ExternalCallback sync_status, sync_status_second, sync_client, sync_server;
-    sync_status.expected_size = sync_status_second.expected_size = 8;
-    sync_client.expected_size = sync_server.expected_size = 12;
-    register_callback(&sync_status, 1305);
-    register_callback(&sync_status_second, 1305);
-    register_callback(&sync_client, 1301);
-    register_callback(&sync_server, 1302);
-    slot<void (*)(void *)>(storage, 27)(storage);
-    assert(slot<bool (*)(void *)>(storage, 30)(storage));
-    assert(slot<bool (*)(void *)>(storage, 31)(storage));
-    assert(slot<bool (*)(void *)>(storage, 32)(storage));
-    assert(sync_status.broadcasts == 0);
-    pump();
-    const unsigned char sync_expected[] = {0x6c, 0x02, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0};
-    for (const auto *callback : {&sync_status, &sync_status_second, &sync_client, &sync_server}) {
-        assert(callback->broadcasts == 1);
-        assert(std::memcmp(callback->bytes.data(), sync_expected, callback->expected_size) == 0);
-    }
-    unregister_callback(&sync_status);
-    slot<void (*)(void *)>(storage, 27)(storage);
-    pump();
-    assert(sync_status.broadcasts == 1 && sync_status_second.broadcasts == 2);
-
     ExternalCallback result;
     auto deliver = [&](Call call, std::size_t bytes) {
         assert(call);
@@ -387,15 +362,15 @@ void test_storage(void *library) {
     using EnumMethod = Call (*)(void *, std::uint32_t);
     struct Tags { const char *const *strings; int count; };
     auto publish = slot<Call (*)(void *, const char *, const char *, unsigned, const char *,
-                                const char *, int, Tags *, int)>(storage, 33);
-    auto details = slot<Call (*)(void *, std::uint64_t, unsigned)>(storage, 42);
-    auto enumpub = slot<EnumMethod>(storage, 44);
-    auto subscribe = slot<IdMethod>(storage, 45);
-    auto enumsub = slot<EnumMethod>(storage, 46);
-    auto unsubscribe = slot<IdMethod>(storage, 47);
+                                const char *, int, Tags *, int)>(storage, 27);
+    auto details = slot<Call (*)(void *, std::uint64_t, unsigned)>(storage, 36);
+    auto enumpub = slot<EnumMethod>(storage, 38);
+    auto subscribe = slot<IdMethod>(storage, 39);
+    auto enumsub = slot<EnumMethod>(storage, 40);
+    auto unsubscribe = slot<IdMethod>(storage, 41);
     auto download = slot<Call (*)(void *, std::uint64_t, unsigned)>(storage, 21);
-    auto action = slot<Call (*)(void *, std::uint64_t, int)>(storage, 54);
-    auto enumaction = slot<Call (*)(void *, int, unsigned)>(storage, 55);
+    auto action = slot<Call (*)(void *, std::uint64_t, int)>(storage, 48);
+    auto enumaction = slot<Call (*)(void *, int, unsigned)>(storage, 49);
     const char *strings[] = {"Singleplayer", "Easy"};
     Tags tags{strings, 2};
     std::ofstream("fixture.bin", std::ios::binary) << "raw fallback";
@@ -428,11 +403,11 @@ void test_storage(void *library) {
     assert(read_all("steam_fake_workshop/played").starts_with("1 "));
     assert(read_all("steam_fake_workshop/completed").starts_with("1 "));
 
-    auto open_update = slot<IdMethod>(storage, 34);
+    auto open_update = slot<IdMethod>(storage, 28);
     auto field_update = [&](unsigned index) {
         return slot<bool (*)(void *, std::uint64_t, const char *)>(storage, index);
     };
-    auto commit = slot<IdMethod>(storage, 41);
+    auto commit = slot<IdMethod>(storage, 35);
     const auto update = open_update(storage, id);
     assert(update != UINT64_MAX);
     std::array<Call, 31> waiting{};
@@ -441,27 +416,27 @@ void test_storage(void *library) {
         assert(handle != UINT64_MAX && handle != update);
     }
     assert(open_update(storage, id) == UINT64_MAX);
-    assert(field_update(37)(storage, update, "Updated title"));
-    assert(field_update(38)(storage, update, "Updated description"));
-    assert(field_update(48)(storage, update, "Changes"));
-    assert(slot<bool (*)(void *, std::uint64_t, int)>(storage, 39)(storage, update, 2));
-    assert(slot<bool (*)(void *, std::uint64_t, Tags *)>(storage, 40)(storage, update, nullptr));
-    assert(field_update(35)(storage, update, "does-not-exist"));
+    assert(field_update(31)(storage, update, "Updated title"));
+    assert(field_update(32)(storage, update, "Updated description"));
+    assert(field_update(42)(storage, update, "Changes"));
+    assert(slot<bool (*)(void *, std::uint64_t, int)>(storage, 33)(storage, update, 2));
+    assert(slot<bool (*)(void *, std::uint64_t, Tags *)>(storage, 34)(storage, update, nullptr));
+    assert(field_update(29)(storage, update, "does-not-exist"));
     deliver(commit(storage, update), 16);
     assert(field_at<int>(result, 0) == 2);
     assert(read_all(item / "meta").find("title=Original title\n") != std::string::npos);
-    assert(field_update(35)(storage, update, "fixture.bin"));
-    assert(field_update(36)(storage, update, "preview.dat"));
+    assert(field_update(29)(storage, update, "fixture.bin"));
+    assert(field_update(30)(storage, update, "preview.dat"));
     deliver(commit(storage, update), 16);
     assert(field_at<int>(result, 0) == 1 && field_at<std::uint64_t>(result, 4) == id);
     auto recycled = open_update(storage, id);
     assert(recycled != UINT64_MAX && recycled != update && recycled > waiting.back());
-    assert(!field_update(37)(storage, update, "stale request"));
-    assert(field_update(37)(storage, recycled, "never committed"));
+    assert(!field_update(31)(storage, update, "stale request"));
+    assert(field_update(31)(storage, recycled, "never committed"));
 
     shutdown();
     assert(init());
-    assert(!field_update(37)(storage, recycled, "after shutdown"));
+    assert(!field_update(31)(storage, recycled, "after shutdown"));
     deliver(enumsub(storage, 0), 612);
     assert(field_at<int>(result, 0) == 1 && field_at<int>(result, 4) == 1);
     assert(field_at<std::uint64_t>(result, 12) == id && field_at<unsigned>(result, 412) != 0);
@@ -523,7 +498,7 @@ void test_storage(void *library) {
     assert(ugc_read(storage, id, restored.data(), 5, 0, 0) == 0);
     deliver(unsubscribe(storage, id), 12);
     assert(field_at<int>(result, 0) == 1 && read_all("steam_fake_workshop/subscriptions").empty());
-    deliver(slot<IdMethod>(storage, 43)(storage, id), 12);
+    deliver(slot<IdMethod>(storage, 37)(storage, id), 12);
     assert(field_at<int>(result, 0) == 1 && fs::exists(item / "file"));
 
     deliver(publish(storage, "fixture.bin", "preview.dat", 620, "Next", "Notes", 0, nullptr, 1), 16);

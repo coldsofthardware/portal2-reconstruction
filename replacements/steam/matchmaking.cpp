@@ -1,15 +1,49 @@
-// Local lobby backend. Lobbies are ephemeral by nature - retail keeps them
-// server-side and they die with the session, so there is deliberately no disk
-// persistence here. Single-user world: every lobby is local, the local user
-// is the only real member.
+// File-backed multi-process lobby backend.
+//
+// The earlier single-user design kept lobbies in per-process memory, which made
+// lobby-based co-op impossible: two game instances could never see each other.
+// Every piece of shared state now lives under steam_fake_lobbies/<id>/ so any
+// instance on the host observes the same lobby world:
+//
+//   steam_fake_lobbies/
+//     counter                       id allocator, flock-serialized
+//     <lobbyid>/
+//       meta                        type max_members owner joinable has_server ip port server_id
+//       members                     one steamid per line
+//       lock                        flock target for read-modify-write mutations
+//       data/<keyenc>               lobby key-value pairs (atomic tmp+rename writes)
+//       memberdata/<userid>/<keyenc> per-member key-value pairs
+//       chat/<seq>                  binary entries: u64 user + u32 len + payload bytes
+//
+// Keys are percent-encoded for filesystem safety. Cross-instance change
+// notification works through a pump-hooked watcher: each process fingerprints
+// the lobbies it belongs to (members, data, chat, server fields) and fires the
+// ordinary lobby callbacks (505/506/507/509) locally when remote instances
+// mutate the files. Local mutations update the fingerprint cache immediately
+// so a process never re-notifies itself.
+//
+// Stale members after a crash are currently accepted — documented limitation.
+
 #include "async.hpp"
 #include "vtables.hpp"
+
+#include <sys/file.h>
+#include <fcntl.h>
+#include <unistd.h>
+
+#include <algorithm>
+#include <atomic>
 
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <map>
 #include <mutex>
+#include <set>
+#include <string>
+#include <thread>
 #include <vector>
 
 namespace steam {
@@ -26,6 +60,8 @@ bool tracing() {
             std::fprintf(stderr, "\n");                \
         }                                              \
     } while (0)
+
+namespace fs = std::filesystem;
 
 #pragma pack(push, 4)
 struct LobbyEnter {
@@ -73,50 +109,365 @@ constexpr std::uint32_t state_entered = 0x0001;
 constexpr std::uint32_t state_left = 0x0002;
 constexpr std::uint8_t chat_entry_message = 1;
 
-struct ChatEntry {
-    std::uint64_t user;
-    std::vector<char> bytes;
+// ---------------------------------------------------------------------------
+// store primitives
+
+fs::path lobby_root() { return fs::path{"steam_fake_lobbies"}; }
+fs::path lobby_dir(std::uint64_t id) { return lobby_root() / std::to_string(id); }
+
+std::string key_encode(const char *key) {
+    std::string out;
+    for (const unsigned char *p = reinterpret_cast<const unsigned char *>(key); *p; ++p) {
+        const bool safe = (*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') ||
+                          (*p >= '0' && *p <= '9') || *p == '_' || *p == '-' || *p == '.';
+        if (safe) {
+            out.push_back(static_cast<char>(*p));
+        } else {
+            char hex[4];
+            std::snprintf(hex, sizeof(hex), "%%%02X", *p);
+            out += hex;
+        }
+    }
+    return out.empty() ? "_" : out;
+}
+
+std::string key_decode(const std::string &encoded) {
+    std::string out;
+    for (std::size_t i = 0; i < encoded.size(); ++i) {
+        if (encoded[i] == '%' && i + 2 < encoded.size()) {
+            out.push_back(static_cast<char>(std::strtoul(encoded.substr(i + 1, 2).c_str(), nullptr, 16)));
+            i += 2;
+        } else {
+            out.push_back(encoded[i]);
+        }
+    }
+    return out;
+}
+
+bool atomic_write(const fs::path &path, const std::string &content) {
+    std::error_code error;
+    fs::create_directories(path.parent_path(), error);
+    static std::atomic<unsigned> temp_serial{0};
+    const fs::path temp = path.parent_path() / ("tmp_" + std::to_string(getpid()) + "_" +
+                                                std::to_string(++temp_serial) + "_" + path.filename().string());
+    {
+        std::ofstream file(temp, std::ios::trunc | std::ios::binary);
+        if (!file)
+            return false;
+        file << content;
+    }
+    fs::rename(temp, path, error);
+    return !error;
+}
+
+// RAII flock on the lobby's lock file. Serializes read-modify-write sequences
+// across processes on the host.
+struct LobbyLock {
+    int fd = -1;
+    explicit LobbyLock(std::uint64_t id) {
+        std::error_code error;
+        fs::create_directories(lobby_dir(id), error);
+        fd = open((lobby_dir(id) / "lock").c_str(), O_CREAT | O_RDWR, 0666);
+        if (fd >= 0)
+            flock(fd, LOCK_EX);
+    }
+    ~LobbyLock() {
+        if (fd >= 0) {
+            flock(fd, LOCK_UN);
+            close(fd);
+        }
+    }
+    bool held() const { return fd >= 0; }
 };
 
-struct Lobby {
-    std::uint64_t id;
-    int type;
-    int max_members;
-    std::uint64_t owner;
+struct Meta {
+    bool exists = false;
+    int type = 0;
+    int max_members = 250;
+    std::uint64_t owner = 0;
     bool joinable = true;
-    std::vector<std::uint64_t> members;
-    std::map<std::string, std::string> data;
-    std::map<std::uint64_t, std::map<std::string, std::string>> member_data;
-    std::vector<ChatEntry> chat;
     bool has_server = false;
     std::uint32_t server_ip = 0;
     std::uint16_t server_port = 0;
     std::uint64_t server_id = 0;
-    std::uint64_t linked = 0;
 };
 
-std::mutex mutex;
-std::vector<Lobby> lobbies;
-std::uint64_t next_id = 1;
-
-// Chat-account-type lobby steam id: universe 1, type chat (4), lobby instance flag.
-std::uint64_t make_lobby_id() {
-    return (1ULL << 56) | (4ULL << 52) | 0x40000ULL | (next_id++ & 0xfffff);
+Meta read_meta(std::uint64_t id) {
+    Meta meta{};
+    std::ifstream file(lobby_dir(id) / "meta");
+    if (!file)
+        return meta;
+    int joinable = 1, has_server = 0;
+    unsigned ip = 0, port = 0;
+    std::uint64_t server = 0;
+    if (file >> meta.type >> meta.max_members >> meta.owner >> joinable >> has_server >> ip >> port >> server) {
+        meta.exists = true;
+        meta.joinable = joinable != 0;
+        meta.has_server = has_server != 0;
+        meta.server_ip = static_cast<std::uint32_t>(ip);
+        meta.server_port = static_cast<std::uint16_t>(port);
+        meta.server_id = server;
+    }
+    return meta;
 }
 
-Lobby *find(std::uint64_t id) {
-    for (auto &lobby : lobbies)
-        if (lobby.id == id)
-            return &lobby;
-    return nullptr;
+bool write_meta(std::uint64_t id, const Meta &meta) {
+    char line[256];
+    std::snprintf(line, sizeof(line), "%d %d %llu %d %d %u %u %llu\n",
+                  meta.type, meta.max_members,
+                  static_cast<unsigned long long>(meta.owner),
+                  meta.joinable ? 1 : 0, meta.has_server ? 1 : 0,
+                  meta.server_ip, meta.server_port,
+                  static_cast<unsigned long long>(meta.server_id));
+    return atomic_write(lobby_dir(id) / "meta", line);
 }
 
-bool member_of(const Lobby &lobby, std::uint64_t user) {
-    for (auto member : lobby.members)
+std::vector<std::uint64_t> read_members(std::uint64_t id) {
+    std::vector<std::uint64_t> members;
+    std::ifstream file(lobby_dir(id) / "members");
+    std::uint64_t member;
+    while (file >> member)
+        members.push_back(member);
+    return members;
+}
+
+bool write_members(std::uint64_t id, const std::vector<std::uint64_t> &members) {
+    std::string content;
+    for (const auto member : members) {
+        content += std::to_string(member);
+        content += '\n';
+    }
+    return atomic_write(lobby_dir(id) / "members", content);
+}
+
+bool member_of(const std::vector<std::uint64_t> &members, std::uint64_t user) {
+    for (const auto member : members)
         if (member == user)
             return true;
     return false;
 }
+
+std::uint64_t allocate_lobby_id() {
+    std::error_code error;
+    fs::create_directories(lobby_root(), error);
+    const fs::path counter = lobby_root() / "counter";
+    const int fd = open(counter.c_str(), O_CREAT | O_RDWR, 0666);
+    if (fd < 0)
+        return 0;
+    flock(fd, LOCK_EX);
+    std::uint64_t next = 1;
+    {
+        std::ifstream file(counter);
+        file >> next;
+    }
+    {
+        std::ofstream file(counter, std::ios::trunc);
+        file << (next + 1) << '\n';
+    }
+    flock(fd, LOCK_UN);
+    close(fd);
+    // Chat-account-type lobby steam id: universe 1, type chat (4), lobby instance flag.
+    return (1ULL << 56) | (4ULL << 52) | 0x40000ULL | (next & 0xfffff);
+}
+
+std::vector<std::uint64_t> list_lobbies() {
+    std::vector<std::uint64_t> ids;
+    std::error_code error;
+    if (!fs::exists(lobby_root(), error))
+        return ids;
+    for (const auto &entry : fs::directory_iterator(lobby_root(), error)) {
+        if (!entry.is_directory())
+            continue;
+        const std::uint64_t id = std::strtoull(entry.path().filename().c_str(), nullptr, 10);
+        if (!id)
+            continue;
+        if (read_meta(id).exists)
+            ids.push_back(id);
+    }
+    std::sort(ids.begin(), ids.end());
+    return ids;
+}
+
+void destroy_lobby(std::uint64_t id) {
+    std::error_code error;
+    fs::remove_all(lobby_dir(id), error);
+}
+
+// lobby data helpers — return values must outlive the call, so they rotate
+// through a thread-local ring of backing strings.
+const char *ring(const std::string &value) {
+    constexpr std::size_t slots = 16;
+    thread_local std::string backing[slots];
+    thread_local std::size_t next = 0;
+    backing[next] = value;
+    const char *out = backing[next].c_str();
+    next = (next + 1) % slots;
+    return out;
+}
+
+std::string read_value(const fs::path &path) {
+    std::ifstream file(path, std::ios::binary);
+    if (!file)
+        return {};
+    return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+}
+
+// ---------------------------------------------------------------------------
+// cross-instance watcher
+
+struct Observed {
+    std::vector<std::uint64_t> members;
+    std::string data_fingerprint;
+    std::size_t chat_count = 0;
+    bool has_server = false;
+    bool initialized = false;
+};
+
+std::mutex watch_mutex;
+std::map<std::uint64_t, Observed> observed;
+
+std::string fingerprint_tree(const fs::path &root) {
+    std::string fingerprint;
+    std::error_code error;
+    if (!fs::exists(root, error))
+        return fingerprint;
+    std::vector<std::string> entries;
+    for (const auto &entry : fs::recursive_directory_iterator(root, error)) {
+        if (!entry.is_regular_file())
+            continue;
+        if (entry.path().filename().string().rfind("tmp_", 0) == 0)
+            continue;
+        const auto modified = fs::last_write_time(entry.path(), error);
+        entries.push_back(entry.path().filename().string() + "=" +
+                          std::to_string(entry.file_size(error)) + ":" +
+                          std::to_string(modified.time_since_epoch().count()));
+    }
+    std::sort(entries.begin(), entries.end());
+    for (const auto &entry : entries) {
+        fingerprint += entry;
+        fingerprint += ';';
+    }
+    return fingerprint;
+}
+
+std::size_t count_chat(const fs::path &root) {
+    std::error_code error;
+    if (!fs::exists(root, error))
+        return 0;
+    std::size_t count = 0;
+    for (const auto &entry : fs::directory_iterator(root, error))
+        if (entry.is_regular_file() && entry.path().filename().string().rfind("tmp_", 0) != 0)
+            ++count;
+    return count;
+}
+
+void scan() {
+    std::vector<std::uint64_t> ids = list_lobbies();
+    std::lock_guard lock(watch_mutex);
+    for (const auto id : ids) {
+        const auto members = read_members(id);
+        const bool ours = member_of(members, local_id.value);
+        auto it = observed.find(id);
+        if (!ours) {
+            if (it != observed.end())
+                observed.erase(it);
+            continue;
+        }
+        if (it == observed.end()) {
+            // First sight: adopt current state as the baseline so history
+            // does not replay. Join/leave callbacks for ourselves already
+            // fired locally in JoinLobby/CreateLobby.
+            Observed baseline{};
+            baseline.members = members;
+            baseline.data_fingerprint = fingerprint_tree(lobby_dir(id) / "data") +
+                                        fingerprint_tree(lobby_dir(id) / "memberdata");
+            baseline.chat_count = count_chat(lobby_dir(id) / "chat");
+            baseline.has_server = read_meta(id).has_server;
+            baseline.initialized = true;
+            observed[id] = baseline;
+            continue;
+        }
+        Observed &state = it->second;
+        // membership deltas
+        for (const auto member : members) {
+            if (!member_of(state.members, member)) {
+                if (auto event = async::Event::broadcast(506))
+                    event->publish(LobbyChatUpdate{id, member, member, state_entered});
+                if (tracing())
+                    std::fprintf(stderr, "[mm] watch: %llx joined %llx\n",
+                                 static_cast<unsigned long long>(member),
+                                 static_cast<unsigned long long>(id));
+            }
+        }
+        for (const auto member : state.members) {
+            if (!member_of(members, member)) {
+                if (auto event = async::Event::broadcast(506))
+                    event->publish(LobbyChatUpdate{id, member, member, state_left});
+                if (tracing())
+                    std::fprintf(stderr, "[mm] watch: %llx left %llx\n",
+                                 static_cast<unsigned long long>(member),
+                                 static_cast<unsigned long long>(id));
+            }
+        }
+        state.members = members;
+        // data fingerprint deltas
+        const std::string fingerprint = fingerprint_tree(lobby_dir(id) / "data") +
+                                        fingerprint_tree(lobby_dir(id) / "memberdata");
+        if (fingerprint != state.data_fingerprint) {
+            state.data_fingerprint = fingerprint;
+            if (auto event = async::Event::broadcast(505))
+                event->publish(LobbyDataUpdate{id, id, 1});
+        }
+        // chat growth
+        const std::size_t chat = count_chat(lobby_dir(id) / "chat");
+        if (chat > state.chat_count) {
+            // read the new entries in order to attribute them
+            std::vector<std::string> entries;
+            std::error_code error;
+            for (const auto &entry : fs::directory_iterator(lobby_dir(id) / "chat", error))
+                if (entry.is_regular_file() && entry.path().filename().string().rfind("tmp_", 0) != 0)
+                    entries.push_back(entry.path().filename().string());
+            std::sort(entries.begin(), entries.end());
+            for (std::size_t index = state.chat_count; index < chat && index < entries.size(); ++index) {
+                std::ifstream file(lobby_dir(id) / "chat" / entries[index], std::ios::binary);
+                std::uint64_t user = 0;
+                file.read(reinterpret_cast<char *>(&user), 8);
+                if (auto event = async::Event::broadcast(507))
+                    event->publish(LobbyChatMsg{id, user, chat_entry_message, static_cast<std::uint32_t>(index)});
+            }
+            state.chat_count = chat;
+        }
+        // game server appearance
+        const Meta meta = read_meta(id);
+        if (meta.has_server && !state.has_server) {
+            if (auto event = async::Event::broadcast(509))
+                event->publish(LobbyGameCreated{id, meta.server_id, meta.server_ip, meta.server_port});
+            if (tracing())
+                std::fprintf(stderr, "[mm] watch: game server appeared in %llx\n",
+                             static_cast<unsigned long long>(id));
+        }
+        state.has_server = meta.has_server;
+    }
+}
+
+// After a local mutation, adopt the post-write state so the watcher does not
+// re-notify us about our own change.
+void adopt(std::uint64_t id) {
+    std::lock_guard lock(watch_mutex);
+    auto it = observed.find(id);
+    if (it == observed.end())
+        return;
+    it->second.members = read_members(id);
+    it->second.data_fingerprint = fingerprint_tree(lobby_dir(id) / "data") +
+                                  fingerprint_tree(lobby_dir(id) / "memberdata");
+    it->second.chat_count = count_chat(lobby_dir(id) / "chat");
+    it->second.has_server = read_meta(id).has_server;
+}
+
+struct PollerRegistration {
+    PollerRegistration() { async::register_poller(scan); }
+};
+PollerRegistration poller_registration;
 
 void broadcast_data_update(std::uint64_t lobby, std::uint64_t member) {
     if (auto event = async::Event::broadcast(505))
@@ -136,18 +487,26 @@ Call Matchmaking009::RequestLobbyList() {
     if (!event)
         return 0;
     LobbyMatchList reply{};
-    {
-        std::lock_guard lock(mutex);
-        reply.count = static_cast<std::uint32_t>(lobbies.size());
+    std::uint32_t count = 0;
+    for (const auto id : list_lobbies()) {
+        const Meta meta = read_meta(id);
+        if (meta.exists && meta.type != 0)
+            ++count;
     }
+    reply.count = count;
     return event->publish(reply);
 }
 
 SteamId Matchmaking009::GetLobbyByIndex(int index) {
-    std::lock_guard lock(mutex);
-    if (index < 0 || index >= static_cast<int>(lobbies.size()))
+    std::vector<std::uint64_t> visible;
+    for (const auto id : list_lobbies()) {
+        const Meta meta = read_meta(id);
+        if (meta.exists && meta.type != 0)
+            visible.push_back(id);
+    }
+    if (index < 0 || index >= static_cast<int>(visible.size()))
         return SteamId{0};
-    return SteamId{lobbies[static_cast<std::size_t>(index)].id};
+    return SteamId{visible[static_cast<std::size_t>(index)]};
 }
 
 Call Matchmaking009::CreateLobby(int type, int max_members) {
@@ -155,18 +514,21 @@ Call Matchmaking009::CreateLobby(int type, int max_members) {
     auto event = async::Event::result(513);
     if (!event)
         return 0;
-    std::uint64_t id;
+    const std::uint64_t id = allocate_lobby_id();
+    if (!id)
+        return event->publish(LobbyCreated{0, 0});
     {
-        std::lock_guard lock(mutex);
-        id = make_lobby_id();
-        Lobby lobby{};
-        lobby.id = id;
-        lobby.type = type;
-        lobby.max_members = max_members > 0 ? max_members : 250;
-        lobby.owner = local_id.value;
-        lobby.members.push_back(local_id.value);
-        lobbies.push_back(std::move(lobby));
+        LobbyLock lock(id);
+        Meta meta{};
+        meta.exists = true;
+        meta.type = type;
+        meta.max_members = max_members > 0 ? max_members : 250;
+        meta.owner = local_id.value;
+        meta.joinable = true;
+        write_meta(id, meta);
+        write_members(id, {local_id.value});
     }
+    scan();  // adopt the new lobby into the watcher baseline
     if (auto enter = async::Event::broadcast(504))
         enter->publish(LobbyEnter{id, 0, type == 0, enter_success});
     return event->publish(LobbyCreated{result_ok, id});
@@ -177,32 +539,46 @@ Call Matchmaking009::JoinLobby(SteamId steam_id) {
     auto event = async::Event::result(504);
     if (!event)
         return 0;
-    std::lock_guard lock(mutex);
-    Lobby *lobby = find(steam_id.value);
-    if (!lobby)
-        return event->publish(LobbyEnter{steam_id.value, 0, false, enter_does_not_exist});
-    if (!member_of(*lobby, local_id.value)) {
-        if (static_cast<int>(lobby->members.size()) >= lobby->max_members)
-            return event->publish(LobbyEnter{steam_id.value, 0, false, 3});
-        lobby->members.push_back(local_id.value);
-        broadcast_chat_update(lobby->id, local_id.value, state_entered);
+    const std::uint64_t id = steam_id.value;
+    LobbyLock lock(id);
+    const Meta meta = read_meta(id);
+    if (!meta.exists)
+        return event->publish(LobbyEnter{id, 0, false, enter_does_not_exist});
+    auto members = read_members(id);
+    if (!member_of(members, local_id.value)) {
+        if (static_cast<int>(members.size()) >= meta.max_members)
+            return event->publish(LobbyEnter{id, 0, false, 3});
+        members.push_back(local_id.value);
+        write_members(id, members);
+        broadcast_chat_update(id, local_id.value, state_entered);
     }
-    return event->publish(LobbyEnter{lobby->id, 0, lobby->type == 0, enter_success});
+    scan();  // baseline adoption before the watcher notices remotely-written state
+    return event->publish(LobbyEnter{id, 0, meta.type == 0, enter_success});
 }
 
 void Matchmaking009::LeaveLobby(SteamId steam_id) {
     TRACE("LeaveLobby id=%llx", (unsigned long long)steam_id.value);
-    std::lock_guard lock(mutex);
-    Lobby *lobby = find(steam_id.value);
-    if (!lobby)
-        return;
-    for (auto it = lobby->members.begin(); it != lobby->members.end(); ++it) {
-        if (*it == local_id.value) {
-            lobby->members.erase(it);
-            broadcast_chat_update(lobby->id, local_id.value, state_left);
-            break;
+    const std::uint64_t id = steam_id.value;
+    bool destroy = false;
+    {
+        LobbyLock lock(id);
+        auto members = read_members(id);
+        for (auto it = members.begin(); it != members.end(); ++it) {
+            if (*it == local_id.value) {
+                members.erase(it);
+                write_members(id, members);
+                broadcast_chat_update(id, local_id.value, state_left);
+                break;
+            }
         }
+        destroy = members.empty();
     }
+    {
+        std::lock_guard lock(watch_mutex);
+        observed.erase(id);
+    }
+    if (destroy)
+        destroy_lobby(id);
 }
 
 bool Matchmaking009::InviteUserToLobby(SteamId, SteamId) {
@@ -212,134 +588,171 @@ bool Matchmaking009::InviteUserToLobby(SteamId, SteamId) {
 
 int Matchmaking009::GetNumLobbyMembers(SteamId steam_id) {
     TRACE("GetNumLobbyMembers id=%llx", (unsigned long long)steam_id.value);
-    std::lock_guard lock(mutex);
-    Lobby *lobby = find(steam_id.value);
-    return lobby ? static_cast<int>(lobby->members.size()) : 0;
+    return static_cast<int>(read_members(steam_id.value).size());
 }
 
 SteamId Matchmaking009::GetLobbyMemberByIndex(SteamId steam_id, int index) {
-    std::lock_guard lock(mutex);
-    Lobby *lobby = find(steam_id.value);
-    if (!lobby || index < 0 || index >= static_cast<int>(lobby->members.size()))
+    const auto members = read_members(steam_id.value);
+    if (index < 0 || index >= static_cast<int>(members.size()))
         return SteamId{0};
-    return SteamId{lobby->members[static_cast<std::size_t>(index)]};
+    return SteamId{members[static_cast<std::size_t>(index)]};
 }
 
 const char *Matchmaking009::GetLobbyData(SteamId steam_id, const char *key) {
     TRACE("GetLobbyData id=%llx key=%s", (unsigned long long)steam_id.value, key ? key : "(null)");
-    std::lock_guard lock(mutex);
-    Lobby *lobby = find(steam_id.value);
-    if (!lobby || !key)
+    if (!key)
         return "";
-    auto it = lobby->data.find(key);
-    return it == lobby->data.end() ? "" : it->second.c_str();
+    return ring(read_value(lobby_dir(steam_id.value) / "data" / key_encode(key)));
 }
 
 bool Matchmaking009::SetLobbyData(SteamId steam_id, const char *key, const char *value) {
     TRACE("SetLobbyData id=%llx key=%s val=%s", (unsigned long long)steam_id.value, key ? key : "(null)", value ? value : "(null)");
-    std::lock_guard lock(mutex);
-    Lobby *lobby = find(steam_id.value);
-    if (!lobby || !key || !value)
+    if (!key || !value)
         return false;
-    lobby->data[key] = value;
-    broadcast_data_update(lobby->id, lobby->id);
+    const std::uint64_t id = steam_id.value;
+    if (!read_meta(id).exists)
+        return false;
+    if (!atomic_write(lobby_dir(id) / "data" / key_encode(key), value))
+        return false;
+    adopt(id);
+    broadcast_data_update(id, id);
     return true;
 }
 
 int Matchmaking009::GetLobbyDataCount(SteamId steam_id) {
-    std::lock_guard lock(mutex);
-    Lobby *lobby = find(steam_id.value);
-    return lobby ? static_cast<int>(lobby->data.size()) : 0;
+    std::error_code error;
+    const fs::path root = lobby_dir(steam_id.value) / "data";
+    if (!fs::exists(root, error))
+        return 0;
+    int count = 0;
+    for (const auto &entry : fs::directory_iterator(root, error))
+        if (entry.is_regular_file() && entry.path().filename().string().rfind("tmp_", 0) != 0)
+            ++count;
+    return count;
 }
 
 bool Matchmaking009::GetLobbyDataByIndex(SteamId steam_id, int index, char *key, int key_size, char *value, int value_size) {
-    std::lock_guard lock(mutex);
-    Lobby *lobby = find(steam_id.value);
-    if (!lobby || index < 0 || index >= static_cast<int>(lobby->data.size()))
+    std::error_code error;
+    const fs::path root = lobby_dir(steam_id.value) / "data";
+    if (!fs::exists(root, error))
         return false;
-    auto it = lobby->data.begin();
-    std::advance(it, index);
+    std::vector<std::string> names;
+    for (const auto &entry : fs::directory_iterator(root, error))
+        if (entry.is_regular_file() && entry.path().filename().string().rfind("tmp_", 0) != 0)
+            names.push_back(entry.path().filename().string());
+    std::sort(names.begin(), names.end());
+    if (index < 0 || index >= static_cast<int>(names.size()))
+        return false;
+    const std::string &name = names[static_cast<std::size_t>(index)];
     if (key && key_size > 0) {
-        std::strncpy(key, it->first.c_str(), static_cast<std::size_t>(key_size) - 1);
+        const std::string decoded = key_decode(name);
+        std::strncpy(key, decoded.c_str(), static_cast<std::size_t>(key_size) - 1);
         key[key_size - 1] = 0;
     }
     if (value && value_size > 0) {
-        std::strncpy(value, it->second.c_str(), static_cast<std::size_t>(value_size) - 1);
+        const std::string content = read_value(root / name);
+        std::strncpy(value, content.c_str(), static_cast<std::size_t>(value_size) - 1);
         value[value_size - 1] = 0;
     }
     return true;
 }
 
 bool Matchmaking009::DeleteLobbyData(SteamId steam_id, const char *key) {
-    std::lock_guard lock(mutex);
-    Lobby *lobby = find(steam_id.value);
-    if (!lobby || !key)
+    if (!key)
         return false;
-    return lobby->data.erase(key) != 0;
+    std::error_code error;
+    const bool removed = fs::remove(lobby_dir(steam_id.value) / "data" / key_encode(key), error);
+    if (removed)
+        adopt(steam_id.value);
+    return removed;
 }
 
 const char *Matchmaking009::GetLobbyMemberData(SteamId steam_id, SteamId user, const char *key) {
     TRACE("GetLobbyMemberData key=%s", key ? key : "(null)");
-    std::lock_guard lock(mutex);
-    Lobby *lobby = find(steam_id.value);
-    if (!lobby || !key)
+    if (!key)
         return "";
-    auto member = lobby->member_data.find(user.value);
-    if (member == lobby->member_data.end())
-        return "";
-    auto it = member->second.find(key);
-    return it == member->second.end() ? "" : it->second.c_str();
+    return ring(read_value(lobby_dir(steam_id.value) / "memberdata" / std::to_string(user.value) / key_encode(key)));
 }
 
 void Matchmaking009::SetLobbyMemberData(SteamId steam_id, const char *key, const char *value) {
     TRACE("SetLobbyMemberData key=%s val=%s", key ? key : "(null)", value ? value : "(null)");
-    std::lock_guard lock(mutex);
-    Lobby *lobby = find(steam_id.value);
-    if (!lobby || !key || !value)
+    if (!key || !value)
         return;
-    lobby->member_data[local_id.value][key] = value;
-    broadcast_data_update(lobby->id, local_id.value);
+    const std::uint64_t id = steam_id.value;
+    if (!atomic_write(lobby_dir(id) / "memberdata" / std::to_string(local_id.value) / key_encode(key), value))
+        return;
+    adopt(id);
+    broadcast_data_update(id, local_id.value);
 }
 
 bool Matchmaking009::SendLobbyChatMsg(SteamId steam_id, const void *body, int size) {
     TRACE("SendLobbyChatMsg id=%llx size=%d", (unsigned long long)steam_id.value, size);
-    std::lock_guard lock(mutex);
-    Lobby *lobby = find(steam_id.value);
-    if (!lobby || !body || size <= 0 || !member_of(*lobby, local_id.value))
+    if (!body || size <= 0)
         return false;
-    ChatEntry entry{};
-    entry.user = local_id.value;
-    entry.bytes.assign(static_cast<const char *>(body), static_cast<const char *>(body) + size);
-    lobby->chat.push_back(std::move(entry));
-    std::uint32_t chat_id = static_cast<std::uint32_t>(lobby->chat.size() - 1);
+    const std::uint64_t id = steam_id.value;
+    const auto members = read_members(id);
+    if (!member_of(members, local_id.value))
+        return false;
+    std::uint32_t chat_id = 0;
+    {
+        LobbyLock lock(id);
+        // allocate the next sequence number inside the lock
+        std::error_code error;
+        fs::create_directories(lobby_dir(id) / "chat", error);
+        std::size_t count = count_chat(lobby_dir(id) / "chat");
+        chat_id = static_cast<std::uint32_t>(count);
+        char name[32];
+        std::snprintf(name, sizeof(name), "%08u", chat_id + 1);
+        std::string entry(8 + 4 + static_cast<std::size_t>(size), '\0');
+        const std::uint64_t user = local_id.value;
+        std::memcpy(entry.data(), &user, 8);
+        const std::uint32_t length = static_cast<std::uint32_t>(size);
+        std::memcpy(entry.data() + 8, &length, 4);
+        std::memcpy(entry.data() + 12, body, static_cast<std::size_t>(size));
+        if (!atomic_write(lobby_dir(id) / "chat" / name, entry))
+            return false;
+    }
+    adopt(id);
     if (auto event = async::Event::broadcast(507))
-        event->publish(LobbyChatMsg{lobby->id, local_id.value, chat_entry_message, chat_id});
+        event->publish(LobbyChatMsg{id, local_id.value, chat_entry_message, chat_id});
     return true;
 }
 
 int Matchmaking009::GetLobbyChatEntry(SteamId steam_id, int chat_id, SteamId *user, void *data, int size, int *entry_type) {
-    std::lock_guard lock(mutex);
-    Lobby *lobby = find(steam_id.value);
-    if (!lobby || chat_id < 0 || chat_id >= static_cast<int>(lobby->chat.size()))
+    std::error_code error;
+    const fs::path root = lobby_dir(steam_id.value) / "chat";
+    if (!fs::exists(root, error))
         return 0;
-    const ChatEntry &entry = lobby->chat[static_cast<std::size_t>(chat_id)];
+    std::vector<std::string> entries;
+    for (const auto &entry : fs::directory_iterator(root, error))
+        if (entry.is_regular_file() && entry.path().filename().string().rfind("tmp_", 0) != 0)
+            entries.push_back(entry.path().filename().string());
+    std::sort(entries.begin(), entries.end());
+    if (chat_id < 0 || chat_id >= static_cast<int>(entries.size()))
+        return 0;
+    const std::string content = read_value(root / entries[static_cast<std::size_t>(chat_id)]);
+    if (content.size() < 12)
+        return 0;
+    std::uint64_t sender = 0;
+    std::uint32_t length = 0;
+    std::memcpy(&sender, content.data(), 8);
+    std::memcpy(&length, content.data() + 8, 4);
     if (user)
-        *user = SteamId{entry.user};
+        *user = SteamId{sender};
     if (entry_type)
         *entry_type = chat_entry_message;
-    int copy = static_cast<int>(entry.bytes.size());
+    const int payload = static_cast<int>(content.size() - 12);
     if (data && size > 0) {
-        int truncated = copy > size ? size : copy;
-        std::memcpy(data, entry.bytes.data(), static_cast<std::size_t>(truncated));
-        return truncated;
+        const int copy = payload > size ? size : payload;
+        std::memcpy(data, content.data() + 12, static_cast<std::size_t>(copy));
+        return copy;
     }
-    return copy;
+    return payload;
 }
 
 bool Matchmaking009::RequestLobbyData(SteamId steam_id) {
     TRACE("RequestLobbyData id=%llx", (unsigned long long)steam_id.value);
-    std::lock_guard lock(mutex);
-    if (!find(steam_id.value))
+    if (!read_meta(steam_id.value).exists)
         return false;
     broadcast_data_update(steam_id.value, steam_id.value);
     return true;
@@ -347,91 +760,101 @@ bool Matchmaking009::RequestLobbyData(SteamId steam_id) {
 
 void Matchmaking009::SetLobbyGameServer(SteamId steam_id, std::uint32_t ip, std::uint16_t port, SteamId server) {
     TRACE("SetLobbyGameServer id=%llx ip=%x port=%u server=%llx", (unsigned long long)steam_id.value, ip, port, (unsigned long long)server.value);
-    std::lock_guard lock(mutex);
-    Lobby *lobby = find(steam_id.value);
-    if (!lobby)
-        return;
-    lobby->has_server = true;
-    lobby->server_ip = ip;
-    lobby->server_port = port;
-    lobby->server_id = server.value;
+    const std::uint64_t id = steam_id.value;
+    {
+        LobbyLock lock(id);
+        Meta meta = read_meta(id);
+        if (!meta.exists)
+            return;
+        meta.has_server = true;
+        meta.server_ip = ip;
+        meta.server_port = port;
+        meta.server_id = server.value;
+        write_meta(id, meta);
+    }
+    adopt(id);
     if (auto event = async::Event::broadcast(509))
-        event->publish(LobbyGameCreated{lobby->id, server.value, ip, port});
+        event->publish(LobbyGameCreated{id, server.value, ip, port});
 }
 
 bool Matchmaking009::GetLobbyGameServer(SteamId steam_id, std::uint32_t *ip, std::uint16_t *port, SteamId *server) {
     TRACE("GetLobbyGameServer id=%llx", (unsigned long long)steam_id.value);
-    std::lock_guard lock(mutex);
-    Lobby *lobby = find(steam_id.value);
-    if (!lobby || !lobby->has_server)
+    const Meta meta = read_meta(steam_id.value);
+    if (!meta.exists || !meta.has_server)
         return false;
     if (ip)
-        *ip = lobby->server_ip;
+        *ip = meta.server_ip;
     if (port)
-        *port = lobby->server_port;
+        *port = meta.server_port;
     if (server)
-        *server = SteamId{lobby->server_id};
+        *server = SteamId{meta.server_id};
     return true;
 }
 
 bool Matchmaking009::SetLobbyMemberLimit(SteamId steam_id, int limit) {
-    std::lock_guard lock(mutex);
-    Lobby *lobby = find(steam_id.value);
-    if (!lobby)
+    const std::uint64_t id = steam_id.value;
+    LobbyLock lock(id);
+    Meta meta = read_meta(id);
+    if (!meta.exists)
         return false;
-    lobby->max_members = limit;
-    return true;
+    meta.max_members = limit;
+    return write_meta(id, meta);
 }
 
 int Matchmaking009::GetLobbyMemberLimit(SteamId steam_id) {
-    std::lock_guard lock(mutex);
-    Lobby *lobby = find(steam_id.value);
-    return lobby ? lobby->max_members : 0;
+    const Meta meta = read_meta(steam_id.value);
+    return meta.exists ? meta.max_members : 0;
 }
 
 bool Matchmaking009::SetLobbyType(SteamId steam_id, int type) {
     TRACE("SetLobbyType id=%llx type=%d", (unsigned long long)steam_id.value, type);
-    std::lock_guard lock(mutex);
-    Lobby *lobby = find(steam_id.value);
-    if (!lobby)
-        return false;
-    lobby->type = type;
-    broadcast_data_update(lobby->id, lobby->id);
+    const std::uint64_t id = steam_id.value;
+    {
+        LobbyLock lock(id);
+        Meta meta = read_meta(id);
+        if (!meta.exists)
+            return false;
+        meta.type = type;
+        if (!write_meta(id, meta))
+            return false;
+    }
+    adopt(id);
+    broadcast_data_update(id, id);
     return true;
 }
 
 bool Matchmaking009::SetLobbyJoinable(SteamId steam_id, bool joinable) {
-    std::lock_guard lock(mutex);
-    Lobby *lobby = find(steam_id.value);
-    if (!lobby)
+    const std::uint64_t id = steam_id.value;
+    LobbyLock lock(id);
+    Meta meta = read_meta(id);
+    if (!meta.exists)
         return false;
-    lobby->joinable = joinable;
-    return true;
+    meta.joinable = joinable;
+    return write_meta(id, meta);
 }
 
 SteamId Matchmaking009::GetLobbyOwner(SteamId steam_id) {
     TRACE("GetLobbyOwner id=%llx", (unsigned long long)steam_id.value);
-    std::lock_guard lock(mutex);
-    Lobby *lobby = find(steam_id.value);
-    return lobby ? SteamId{lobby->owner} : SteamId{0};
+    const Meta meta = read_meta(steam_id.value);
+    return meta.exists ? SteamId{meta.owner} : SteamId{0};
 }
 
 bool Matchmaking009::SetLobbyOwner(SteamId steam_id, SteamId owner) {
-    std::lock_guard lock(mutex);
-    Lobby *lobby = find(steam_id.value);
-    if (!lobby || lobby->owner != local_id.value || !member_of(*lobby, owner.value))
+    const std::uint64_t id = steam_id.value;
+    LobbyLock lock(id);
+    Meta meta = read_meta(id);
+    if (!meta.exists || meta.owner != local_id.value)
         return false;
-    lobby->owner = owner.value;
-    return true;
+    if (!member_of(read_members(id), owner.value))
+        return false;
+    meta.owner = owner.value;
+    return write_meta(id, meta);
 }
 
 bool Matchmaking009::SetLinkedLobby(SteamId steam_id, SteamId linked) {
-    std::lock_guard lock(mutex);
-    Lobby *lobby = find(steam_id.value);
-    if (!lobby)
-        return false;
-    lobby->linked = linked.value;
-    return true;
+    // Rarely used (steamworks lobby metadata linkage); no persistent effect needed
+    // for Portal 2's flows — report success when the lobby exists.
+    return read_meta(steam_id.value).exists;
 }
 
 }  // namespace steam

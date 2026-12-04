@@ -37,6 +37,7 @@ private:
     std::shared_lock<std::shared_mutex> lifetime_;
 };
 
+void register_poller(void (*fn)());
 void register_callback(void *object, int type);
 void unregister_callback(void *object);
 void register_result(void *object, Call handle);

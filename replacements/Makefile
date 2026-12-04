@@ -28,6 +28,12 @@ $(BUILD)/steam_test: tests/steam_test.cpp $(steam_objects)
 $(BUILD)/net_test: tests/net_test.cpp $(steam_objects)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(LDFLAGS) -o $@ $^ -ldl -pthread
 
+$(BUILD)/lobby_test: tests/lobby_test.cpp $(steam_objects)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(LDFLAGS) -o $@ $^ -ldl -pthread
+
+check-lobby: $(BUILD)/libsteam_api.so $(BUILD)/lobby_test
+	tests/lobby_test.sh $(abspath $(BUILD)/lobby_test) $(abspath $(BUILD)/libsteam_api.so)
+
 check-net: $(BUILD)/libsteam_api.so $(BUILD)/net_test
 	tests/net_test.sh $(abspath $(BUILD)/net_test) $(abspath $(BUILD)/libsteam_api.so)
 
@@ -42,7 +48,7 @@ check-steam: $(BUILD)/libsteam_api.so $(BUILD)/steam_test
 SPEEX_CFLAGS ?=
 SPEEX_LIBS ?= -lspeex
 
-.PHONY: audio check-audio check-audio-golden check-net
+.PHONY: audio check-audio check-audio-golden check-net check-lobby
 audio: $(BUILD)/vaudio_speex.so
 
 $(BUILD)/vaudio_speex.so: audio/codec.cpp

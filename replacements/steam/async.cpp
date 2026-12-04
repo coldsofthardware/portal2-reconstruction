@@ -33,6 +33,7 @@ struct State {
     std::deque<Pending> events;
     std::vector<Listener> callbacks;
     std::vector<Listener> results;
+    std::vector<void (*)()> pollers;
     std::uint64_t serial = 0;
     Call next_call = 0;
     bool pumping = false;
@@ -187,6 +188,15 @@ void unregister_result(void *object, Call handle) {
     });
 }
 
+void register_poller(void (*fn)()) {
+    if (!fn)
+        return;
+    auto &s = state();
+    std::lock_guard lock(s.registry);
+    if (std::find(s.pollers.begin(), s.pollers.end(), fn) == s.pollers.end())
+        s.pollers.push_back(fn);
+}
+
 void pump() {
     auto &s = state();
     std::lock_guard dispatch(s.dispatch);
@@ -197,6 +207,16 @@ void pump() {
         ~Reset() { pumping = false; }
     } reset{s.pumping};
     s.pumping = true;
+
+    {
+        std::vector<void (*)()> pollers;
+        {
+            std::lock_guard lock(s.registry);
+            pollers = s.pollers;
+        }
+        for (const auto fn : pollers)
+            fn();
+    }
 
     for (;;) {
         Pending event{};
