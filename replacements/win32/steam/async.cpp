@@ -156,11 +156,26 @@ Call Event::commit(const void *payload, std::size_t size) {
     return handle_;
 }
 
+// CCallbackBase binary layout contract (public/steam/steam_api.h):
+//   +0 vtable, +4 m_nCallbackFlags (uint8), +8 m_iCallback (int)
+// The library owns bit 0x01 (k_ECallbackFlagsRegistered): the game-side
+// destructor only unregisters when it is set. Same fix as the linux build.
+void write_callback_flags(void *object, int type, bool registered) {
+    auto *flags = reinterpret_cast<std::uint8_t *>(static_cast<char *>(object) + 4);
+    if (registered) {
+        *flags |= 0x01;
+        *reinterpret_cast<std::int32_t *>(static_cast<char *>(object) + 8) = type;
+    } else {
+        *flags &= ~0x01;
+    }
+}
+
 void register_callback(void *object, int type) {
     if (!object)
         return;
     auto &s = state();
     std::lock_guard lock(s.registry);
+    write_callback_flags(object, type, true);
     auto current = find_object(s.callbacks, object);
     if (current == s.callbacks.end()) {
         s.callbacks.push_back({object, ++s.serial, type, 0});
@@ -175,6 +190,7 @@ void unregister_callback(void *object) {
     std::lock_guard dispatch(s.dispatch);
     std::lock_guard lock(s.registry);
     std::erase_if(s.callbacks, [object](const Listener &listener) { return listener.object == object; });
+    write_callback_flags(object, 0, false);
 }
 
 void register_result(void *object, Call handle) {
