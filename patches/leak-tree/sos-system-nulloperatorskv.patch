@@ -1,0 +1,11 @@
+--- a/sos_system.cpp
++++ b/sos_system.cpp
+@@ -1138,6 +1138,8 @@
+ CSosOperatorStack *S_GetStack( CSosOperatorStack::SosStackType_t stackType, stack_data_t &stackData )
+ {
+ 	KeyValues *pOperatorsKV = stackData.m_pOperatorsKV;
++	if ( !pOperatorsKV )
++		return NULL;
+ 
+ 	KeyValues *pStackListType = pOperatorsKV->GetFirstSubKey();
+ 
