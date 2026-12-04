@@ -56,6 +56,23 @@ copy_official "$D661/bin/linux32/localize.so" "$RUNTIME_ROOT/bin/localize.so"
 copy_official "$D661/bin/linux32/localize.so" "$RUNTIME_ROOT/bin/localize_linux.so"
 copy_official "$D661/bin/linux32/vaudio_speex.so" "$RUNTIME_ROOT/bin/vaudio_speex.so"
 
+# Miles audio chain: vaudio_miles + libMiles + the runtime-loaded ASI codec
+# plugins. mssmp3.asi is REQUIRED for all MP3 dialogue — the Miles RIB codec
+# scan looks inside bin/linux32 (relative to the working directory), and
+# retail ships these in bin/linux32 rather than the flattened bin layout.
+# Without them every vo line fails with "Can't create mixer".
+copy_official "$D661/bin/linux32/vaudio_miles.so" "$RUNTIME_ROOT/bin/vaudio_miles.so"
+copy_official "$D661/bin/linux32/libMiles.so" "$RUNTIME_ROOT/bin/libMiles.so"
+copy_official "$D661/bin/linux32/crashhandler.so" "$RUNTIME_ROOT/bin/crashhandler.so"
+copy_official "$D621/bin/libtcmalloc_minimal.so.4" "$RUNTIME_ROOT/bin/libtcmalloc_minimal.so.4"
+mkdir -p "$RUNTIME_ROOT/bin/linux32"
+for codec in mssmp3.asi mssvoice.asi binkawin.asi; do
+  copy_official "$D621/bin/linux32/$codec" "$RUNTIME_ROOT/bin/$codec"
+  copy_official "$D621/bin/linux32/$codec" "$RUNTIME_ROOT/bin/linux32/$codec"
+done
+copy_official "$D661/bin/linux32/vaudio_miles.so" "$RUNTIME_ROOT/bin/linux32/vaudio_miles.so"
+copy_official "$D661/bin/linux32/libMiles.so" "$RUNTIME_ROOT/bin/linux32/libMiles.so"
+
 echo "== collecting rebuilt binaries when present =="
 copy_built() {
   local src="$1" dst="$2"
