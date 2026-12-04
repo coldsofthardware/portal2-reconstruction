@@ -45,3 +45,14 @@ checks Valve wrote into KeyValues methods (e.g. GetFirstSubKey is
 null-this-tolerant. SYSTEMIC FOLLOW-UP: rebuild all modules with
 -fno-delete-null-pointer-checks to restore the codebase's design invariant,
 which likely fixes additional latent crash families not yet hit.
+
+## makefile-null-pointer-checks.patch
+
+Build-system fix. Adds -fno-delete-null-pointer-checks to release
+OptimizerLevel_CompilerSpecific. Valve's tier1 KeyValues (and other code) is
+designed null-this tolerant — methods like GetFirstSubKey are written
+`return this ? m_pSub : NULL` — but modern gcc eliminates those checks as UB,
+turning designed-safe null calls into segfaults. CRITICAL BUILD ORDER:
+KeyValues lives in tier1.a — rebuild tier1 BEFORE engine/client/server or
+they link unprotected code. Obj dirs must be wiped for flag propagation
+(incremental make doesn't notice flag changes).
