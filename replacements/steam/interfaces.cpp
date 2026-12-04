@@ -148,6 +148,23 @@ CLIENT_METHODS(Client017)
 CLIENT_METHODS(Client020)
 #undef CLIENT_METHODS
 
+constexpr Version gameservers[] = {{"SteamGameServer012", instance<GameServer012>}};
+constexpr Version gameserverstats[] = {{"SteamGameServerStats001", instance<GameServerStats001>}};
+
+#define CLIENT_GS_METHODS(Type) \
+    void *Type::GetISteamGameServer(Handle user, Handle pipe, const char *version) { \
+        CTRACE("GetISteamGameServer"); \
+        return valid_handle(pipe) ? exact(gameservers, user, version) : nullptr; \
+    } \
+    void *Type::GetISteamGameServerStats(Handle user, Handle pipe, const char *version) { \
+        CTRACE("GetISteamGameServerStats"); \
+        return valid_handle(pipe) ? exact(gameserverstats, user, version) : nullptr; \
+    }
+
+CLIENT_GS_METHODS(Client017)
+CLIENT_GS_METHODS(Client020)
+#undef CLIENT_GS_METHODS
+
 
 void *Client017::GetISteamScreenshots(Handle, Handle, const char *) {
     CTRACE("017::GetISteamScreenshots");

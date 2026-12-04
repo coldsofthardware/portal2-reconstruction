@@ -110,8 +110,8 @@ STEAM_EXPORT void *SteamInternal_FindOrCreateUserInterface(Handle user, const ch
     return steam::user_interface(user, version);
 }
 
-STEAM_EXPORT void *SteamInternal_FindOrCreateGameServerInterface(Handle, const char *) {
-    return nullptr;
+STEAM_EXPORT void *SteamInternal_FindOrCreateGameServerInterface(Handle user, const char *version) {
+    return steam::user_interface(user, version);
 }
 
 STEAM_EXPORT void **SteamInternal_ContextInit(steam::Context *record) {
@@ -156,14 +156,20 @@ STEAM_EXPORT void SteamAPI_SetMiniDumpComment(const char *) {}
 STEAM_EXPORT void SteamAPI_WriteMiniDump(std::uint32_t, void *, std::uint32_t) {}
 
 STEAM_EXPORT bool SteamGameServer_Init(std::uint32_t, std::uint16_t, std::uint16_t,
-                                       std::uint16_t, int, const char *) { return false; }
+                                       std::uint16_t, int, const char *) {
+    if (std::getenv("STEAM_FAKE_TRACE")) std::fprintf(stderr, "[gs] SteamGameServer_Init\n");
+    return steam::enabled();
+}
 STEAM_EXPORT bool SteamGameServer_InitSafe(std::uint32_t, std::uint16_t, std::uint16_t,
-                                           std::uint16_t, int, const char *) { return false; }
+                                           std::uint16_t, int, const char *) {
+    if (std::getenv("STEAM_FAKE_TRACE")) std::fprintf(stderr, "[gs] SteamGameServer_InitSafe\n");
+    return steam::enabled();
+}
 STEAM_EXPORT void SteamGameServer_Shutdown() {}
 STEAM_EXPORT void SteamGameServer_RunCallbacks() {}
 STEAM_EXPORT Handle SteamGameServer_GetHSteamUser() { return 0; }
 STEAM_EXPORT Handle SteamGameServer_GetHSteamPipe() { return 0; }
 STEAM_EXPORT std::uint32_t SteamGameServer_GetIPCCallCount() { return 0; }
-STEAM_EXPORT void *g_pSteamClientGameServer = nullptr;
+STEAM_EXPORT void *g_pSteamClientGameServer = steam::client();
 
 }  // extern "C"

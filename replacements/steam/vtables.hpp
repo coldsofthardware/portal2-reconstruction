@@ -37,7 +37,7 @@ struct Client017 {
     virtual Handle CreateLocalUser(Handle *, int) { return {}; }  // 3
     virtual void ReleaseUser(Handle, Handle) {}  // 4
     virtual void * GetISteamUser(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 5
-    virtual void * GetISteamGameServer(Handle, Handle, const char *) { return {}; }  // 6
+    virtual void * GetISteamGameServer(Handle, Handle, const char *);  // 6
     virtual void SetLocalIPBinding(std::uint32_t, std::uint16_t) {}  // 7
     virtual void * GetISteamFriends(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 8
     virtual void * GetISteamUtils(Handle hSteamPipe, const char *pchVersion);  // 9
@@ -45,7 +45,7 @@ struct Client017 {
     virtual void * GetISteamMatchmakingServers(Handle, Handle, const char *);  // 11
     virtual void * GetISteamGenericInterface(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 12
     virtual void * GetISteamUserStats(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 13
-    virtual void * GetISteamGameServerStats(Handle, Handle, const char *) { return {}; }  // 14
+    virtual void * GetISteamGameServerStats(Handle, Handle, const char *);  // 14
     virtual void * GetISteamApps(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 15
     virtual void * GetISteamNetworking(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 16
     virtual void * GetISteamRemoteStorage(Handle hSteamuser, Handle hSteamPipe, const char *pchVersion);  // 17
@@ -669,6 +669,66 @@ struct Utils010 {
     virtual bool DismissFloatingGamepadTextInput() { return {}; }  // 37
 };
 
+struct GameServer012 {
+    virtual bool InitGameServer(std::uint32_t, std::uint16_t, std::uint16_t, std::uint32_t, AppId, const char *);  // 0
+    virtual void SetProduct(const char *) {}  // 1
+    virtual void SetGameDescription(const char *) {}  // 2
+    virtual void SetModDir(const char *) {}  // 3
+    virtual void SetDedicatedServer(bool) {}  // 4
+    virtual void LogOn(const char *) {}  // 5
+    virtual void LogOnAnonymous();  // 6
+    virtual void LogOff() {}  // 7
+    virtual bool BLoggedOn();  // 8
+    virtual bool BSecure() { return true; }  // 9
+    virtual SteamId GetSteamID();  // 10
+    virtual bool WasRestartRequested() { return false; }  // 11
+    virtual void SetMaxPlayerCount(int) {}  // 12
+    virtual void SetBotPlayerCount(int) {}  // 13
+    virtual void SetServerName(const char *) {}  // 14
+    virtual void SetMapName(const char *) {}  // 15
+    virtual void SetPasswordProtected(bool) {}  // 16
+    virtual void SetSpectatorPort(std::uint16_t) {}  // 17
+    virtual void SetSpectatorServerName(const char *) {}  // 18
+    virtual void ClearAllKeyValues() {}  // 19
+    virtual void SetKeyValue(const char *, const char *) {}  // 20
+    virtual void SetGameTags(const char *) {}  // 21
+    virtual void SetGameData(const char *) {}  // 22
+    virtual void SetRegion(const char *) {}  // 23
+    virtual bool SendUserConnectAndAuthenticate(std::uint32_t, const void *, std::uint32_t, SteamId *);  // 24
+    virtual SteamId CreateUnauthenticatedUserConnection();  // 25
+    virtual void SendUserDisconnect(SteamId) {}  // 26
+    virtual bool BUpdateUserData(SteamId, const char *, std::uint32_t) { return true; }  // 27
+    virtual Handle GetAuthSessionTicket(void *, int, std::uint32_t *);  // 28
+    virtual int BeginAuthSession(const void *, int, SteamId);  // 29
+    virtual void EndAuthSession(SteamId) {}  // 30
+    virtual void CancelAuthTicket(Handle) {}  // 31
+    virtual int UserHasLicenseForApp(SteamId, AppId) { return 0; }  // 32
+    virtual bool RequestUserGroupStatus(SteamId, SteamId) { return false; }  // 33
+    virtual void GetGameplayStats() {}  // 34
+    virtual Call GetServerReputation() { return {}; }  // 35
+    virtual std::uint32_t GetPublicIP() { return 0x7f000001; }  // 36
+    virtual bool HandleIncomingPacket(const void *, int, std::uint32_t, std::uint16_t) { return false; }  // 37
+    virtual int GetNextOutgoingPacket(void *, int, std::uint32_t *, std::uint16_t *) { return 0; }  // 38
+    virtual void EnableHeartbeats(bool) {}  // 39
+    virtual void SetHeartbeatInterval(int) {}  // 40
+    virtual void ForceHeartbeat() {}  // 41
+    virtual Call AssociateWithClan(SteamId) { return {}; }  // 42
+    virtual Call ComputeNewPlayerCompatibility(SteamId) { return {}; }  // 43
+};
+
+struct GameServerStats001 {
+    virtual Call RequestUserStats(SteamId) { return {}; }  // 0
+    virtual bool GetUserStatInt(SteamId, const char *, std::int32_t *) { return false; }  // 1
+    virtual bool GetUserStatFloat(SteamId, const char *, float *) { return false; }  // 2
+    virtual bool GetUserAchievement(SteamId, const char *, bool *) { return false; }  // 3
+    virtual bool SetUserStatInt(SteamId, const char *, std::int32_t) { return true; }  // 4
+    virtual bool SetUserStatFloat(SteamId, const char *, float) { return true; }  // 5
+    virtual bool UpdateUserAvgRateStat(SteamId, const char *, float, double) { return true; }  // 6
+    virtual bool SetUserAchievement(SteamId, const char *) { return true; }  // 7
+    virtual bool ClearUserAchievement(SteamId, const char *) { return true; }  // 8
+    virtual Call StoreUserStats(SteamId) { return {}; }  // 9
+};
+
 struct Client020 {
     virtual Handle CreateSteamPipe();  // 0
     virtual bool BReleaseSteamPipe(Handle) { return {}; }  // 1
@@ -676,7 +736,7 @@ struct Client020 {
     virtual Handle CreateLocalUser(Handle *, int) { return {}; }  // 3
     virtual void ReleaseUser(Handle, Handle) {}  // 4
     virtual void * GetISteamUser(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 5
-    virtual void * GetISteamGameServer(Handle, Handle, const char *) { return {}; }  // 6
+    virtual void * GetISteamGameServer(Handle, Handle, const char *);  // 6
     virtual void SetLocalIPBinding(std::uint32_t, std::uint16_t) {}  // 7
     virtual void * GetISteamFriends(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 8
     virtual void * GetISteamUtils(Handle hSteamPipe, const char *pchVersion);  // 9
@@ -684,7 +744,7 @@ struct Client020 {
     virtual void * GetISteamMatchmakingServers(Handle, Handle, const char *);  // 11
     virtual void * GetISteamGenericInterface(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 12
     virtual void * GetISteamUserStats(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 13
-    virtual void * GetISteamGameServerStats(Handle, Handle, const char *) { return {}; }  // 14
+    virtual void * GetISteamGameServerStats(Handle, Handle, const char *);  // 14
     virtual void * GetISteamApps(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 15
     virtual void * GetISteamNetworking(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 16
     virtual void * GetISteamRemoteStorage(Handle hSteamuser, Handle hSteamPipe, const char *pchVersion);  // 17
