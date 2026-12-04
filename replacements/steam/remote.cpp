@@ -234,6 +234,7 @@ const char *RemoteStorage012::GetFileNameAndSize(int index, std::int32_t *size) 
 }
 
 bool RemoteStorage012::GetQuota(std::int32_t *total, std::int32_t *available) {
+    TRACE("GetQuota");
     constexpr std::int64_t capacity = 100ll * 1024 * 1024;
     std::int64_t used = 0;
     std::error_code error;
