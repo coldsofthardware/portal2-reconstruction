@@ -19,21 +19,25 @@ Verified behavior includes:
 - 32-bit `portal2_linux` launcher startup.
 - Rebuilt `engine_linux.so`, `client.so`, `server.so`, replacement `vphysics.so`, and core runtime modules.
 - Localized main menu and pause menu.
-- Normal menu-driven single-player initialization into `sp_a1_intro1`.
-- Mouse look, keyboard movement, and portal firing in tested chambers.
+- **Full single-player campaign matrix validation: all 63 story maps load and run, with dialogue audio (Miles MP3 codec chain), save/load round-trips, level transitions, the in-game console, and the pause menu all working.**
+- Mouse look, keyboard movement, and portal firing validated in live gameplay.
+- **Two-instance co-op over the replacement Steam backend: lobby discovery, session negotiation, P2P transport, listen-server auth, and live entity replication — a second robot's movement visible on the host screen. Splitscreen co-op also runs.**
+- **Offline workshop loop closed in both directions: publish a chamber from the PuzzleMaker editor (byte-identical round-trip), then enumerate, download, and play it in the in-game community-chamber browser.**
 - Hybrid loading of Valve's native Linux `puzzlemaker_dll.so`.
 - PuzzleMaker editor UI, item palette, viewport rendering, autosave, and VMF export.
 - Successful in-game VBSP, VVIS, and VRAD compilation of the exported default PuzzleMaker chamber, followed by compile-to-preview map launch.
 - Reconstructed `vbsp_linux`, `vvis_linux`, `vrad_linux`, `vvis_dll_linux.so`, and `vrad_dll_linux.so`.
-- Original offline `libsteam_api.so` replacement sufficient for menu startup and tested listen-server gameplay.
+- Original offline `libsteam_api.so` replacement covering matchmaking lobbies, P2P networking, remote storage/workshop, user stats, and game-server surfaces.
 
 Known limitations include:
 
 - PuzzleMaker compile-to-preview works for the default exported chamber; richer custom chambers still need broader validation.
-- Console text input is not fully verified and may crash.
-- Some HUD, material, and gesture content is mismatched or missing.
+- The PuzzleMaker editor has input-layer defects: the File menu does not open, and Escape/console inside the editor can crash. These are in the proprietary `puzzlemaker_dll.so` Qt integration and are on the reverse-engineering list.
+- Validation so far is probe-depth: full puzzle-completion playthroughs and elevator vehicle sequences have not been driven end-to-end.
+- Some legacy/dev console noise is expected at startup (missing HL2-era sprites, cut gesture icons); retail produces the same noise.
 - Replacement Havok memory code still emits an unresolved memory-pool warning.
-- Steam stats, achievements, workshop publishing, matchmaking, and online functionality are unavailable in the fail-closed offline Steam replacement.
+- The Steam overlay and its web browser do not exist in the offline replacement; the in-game BROWSE THE WORKSHOP button correctly reports that, matching retail behavior with the overlay disabled.
+- Online functionality is local/offline-only by design: lobbies and chambers work between instances on one machine or LAN, but there is no real Steam backend.
 - Linux queued material rendering remains effectively single-threaded.
 - The build scripts are smoke-tested but not yet proven end-to-end from a completely fresh machine.
 
