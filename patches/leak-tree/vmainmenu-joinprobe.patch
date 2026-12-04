@@ -1,0 +1,50 @@
+--- vmm_orig.cpp	2026-12-04 12:21:27.017437128 +0000
++++ /home/ubuntu/repos/portal2_src_extracted/game/client/portal2/gameui/portal2/vmainmenu.cpp	2016-12-01 03:23:40.978131400 +0000
+@@ -951,10 +951,25 @@
+ void MainMenu::OnOpen()
+ {
+ 	static bool s_bConnectLobbyChecked = false;
+-	if ( IsPC() && connect_lobby.GetString()[0] && !s_bConnectLobbyChecked )
++	fprintf( stderr, "[joinprobe] OnOpen entered IsPC=%d checked=%d\n", int( IsPC() ), int( s_bConnectLobbyChecked ) );
++	if ( IsPC() && !s_bConnectLobbyChecked )
+ 	{
+-		// if we were launched with "+connect_lobby <lobbyid>" on the command line, join that lobby immediately
++		// test harness: read a pending lobby join request from a per-instance
++		// file joinlobby_<STEAM_FAKE_INSTANCE>.txt in the working directory
+ 		uint64 nLobbyID = 0ull;
++		const char *szInstance = getenv( "STEAM_FAKE_INSTANCE" );
++		char chPath[64];
++		snprintf( chPath, sizeof( chPath ), "joinlobby_%s.txt", szInstance ? szInstance : "x" );
++		if ( FILE *f = fopen( chPath, "r" ) )
++		{
++			if ( fscanf( f, "%llu", &nLobbyID ) != 1 )
++				nLobbyID = 0ull;
++			fclose( f );
++		}
++		fprintf( stderr, "[joinprobe] path=%s nLobbyID=%llu\n", chPath, nLobbyID );
++		if ( !nLobbyID && connect_lobby.GetString()[0] )
++		{
++		// if we were launched with "+connect_lobby <lobbyid>" on the command line, join that lobby immediately
+ 		sscanf( connect_lobby.GetString(), "%llu", &nLobbyID );
+ 		if ( nLobbyID != 0 )
+ 		{
+@@ -965,8 +980,18 @@
+ 		}
+ 		// clear the convar so we don't try to join that lobby every time we return to the main menu
+ 		connect_lobby.SetValue( "" );
++		}
++		if ( nLobbyID != 0ull )
++		{
++			fprintf( stderr, "[joinprobe] broadcasting join for %llu\n", nLobbyID );
++			Msg( "Connecting to lobby: 0x%llX\n", nLobbyID );
++			KeyValues *kvEvent = new KeyValues( "OnSteamOverlayCall::LobbyJoin" );
++			kvEvent->SetUint64( "sessionid", nLobbyID );
++			g_pMatchFramework->GetEventsSubscription()->BroadcastEvent( kvEvent );
++			fprintf( stderr, "[joinprobe] broadcast returned\n" );
++		}
++		s_bConnectLobbyChecked = true;
+ 	}
+-	s_bConnectLobbyChecked = true;
+ 
+ 	BaseClass::OnOpen();
+ 

@@ -1,0 +1,17 @@
+--- vgws_orig.cpp	2026-12-04 12:21:27.017437128 +0000
++++ /home/ubuntu/repos/portal2_src_extracted/game/client/portal2/gameui/portal2/vgenericwaitscreen.cpp	2026-12-04 01:07:48.760942369 +0000
+@@ -180,11 +180,11 @@
+ 
+ void GenericWaitScreen::SetDataSettings( KeyValues *pSettings )
+ {
+-	m_pAsyncOperationAbortable = ( IMatchAsyncOperation * ) pSettings->GetPtr( "options/asyncoperation", NULL );
+-	m_pWaitscreenCallbackInterface = ( IWaitscreenCallbackInterface * ) pSettings->GetPtr( "options/waitscreencallback", NULL );
++	m_pAsyncOperationAbortable = pSettings ? ( IMatchAsyncOperation * ) pSettings->GetPtr( "options/asyncoperation", NULL ) : NULL;
++	m_pWaitscreenCallbackInterface = pSettings ? ( IWaitscreenCallbackInterface * ) pSettings->GetPtr( "options/waitscreencallback", NULL ) : NULL;
+ 
+ #if defined( PORTAL2_PUZZLEMAKER )
+-	m_hTargetFileHandle = pSettings->GetUint64( "options/filehandle", k_UGCHandleInvalid );
++	m_hTargetFileHandle = pSettings ? pSettings->GetUint64( "options/filehandle", k_UGCHandleInvalid ) : k_UGCHandleInvalid;
+ #endif // PORTAL2_PUZZLEMAKER
+ }
+ 
