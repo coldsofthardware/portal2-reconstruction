@@ -542,17 +542,25 @@ Call Matchmaking009::JoinLobby(SteamId steam_id) {
     const std::uint64_t id = steam_id.value;
     LobbyLock lock(id);
     const Meta meta = read_meta(id);
-    if (!meta.exists)
+    if (!meta.exists) {
+        if (auto enter = async::Event::broadcast(504))
+            enter->publish(LobbyEnter{id, 0, false, enter_does_not_exist});
         return event->publish(LobbyEnter{id, 0, false, enter_does_not_exist});
+    }
     auto members = read_members(id);
     if (!member_of(members, local_id.value)) {
-        if (static_cast<int>(members.size()) >= meta.max_members)
+        if (static_cast<int>(members.size()) >= meta.max_members) {
+            if (auto enter = async::Event::broadcast(504))
+                enter->publish(LobbyEnter{id, 0, false, 3});
             return event->publish(LobbyEnter{id, 0, false, 3});
+        }
         members.push_back(local_id.value);
         write_members(id, members);
         broadcast_chat_update(id, local_id.value, state_entered);
     }
     scan();  // baseline adoption before the watcher notices remotely-written state
+    if (auto enter = async::Event::broadcast(504))
+        enter->publish(LobbyEnter{id, 0, meta.type == 0, enter_success});
     return event->publish(LobbyEnter{id, 0, meta.type == 0, enter_success});
 }
 

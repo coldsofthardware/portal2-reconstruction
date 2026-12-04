@@ -51,7 +51,8 @@ constexpr Version apps[] = {
     {"STEAMAPPS_INTERFACE_VERSION008", instance<Apps008>},
 };
 constexpr Version matchmaking[] = {{"SteamMatchMaking009", instance<Matchmaking009>}};
-constexpr Version stats[] = {{"STEAMUSERSTATS_INTERFACE_VERSION011", instance<UserStats011>}};
+constexpr Version stats[] = {{"STEAMUSERSTATS_INTERFACE_VERSION011", instance<UserStats011>},
+                            {"STEAMUSERSTATS_INTERFACE_VERSION012", instance<UserStats011>}};
 constexpr Version networking[] = {{"SteamNetworking005", instance<Networking005>}};
 constexpr Version remote[] = {{"STEAMREMOTESTORAGE_INTERFACE_VERSION012", instance<RemoteStorage012>}};
 constexpr Version ugc[] = {{"STEAMUGC_INTERFACE_VERSION005", instance<UGC005>}};

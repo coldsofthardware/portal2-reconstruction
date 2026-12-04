@@ -260,6 +260,7 @@ Call leaderboard_find(const char *name, bool create) {
 
 bool UserStats011::RequestCurrentStats() {
     ensure_root();
+    if (std::getenv("STEAM_FAKE_TRACE")) std::fprintf(stderr, "[ustats] RequestCurrentStats\n");
     if (auto event = async::Event::broadcast(1101))
         event->publish(StatsReceived{app_id, ok, local_id.value});
     return true;
