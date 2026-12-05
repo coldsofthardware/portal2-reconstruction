@@ -210,6 +210,10 @@ void test_interfaces(void *library) {
 }
 
 struct Callback {
+    // Model the retail CCallbackBase prefix: vtable at +0, flags byte at +4,
+    // callback type int at +8. The replacement ABI writes those fields.
+    std::uint8_t callback_flags = 0;
+    int callback_type = 0;
     Callback *remove = nullptr;
     Callback *add = nullptr;
     unsigned broadcasts = 0;
@@ -285,6 +289,8 @@ void test_async() {
 }
 
 struct ExternalCallback {
+    std::uint8_t callback_flags = 0;
+    int callback_type = 0;
     std::vector<unsigned char> bytes = std::vector<unsigned char>(10240);
     std::size_t expected_size = 0;
     unsigned broadcasts = 0;

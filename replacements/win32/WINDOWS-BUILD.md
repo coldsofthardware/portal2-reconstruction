@@ -6,7 +6,7 @@ four 32-bit Microsoft ABI DLLs with the static Microsoft C and C++ runtimes
 
 | Artifact | Export surface |
 | --- | --- |
-| `steam_api.dll` | 30 cdecl functions and `g_pSteamClientGameServer` |
+| `steam_api.dll` | 31 cdecl functions and `g_pSteamClientGameServer` |
 | `localize.dll` | `CreateInterface` with `Localize_001` |
 | `vaudio_speex.dll` | `CreateInterface` with `vaudio_speex` |
 | `puzzlemaker_dll.dll` | `CreateInterface` and `g_pPuzzleMaker` |
@@ -59,11 +59,12 @@ parity with the retail encoder. The test suite requires neither Steam
 nor game data.
 
 The Release build used clang-cl 19.1.7 and Windows SDK 10.0.26100. The
-four Win32 executables ran under Wine 11.23 in a Debian QEMU guest.
+four Win32 executables pass natively on Windows Server 2022; the earlier
+handoff binaries also ran under Wine 11.23 in a Debian QEMU guest.
 
 | Check | Result | Evidence |
 | --- | --- | --- |
-| PE architecture and export surface | Pass | Four Intel i386 DLLs with 31, 1, 1, and 2 exports in the table's order. All objects select `libcmt.lib`. Each DLL imports only `KERNEL32.dll`. |
+| PE architecture and export surface | Pass | Four Intel i386 DLLs with 32, 1, 1, and 2 exports in the table's order. All objects select `libcmt.lib`. Each DLL imports only `KERNEL32.dll`. |
 | Steam bootstrap and callback dispatch | Pass | Restart matrix, context offset, versioned interfaces, Steam ID returns, byte-matched broadcasts and call results, cancellation, reentrancy, and queue capacity. |
 | Steam persistence | Pass | Cloud and Workshop updates, stats and achievements after unload and reload, and leaderboard score and entry payloads after reload. |
 | Localize | Pass | UTF-8 and UTF-16 conversion, callback, formatting, language fallback, and save and reload fixtures. Retail Windows conditional symbols beyond `$WIN32` need runtime evidence. |
