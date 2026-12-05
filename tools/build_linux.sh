@@ -87,7 +87,7 @@ build_one appframework appframework_linux.mak lib/public/appframework_linux.a ap
 # Manual replacement libraries with no usable generated project in this tree.
 echo "== responserules_runtime =="
 mkdir -p /tmp/portal2-rr-objects lib/public/linux32
-rr_flags='-m32 -fPIC -fno-strict-aliasing -msse2 -fpermissive -w -O2 -DNDEBUG -D_LINUX -DLINUX -DPOSIX -D_POSIX -DGNUC -DCOMPILER_GCC -DPLATFORM_32BITS -I. -Ipublic -Igame/shared -Igame/server'
+rr_flags='-m32 -fPIC -fno-strict-aliasing -msse2 -fpermissive -w -O2 -DNDEBUG -D_LINUX -DLINUX -DPOSIX -D_POSIX -DGNUC -DCOMPILER_GCC -DPLATFORM_32BITS -I. -Ipublic -Ipublic/tier0 -Ipublic/tier1 -Icommon -Igame/shared -Igame/server'
 rr_ok=1
 for f in responserules/runtime/*.cpp; do
   obj="/tmp/portal2-rr-objects/$(basename "${f%.cpp}").o"
