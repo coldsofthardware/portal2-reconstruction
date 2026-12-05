@@ -14,13 +14,13 @@ def replace_once(relative, old, new):
     path = root / relative
     if not path.is_file():
         raise SystemExit(f'missing expected leak-tree file: {relative}')
-    text = path.read_text(errors='strict')
+    text = path.read_text(encoding='latin-1')
     if old not in text:
         if new in text:
             print(f'already fixed: {relative}')
             return
         raise SystemExit(f'expected source fragment not found in {relative}')
-    path.write_text(text.replace(old, new, 1))
+    path.write_text(text.replace(old, new, 1), encoding='latin-1')
     print(f'fixed: {relative}')
 
 
