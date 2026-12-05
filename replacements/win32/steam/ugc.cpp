@@ -141,7 +141,11 @@ std::uint64_t make_query(std::vector<Id> results) {
     return handle;
 }
 
+#if defined(_WIN32)
+#pragma pack(push, 8)
+#else
 #pragma pack(push, 4)
+#endif
 struct UGCDetails {
     Id id;
     std::int32_t result;

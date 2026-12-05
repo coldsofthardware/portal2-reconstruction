@@ -16,7 +16,11 @@ namespace {
 
 bool trace() { return std::getenv("STEAM_FAKE_TRACE") != nullptr; }
 
+#if defined(_WIN32)
+#pragma pack(push, 8)
+#else
 #pragma pack(push, 4)
+#endif
 struct ServersConnected {
     std::int32_t result;
 };

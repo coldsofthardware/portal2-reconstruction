@@ -61,7 +61,11 @@ bool tracing() {
 
 namespace fs = std::filesystem;
 
+#if defined(_WIN32)
+#pragma pack(push, 8)
+#else
 #pragma pack(push, 4)
+#endif
 struct LobbyEnter {
     std::uint64_t lobby;
     std::uint32_t permissions;

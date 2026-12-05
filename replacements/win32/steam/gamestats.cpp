@@ -14,7 +14,11 @@ namespace steam {
 
 namespace {
 
+#if defined(_WIN32)
+#pragma pack(push, 8)
+#else
 #pragma pack(push, 4)
+#endif
 struct SessionIssued {
     std::uint64_t session;
     std::int32_t result;
@@ -27,7 +31,11 @@ struct SessionClosed {
 };
 #pragma pack(pop)
 
+#if defined(_WIN32)
+static_assert(sizeof(SessionIssued) == 16 && sizeof(SessionClosed) == 16);
+#else
 static_assert(sizeof(SessionIssued) == 16 && sizeof(SessionClosed) == 12);
+#endif
 
 constexpr std::int32_t ok = 1;
 
