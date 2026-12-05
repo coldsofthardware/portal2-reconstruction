@@ -73,6 +73,12 @@ def compile_project(rel, name):
 
 
 def build_vphysics_dll():
+    support_ok = True
+    for rel, name in PROJECTS:
+        support_ok = compile_project(rel, name) and support_ok
+    if not support_ok:
+        return False
+
     pdir=ROOT/'vphysics'
     text=(pdir/'wscript').read_text(errors='ignore')
     sources=block(text,'source')

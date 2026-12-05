@@ -46,6 +46,9 @@ echo "== core support libraries =="
 build_one() {
   local dir="$1" mk="$2" expected="$3" name="$4"
   echo "== $name =="
+  case "$expected" in
+    *.a) rm -f "$expected" ;;
+  esac
   (cd "$dir" && make -f "$mk" -j"$JOBS") >"/tmp/portal2-linux-build-logs/$name.log" 2>&1
   local rc=$?
   if [ -e "$expected" ]; then
@@ -83,6 +86,60 @@ build_one vgui2/vgui_controls vgui_controls_linux32.mak lib/public/linux32/vgui_
 build_one vgui2/matsys_controls matsys_controls_linux32.mak lib/public/linux32/matsys_controls.a matsys_controls
 build_one matchmaking matchmakingbase_linux32.mak lib/public/linux32/matchmakingbase.a matchmakingbase
 build_one appframework appframework_linux.mak lib/public/appframework_linux.a appframework
+
+# Several generated makefiles inherited x64-looking archive names even though
+# this is a linux32 build. Provide those compatibility names from the freshly
+# rebuilt linux32 objects rather than using stale leak-tree binaries.
+echo "== linux32 compatibility archives =="
+copy_compat() {
+  local src="$1" dst="$2"
+  if [ -f "$src" ]; then
+    mkdir -p "$(dirname "$dst")"
+    cp -f "$src" "$dst"
+  else
+    echo "warning: missing compatibility input $src"
+  fi
+}
+mkdir -p lib/public/linux64 lib/common/linux64
+copy_compat lib/public/linux32/interfaces.a lib/public/linux64/interfaces_linux.a
+copy_compat lib/public/linux32/tier1.a lib/public/linux64/tier1_linux.a
+copy_compat lib/public/linux32/libtier0.so lib/public/linux64/libtier0_linux.so
+copy_compat lib/public/linux32/libvstdlib.so lib/public/linux64/libvstdlib_linux.so
+copy_compat lib/public/linux32/mathlib.a lib/public/mathlib_linux.a
+copy_compat lib/public/linux32/tier2.a lib/public/tier2_linux.a
+copy_compat lib/public/linux32/tier3.a lib/public/tier3_linux.a
+copy_compat lib/public/linux32/raytrace.a lib/public/raytrace_linux.a
+copy_compat lib/public/linux32/particles.a lib/public/particles_linux.a
+copy_compat lib/public/linux32/bitmap.a lib/public/bitmap_linux.a
+copy_compat lib/public/linux32/choreoobjects.a lib/public/choreoobjects_linux.a
+copy_compat lib/public/linux32/dmxloader.a lib/public/dmxloader_linux.a
+copy_compat lib/public/linux32/gcsdk.a lib/public/gcsdk_linux.a
+copy_compat lib/public/linux32/matchmakingbase.a lib/public/matchmakingbase_linux.a
+copy_compat lib/public/linux32/matsys_controls.a lib/public/matsys_controls_linux.a
+copy_compat lib/public/linux32/vgui_controls.a lib/public/vgui_controls_linux.a
+copy_compat lib/public/linux32/videocfg.a lib/public/videocfg_linux.a
+copy_compat lib/public/linux32/vpklib.a lib/public/vpklib_linux.a
+copy_compat lib/public/linux32/vtf.a lib/public/vtf_linux.a
+copy_compat lib/public/linux32/fgdlib.a lib/public/fgdlib_linux.a
+copy_compat lib/common/linux32/jpeglib.a lib/common/linux64/jpeglib_linux.a
+copy_compat lib/common/libbz2_linux.a lib/common/linux64/bzip2_linux.a
+if [ -f lib/public/linux32/libSDL2-2.0.so.0 ]; then
+  cp -f lib/public/linux32/libSDL2-2.0.so.0 lib/public/linux32/libSDL2.so
+fi
+if [ ! -f lib/common/binklnx.a ]; then
+  ar rcs lib/common/binklnx.a
+fi
+
+# GNU ld does not reliably use `-ltier0_linux`/`-lvstdlib_linux` from these
+# legacy makefiles when resolving symbols introduced by later static archives.
+# Refer to the freshly rebuilt shared objects directly instead.
+echo "== linux32 shared-library link references =="
+find . -name '*.mak' -type f -print0 | xargs -0 sed -i \
+  -e "s#-ltier0_linux#$SOURCE_ROOT/lib/public/linux64/libtier0_linux.so#g" \
+  -e "s#-lvstdlib_linux#$SOURCE_ROOT/lib/public/linux64/libvstdlib_linux.so#g"
+if [ -f engine/engine_linux.mak ]; then
+  sed -i '/^SystemLibraries=/{/uuid/!s/-lSDL2/-lSDL2 -luuid/}' engine/engine_linux.mak
+fi
 
 # Manual replacement libraries with no usable generated project in this tree.
 echo "== responserules_runtime =="
@@ -122,6 +179,10 @@ build_one filesystem filesystem_stdio_linux.mak filesystem/obj_filesystem_stdio_
 build_one inputsystem inputsystem_linux.mak inputsystem/obj_inputsystem_linux/release/inputsystem_linux.so inputsystem
 build_one materialsystem materialsystem_linux.mak materialsystem/obj_materialsystem_linux/release/materialsystem_linux.so materialsystem
 build_one materialsystem/shaderlib shaderlib_linux.mak lib/public/shaderlib_linux.a shaderlib
+build_one togl togl_linux.mak togl/obj_togl_linux/release/togl_linux.so togl
+if [ -f togl/obj_togl_linux/release/togl_linux.so ]; then
+  cp -f togl/obj_togl_linux/release/togl_linux.so lib/public/linux64/libtogl_linux.so
+fi
 build_one materialsystem/shaderapidx9 shaderapidx9_linux.mak materialsystem/shaderapidx9/obj_shaderapidx9_linux/release/shaderapidx9_linux.so shaderapidx9
 build_one materialsystem/shaderapiempty shaderapiempty_linux.mak materialsystem/shaderapiempty/obj_shaderapiempty_linux/release/shaderapiempty_linux.so shaderapiempty
 build_one materialsystem/stdshaders stdshader_dx9_linux.mak materialsystem/stdshaders/obj_stdshader_dx9_linux/release/stdshader_dx9_linux.so stdshader_dx9
@@ -134,7 +195,6 @@ build_one scenefilecache scenefilecache_linux.mak scenefilecache/obj_scenefileca
 build_one vgui2/vgui_surfacelib vgui_surfacelib_linux.mak lib/public/vgui_surfacelib_linux.a vgui_surfacelib
 build_one vguimatsurface vguimatsurface_linux.mak vguimatsurface/obj_vguimatsurface_linux/release/vguimatsurface_linux.so vguimatsurface
 build_one vgui2/src vgui_dll_linux.mak vgui2/src/obj_vgui2_linux/release/vgui2_linux.so vgui2
-build_one togl togl_linux.mak togl/obj_togl_linux/release/togl_linux.so togl
 build_one launcher launcher_linux.mak launcher/obj_launcher_linux/release/launcher_linux.so launcher
 build_one engine engine_linux.mak engine/obj_engine_linux/release/engine_linux.so engine
 build_one game/server server_linux32_portal2.mak game/server/obj_server_portal_2_linux32/release/server.so server
