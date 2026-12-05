@@ -70,10 +70,12 @@ handoff binaries also ran under Wine 11.23 in a Debian QEMU guest.
 | Localize | Pass | UTF-8 and UTF-16 conversion, callback, formatting, language fallback, and save and reload fixtures. Retail Windows conditional symbols beyond `$WIN32` need runtime evidence. |
 | Voice | Pass | Frame sizes, queueing, truncation, reset, and the retail decoded PCM golden vector. |
 | PuzzleMaker | Pass | Headless lifecycle, v14 load and save, and documented refusal cases. |
-| Native Windows game | Pending | The Windows game runtime was unavailable in this workspace. |
+| Native Windows game | Pass | On Windows Server 2022/Tesla T4, `steam_api.dll` passed an in-game 8/8 systems validation covering boot, save/load, level transition, console/menu survival, and portal firing; localized campaign matrix evidence is recorded in the project validation logs. |
 
 Game validation requires a prepared Windows Portal 2 installation.
 Back up the original DLLs used by that installation before substituting
-any of these. Verify menu rendering, single-player map load, and clean
-exit. Record that separately from harness results. PuzzleMaker is the
+any of these. The December 2026 validation runtime passed the 63-map
+campaign matrix and the 8/8 systems harness with the replacement
+`steam_api.dll`; workshop publish and two-instance co-op remain active
+validation work rather than completed release claims. PuzzleMaker is the
 headless handoff facade.
