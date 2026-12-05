@@ -110,6 +110,15 @@ std::optional<Id> identifier(std::string_view value) {
 namespace steam {
 namespace {
 
+void trace_remote(const char *text) {
+    if (!std::getenv("STEAM_FAKE_TRACE"))
+        return;
+    if (FILE *file = std::fopen("steam_fake_trace.log", "a")) {
+        std::fprintf(file, "remote %s\n", text);
+        std::fclose(file);
+    }
+}
+
 std::vector<std::string> cloud_files() {
     std::vector<std::string> files;
     std::error_code error;
@@ -126,6 +135,7 @@ std::vector<std::string> cloud_files() {
 }  // namespace
 
 bool RemoteStorage012::FileWrite(const char *name, const void *data, std::int32_t size) {
+    trace_remote("FileWrite");
     auto path = storage::cloud_path(name);
     return path && size >= 0 && (size == 0 || data) && storage::write(*path, data, size);
 }
@@ -185,6 +195,7 @@ const char *RemoteStorage012::GetFileNameAndSize(int index, std::int32_t *size) 
 }
 
 bool RemoteStorage012::GetQuota(std::int32_t *total, std::int32_t *available) {
+    trace_remote("GetQuota");
     constexpr std::int64_t capacity = 100ll * 1024 * 1024;
     std::int64_t used = 0;
     std::error_code error;

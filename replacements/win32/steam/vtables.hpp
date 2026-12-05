@@ -42,6 +42,39 @@ static_assert(sizeof(LeaderboardEntry_t) == 28 && offsetof(LeaderboardEntry_t, m
 #endif
 struct P2PSessionState_t;
 
+
+#pragma pack(push, 1)
+struct ControllerAnalogActionData {
+    int mode;
+    float x;
+    float y;
+    bool active;
+};
+struct ControllerDigitalActionData {
+    bool state;
+    bool active;
+};
+#pragma pack(pop)
+
+struct Controller003 {
+    virtual bool Init() { return true; }
+    virtual bool Shutdown() { return true; }
+    virtual void RunFrame() {}
+    virtual int GetConnectedControllers(std::uint64_t *) { return 0; }
+    virtual bool ShowBindingPanel(std::uint64_t) { return false; }
+    virtual std::uint64_t GetActionSetHandle(const char *) { return 0; }
+    virtual void ActivateActionSet(std::uint64_t, std::uint64_t) {}
+    virtual std::uint64_t GetCurrentActionSet(std::uint64_t) { return 0; }
+    virtual std::uint64_t GetDigitalActionHandle(const char *) { return 0; }
+    virtual ControllerDigitalActionData GetDigitalActionData(std::uint64_t, std::uint64_t) { return {}; }
+    virtual int GetDigitalActionOrigins(std::uint64_t, std::uint64_t, std::uint64_t, int *) { return 0; }
+    virtual std::uint64_t GetAnalogActionHandle(const char *) { return 0; }
+    virtual ControllerAnalogActionData GetAnalogActionData(std::uint64_t, std::uint64_t) { return {}; }
+    virtual int GetAnalogActionOrigins(std::uint64_t, std::uint64_t, std::uint64_t, int *) { return 0; }
+    virtual void StopAnalogActionMomentum(std::uint64_t, std::uint64_t) {}
+    virtual void TriggerHapticPulse(std::uint64_t, int, std::uint16_t) {}
+};
+
 struct Client017 {
     virtual Handle CreateSteamPipe();  // 0
     virtual bool BReleaseSteamPipe(Handle) { return {}; }  // 1
@@ -54,31 +87,31 @@ struct Client017 {
     virtual void * GetISteamFriends(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 8
     virtual void * GetISteamUtils(Handle hSteamPipe, const char *pchVersion);  // 9
     virtual void * GetISteamMatchmaking(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 10
-    virtual void * GetISteamMatchmakingServers(Handle, Handle, const char *) { return {}; }  // 11
+    virtual void * GetISteamMatchmakingServers(Handle, Handle, const char *) { return stub_interface(); }  // 11
     virtual void * GetISteamGenericInterface(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 12
     virtual void * GetISteamUserStats(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 13
     virtual void * GetISteamGameServerStats(Handle, Handle, const char *);  // 14
     virtual void * GetISteamApps(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 15
     virtual void * GetISteamNetworking(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 16
     virtual void * GetISteamRemoteStorage(Handle hSteamuser, Handle hSteamPipe, const char *pchVersion);  // 17
-    virtual void * GetISteamScreenshots(Handle, Handle, const char *) { return {}; }  // 18
+    virtual void * GetISteamScreenshots(Handle, Handle, const char *) { return stub_interface(); }  // 18
     virtual void RunFrame() {}  // 19
     virtual std::uint32_t GetIPCCallCount() { return {}; }  // 20
     virtual void SetWarningMessageHook(WarningHook) {}  // 21
     virtual bool BShutdownIfAllPipesClosed() { return {}; }  // 22
     virtual void * GetISteamHTTP(Handle, Handle, const char *);  // 23
-    virtual void * GetISteamUnifiedMessages(Handle, Handle, const char *) { return {}; }  // 24
-    virtual void * GetISteamController(Handle, Handle, const char *) { return {}; }  // 25
+    virtual void * GetISteamUnifiedMessages(Handle, Handle, const char *) { return stub_interface(); }  // 24
+    virtual void * GetISteamController(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 25
     virtual void * GetISteamUGC(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 26
-    virtual void * GetISteamAppList(Handle, Handle, const char *) { return {}; }  // 27
-    virtual void * GetISteamMusic(Handle, Handle, const char *) { return {}; }  // 28
-    virtual void * GetISteamMusicRemote(Handle, Handle, const char *) { return {}; }  // 29
-    virtual void * GetISteamHTMLSurface(Handle, Handle, const char *) { return {}; }  // 30
+    virtual void * GetISteamAppList(Handle, Handle, const char *) { return stub_interface(); }  // 27
+    virtual void * GetISteamMusic(Handle, Handle, const char *) { return stub_interface(); }  // 28
+    virtual void * GetISteamMusicRemote(Handle, Handle, const char *) { return stub_interface(); }  // 29
+    virtual void * GetISteamHTMLSurface(Handle, Handle, const char *) { return stub_interface(); }  // 30
     virtual void Set_SteamAPI_CPostAPIResultInProcess(PostResultHook) {}  // 31
     virtual void Remove_SteamAPI_CPostAPIResultInProcess(PostResultHook) {}  // 32
     virtual void Set_SteamAPI_CCheckCallbackRegisteredInProcess(IsRegisteredHook) {}  // 33
     virtual void * GetISteamInventory(Handle, Handle, const char *);  // 34
-    virtual void * GetISteamVideo(Handle, Handle, const char *) { return {}; }  // 35
+    virtual void * GetISteamVideo(Handle, Handle, const char *) { return stub_interface(); }  // 35
 };
 
 struct User018 {
@@ -388,8 +421,8 @@ struct RemoteStorage012 {
     virtual std::int32_t GetFileCount();  // 15
     virtual const char * GetFileNameAndSize(int iFile, std::int32_t *pnFileSizeInBytes);  // 16
     virtual bool GetQuota(std::int32_t *total, std::int32_t *available);  // 17
-    virtual bool IsCloudEnabledForAccount() { return false; }  // 18
-    virtual bool IsCloudEnabledForApp() { return false; }  // 19
+    virtual bool IsCloudEnabledForAccount() { return true; }  // 18
+    virtual bool IsCloudEnabledForApp() { return true; }  // 19
     virtual void SetCloudEnabledForApp(bool) {}  // 20
     virtual Call UGCDownload(std::uint64_t hContent, std::uint32_t unPriority);  // 21
     virtual bool GetUGCDownloadProgress(std::uint64_t hContent, std::int32_t *pnBytesDownloaded, std::int32_t *pnBytesExpected);  // 22
@@ -750,36 +783,36 @@ struct Client020 {
     virtual void * GetISteamFriends(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 8
     virtual void * GetISteamUtils(Handle hSteamPipe, const char *pchVersion);  // 9
     virtual void * GetISteamMatchmaking(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 10
-    virtual void * GetISteamMatchmakingServers(Handle, Handle, const char *) { return {}; }  // 11
+    virtual void * GetISteamMatchmakingServers(Handle, Handle, const char *) { return stub_interface(); }  // 11
     virtual void * GetISteamGenericInterface(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 12
     virtual void * GetISteamUserStats(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 13
     virtual void * GetISteamGameServerStats(Handle, Handle, const char *);  // 14
     virtual void * GetISteamApps(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 15
     virtual void * GetISteamNetworking(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 16
     virtual void * GetISteamRemoteStorage(Handle hSteamuser, Handle hSteamPipe, const char *pchVersion);  // 17
-    virtual void * GetISteamScreenshots(Handle, Handle, const char *) { return {}; }  // 18
-    virtual void * GetISteamGameSearch(Handle, Handle, const char *) { return {}; }  // 19
+    virtual void * GetISteamScreenshots(Handle, Handle, const char *) { return stub_interface(); }  // 18
+    virtual void * GetISteamGameSearch(Handle, Handle, const char *) { return stub_interface(); }  // 19
     virtual void RunFrame() {}  // 20
     virtual std::uint32_t GetIPCCallCount() { return {}; }  // 21
     virtual void SetWarningMessageHook(WarningHook) {}  // 22
     virtual bool BShutdownIfAllPipesClosed() { return {}; }  // 23
     virtual void * GetISteamHTTP(Handle, Handle, const char *);  // 24
-    virtual void * GetISteamUnifiedMessages(Handle, Handle, const char *) { return {}; }  // 25
-    virtual void * GetISteamController(Handle, Handle, const char *) { return {}; }  // 26
+    virtual void * GetISteamUnifiedMessages(Handle, Handle, const char *) { return stub_interface(); }  // 25
+    virtual void * GetISteamController(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 26
     virtual void * GetISteamUGC(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 27
-    virtual void * GetISteamAppList(Handle, Handle, const char *) { return {}; }  // 28
-    virtual void * GetISteamMusic(Handle, Handle, const char *) { return {}; }  // 29
-    virtual void * GetISteamMusicRemote(Handle, Handle, const char *) { return {}; }  // 30
-    virtual void * GetISteamHTMLSurface(Handle, Handle, const char *) { return {}; }  // 31
+    virtual void * GetISteamAppList(Handle, Handle, const char *) { return stub_interface(); }  // 28
+    virtual void * GetISteamMusic(Handle, Handle, const char *) { return stub_interface(); }  // 29
+    virtual void * GetISteamMusicRemote(Handle, Handle, const char *) { return stub_interface(); }  // 30
+    virtual void * GetISteamHTMLSurface(Handle, Handle, const char *) { return stub_interface(); }  // 31
     virtual void Set_SteamAPI_CPostAPIResultInProcess(PostResultHook) {}  // 32
     virtual void Remove_SteamAPI_CPostAPIResultInProcess(PostResultHook) {}  // 33
     virtual void Set_SteamAPI_CCheckCallbackRegisteredInProcess(IsRegisteredHook) {}  // 34
     virtual void * GetISteamInventory(Handle, Handle, const char *);  // 35
-    virtual void * GetISteamVideo(Handle, Handle, const char *) { return {}; }  // 36
-    virtual void * GetISteamParentalSettings(Handle, Handle, const char *) { return {}; }  // 37
-    virtual void * GetISteamInput(Handle, Handle, const char *) { return {}; }  // 38
-    virtual void * GetISteamParties(Handle, Handle, const char *) { return {}; }  // 39
-    virtual void * GetISteamRemotePlay(Handle, Handle, const char *) { return {}; }  // 40
+    virtual void * GetISteamVideo(Handle, Handle, const char *) { return stub_interface(); }  // 36
+    virtual void * GetISteamParentalSettings(Handle, Handle, const char *) { return stub_interface(); }  // 37
+    virtual void * GetISteamInput(Handle, Handle, const char *) { return stub_interface(); }  // 38
+    virtual void * GetISteamParties(Handle, Handle, const char *) { return stub_interface(); }  // 39
+    virtual void * GetISteamRemotePlay(Handle, Handle, const char *) { return stub_interface(); }  // 40
 };
 
 }  // namespace steam

@@ -76,6 +76,7 @@ constexpr Version stats[] = {{"STEAMUSERSTATS_INTERFACE_VERSION011", instance<Us
 constexpr Version networking[] = {{"SteamNetworking005", instance<Networking005>}};
 constexpr Version remote[] = {{"STEAMREMOTESTORAGE_INTERFACE_VERSION012", instance<RemoteStorage012>}};
 constexpr Version ugc[] = {{"STEAMUGC_INTERFACE_VERSION005", instance<UGC005>}};
+constexpr Version controllers[] = {{"SteamController003", instance<Controller003>}};
 constexpr Version coordinator[] = {{"SteamGameCoordinator001", instance<Coordinator001>}};
 
 void *gamesearch_instance(Handle) { return stub_interface(); }
@@ -206,6 +207,12 @@ void *Client020::GetISteamUGC(Handle user, Handle pipe, const char *version) {
     trace_named("client ugc20", version, result);
     return result;
 }
+
+#define CLIENT_CONTROLLER_METHODS(Type)     void *Type::GetISteamController(Handle user, Handle pipe, const char *version) {         void *result = valid_handle(pipe) ? exact(controllers, user, version) : nullptr;         trace_named("client controller", version, result);         return result;     }
+
+CLIENT_CONTROLLER_METHODS(Client017)
+CLIENT_CONTROLLER_METHODS(Client020)
+#undef CLIENT_CONTROLLER_METHODS
 
 #define USER_METHODS(Type) \
     Handle Type::GetHSteamUser() { return enabled() ? local_handle : 0; } \
