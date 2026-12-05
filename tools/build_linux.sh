@@ -19,7 +19,7 @@ echo "== protobuf 2.3.0 (modern ABI rebuild) =="
   mkdir -p thirdparty/protobuf-2.3.0/build-linux32
   (
     cd thirdparty/protobuf-2.3.0/build-linux32 &&
-    ../configure CC=gcc CXX=g++ CFLAGS='-m32 -O2' CXXFLAGS='-m32 -O2' LDFLAGS='-m32' || exit 1
+    ../configure CC="${CC:-gcc}" CXX="${CXX:-g++}" CFLAGS='-m32 -O2' CXXFLAGS='-m32 -O2' LDFLAGS='-m32' || exit 1
     sed -i 's/\r$//' libtool 2>/dev/null || true
     # Old automake bootstraps miss dependency placeholders on clean trees.
     find . -name Makefile -print0 | while IFS= read -r -d '' mk; do
