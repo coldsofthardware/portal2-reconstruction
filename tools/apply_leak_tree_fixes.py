@@ -10,6 +10,27 @@ if len(sys.argv) != 2:
 root = Path(sys.argv[1])
 
 
+def normalize_lf(path):
+    data = path.read_bytes()
+    if b'\0' in data:
+        return
+    fixed = data.replace(b'\r\n', b'\n').replace(b'\r', b'\n')
+    if fixed != data:
+        path.write_bytes(fixed)
+
+
+# The public source mirror is often checked out with CRLF line endings. C++
+# compilers tolerate that, but the protobuf autoconf/libtool scripts do not.
+# Normalize only text files before configure can generate a CRLF libtool.
+for script in root.joinpath('thirdparty/protobuf-2.3.0').rglob('*'):
+    if script.is_file():
+        normalize_lf(script)
+for script_name in ('devtools/gendbg.sh',):
+    script = root / script_name
+    if script.is_file():
+        normalize_lf(script)
+
+
 def replace_once(relative, old, new):
     path = root / relative
     if not path.is_file():
