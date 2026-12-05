@@ -12,6 +12,9 @@ cd "$SOURCE_ROOT" || exit 1
 mkdir -p /tmp/portal2-linux-build-logs lib/common/linux32 lib/public/linux32 lib/public lib/hammer/linux32 game/bin
 export VALVE_NO_AUTO_P4=1
 
+echo "== leak-tree reconstruction fixes =="
+python3 "$(dirname "$0")/apply_leak_tree_fixes.py" "$SOURCE_ROOT"
+
 echo "== protobuf 2.3.0 (modern ABI rebuild) =="
   mkdir -p thirdparty/protobuf-2.3.0/build-linux32
   (
