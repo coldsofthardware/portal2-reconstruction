@@ -566,3 +566,4 @@ overlay/vphysics/wscript
 overlay/vphysics/xbox/xbox.def
 overlay/engine/audio/private/snd_op_sys/sos_system.cpp
 overlay/game/client/portal2/gameui/portal2/vingamemainmenu.cpp
+overlay/vgui2/vgui_controls/richtext.cpp
