@@ -4,6 +4,7 @@
 #include "vtables.hpp"
 
 #include <array>
+#include <cstdio>
 #include <cstdlib>
 #include <string_view>
 
@@ -12,6 +13,33 @@ namespace {
 
 bool flag(const char *name) {
     return platform::environment(name) == "1";
+}
+
+void trace_line(const char *text) {
+    if (!flag("STEAM_FAKE_TRACE"))
+        return;
+    if (FILE *file = std::fopen("steam_fake_trace.log", "a")) {
+        std::fprintf(file, "%s\n", text);
+        std::fclose(file);
+    }
+}
+
+void trace_named(const char *name, const char *version, void *result) {
+    if (!flag("STEAM_FAKE_TRACE"))
+        return;
+    if (FILE *file = std::fopen("steam_fake_trace.log", "a")) {
+        std::fprintf(file, "%s version=%s result=%p\n", name, version ? version : "(null)", result);
+        std::fclose(file);
+    }
+}
+
+void trace_interface(const char *version) {
+    if (!flag("STEAM_FAKE_TRACE"))
+        return;
+    if (FILE *file = std::fopen("steam_fake_trace.log", "a")) {
+        std::fprintf(file, "iface %s\n", version ? version : "(null)");
+        std::fclose(file);
+    }
 }
 
 bool valid_handle(Handle handle) {
@@ -47,7 +75,13 @@ constexpr Version matchmaking[] = {{"SteamMatchMaking009", instance<Matchmaking0
 constexpr Version stats[] = {{"STEAMUSERSTATS_INTERFACE_VERSION011", instance<UserStats011>}};
 constexpr Version networking[] = {{"SteamNetworking005", instance<Networking005>}};
 constexpr Version remote[] = {{"STEAMREMOTESTORAGE_INTERFACE_VERSION012", instance<RemoteStorage012>}};
+constexpr Version ugc[] = {{"STEAMUGC_INTERFACE_VERSION005", instance<UGC005>}};
 constexpr Version coordinator[] = {{"SteamGameCoordinator001", instance<Coordinator001>}};
+
+void *gamesearch_instance(Handle) { return stub_interface(); }
+constexpr Version gamesearch[] = {{"SteamMatchGameSearch001", gamesearch_instance}};
+constexpr Version gamestats[] = {{"SteamGameStats001", instance<GameStats001>}};
+constexpr Version matchmakingservers[] = {{"SteamMatchMakingServers002", gamesearch_instance}};
 
 template <std::size_t N>
 void *exact(const Version (&versions)[N], Handle user, const char *version) {
@@ -81,50 +115,97 @@ bool enabled() { return flag("STEAM_FAKE_INTERFACES"); }
 
 bool logged_on() { return enabled() && flag("STEAM_FAKE_LOGGED_ON"); }
 
-void *client() { return create_interface("SteamClient020"); }
+void *client() { return create_interface("SteamClient017"); }
 
 void *create_interface(const char *version) {
     return exact(clients, local_handle, version);
 }
 
 void *user_interface(Handle user, const char *version) {
-    return known(user, version, users, friends, utils, apps, matchmaking, stats, networking, coordinator, remote);
+    trace_interface(version);
+    return known(user, version, users, friends, utils, apps, matchmaking, stats, networking, coordinator, remote, ugc, gamesearch, gamestats, matchmakingservers);
 }
 
 #define CLIENT_METHODS(Type) \
     Handle Type::CreateSteamPipe() { return enabled() ? local_handle : 0; } \
     Handle Type::ConnectToGlobalUser(Handle pipe) { return enabled() && valid_handle(pipe) ? local_handle : 0; } \
     void *Type::GetISteamUser(Handle user, Handle pipe, const char *version) { \
+        trace_line("client user"); \
         return valid_handle(pipe) ? exact(users, user, version) : nullptr; \
     } \
     void *Type::GetISteamFriends(Handle user, Handle pipe, const char *version) { \
+        trace_line("client friends"); \
         return valid_handle(pipe) ? exact(friends, user, version) : nullptr; \
     } \
     void *Type::GetISteamUtils(Handle pipe, const char *version) { \
+        trace_line("client utils"); \
         return valid_handle(pipe) ? exact(utils, local_handle, version) : nullptr; \
     } \
     void *Type::GetISteamMatchmaking(Handle user, Handle pipe, const char *version) { \
+        trace_line("client matchmaking"); \
         return valid_handle(pipe) ? exact(matchmaking, user, version) : nullptr; \
     } \
     void *Type::GetISteamGenericInterface(Handle user, Handle pipe, const char *version) { \
+        trace_line("client generic"); \
         return valid_handle(pipe) ? user_interface(user, version) : nullptr; \
     } \
     void *Type::GetISteamUserStats(Handle user, Handle pipe, const char *version) { \
+        trace_line("client userstats"); \
         return valid_handle(pipe) ? exact(stats, user, version) : nullptr; \
     } \
     void *Type::GetISteamApps(Handle user, Handle pipe, const char *version) { \
+        trace_line("client apps"); \
         return valid_handle(pipe) ? exact(apps, user, version) : nullptr; \
     } \
     void *Type::GetISteamNetworking(Handle user, Handle pipe, const char *version) { \
+        trace_line("client networking"); \
         return valid_handle(pipe) ? exact(networking, user, version) : nullptr; \
     } \
     void *Type::GetISteamRemoteStorage(Handle user, Handle pipe, const char *version) { \
+        trace_line("client remote"); \
         return valid_handle(pipe) ? exact(remote, user, version) : nullptr; \
     }
 
 CLIENT_METHODS(Client017)
 CLIENT_METHODS(Client020)
 #undef CLIENT_METHODS
+
+constexpr Version gameservers[] = {{"SteamGameServer012", instance<GameServer012>}};
+constexpr Version gameserverstats[] = {{"SteamGameServerStats001", instance<GameServerStats001>}};
+
+#define CLIENT_GS_METHODS(Type) \
+    void *Type::GetISteamGameServer(Handle user, Handle pipe, const char *version) { \
+        void *result = valid_handle(pipe) ? exact(gameservers, user, version) : nullptr; \
+        trace_named("client gameserver", version, result); \
+        return result; \
+    } \
+    void *Type::GetISteamGameServerStats(Handle user, Handle pipe, const char *version) { \
+        void *result = valid_handle(pipe) ? exact(gameserverstats, user, version) : nullptr; \
+        trace_named("client gameserverstats", version, result); \
+        return result; \
+    }
+
+CLIENT_GS_METHODS(Client017)
+CLIENT_GS_METHODS(Client020)
+#undef CLIENT_GS_METHODS
+
+
+#define CLIENT_TRACE_STUB_METHODS(Type)     void *Type::GetISteamHTTP(Handle, Handle, const char *version) {         void *result = stub_interface();         trace_named("client http", version, result);         return result;     }     void *Type::GetISteamInventory(Handle, Handle, const char *version) {         void *result = stub_interface();         trace_named("client inventory", version, result);         return result;     }
+
+CLIENT_TRACE_STUB_METHODS(Client017)
+CLIENT_TRACE_STUB_METHODS(Client020)
+#undef CLIENT_TRACE_STUB_METHODS
+
+void *Client017::GetISteamUGC(Handle user, Handle pipe, const char *version) {
+    void *result = valid_handle(pipe) ? exact(ugc, user, version) : nullptr;
+    trace_named("client ugc17", version, result);
+    return result;
+}
+void *Client020::GetISteamUGC(Handle user, Handle pipe, const char *version) {
+    void *result = valid_handle(pipe) ? exact(ugc, user, version) : nullptr;
+    trace_named("client ugc20", version, result);
+    return result;
+}
 
 #define USER_METHODS(Type) \
     Handle Type::GetHSteamUser() { return enabled() ? local_handle : 0; } \

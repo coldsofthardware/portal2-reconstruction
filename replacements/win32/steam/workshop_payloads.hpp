@@ -82,6 +82,28 @@ struct Details {
     std::int32_t type;
     bool accepted;
 };
+struct VoteDetails {
+    std::int32_t result;
+    Id id;
+    std::int32_t votes_for;
+    std::int32_t votes_against;
+    std::int32_t reports;
+    float score;
+};
+struct UserVote {
+    std::int32_t result;
+    Id id;
+    std::int32_t vote;
+};
+struct WorkshopList {
+    std::int32_t result;
+    std::int32_t returned;
+    std::int32_t total;
+    Id ids[page_size];
+    float scores[page_size];
+    AppId app;
+    std::uint32_t start;
+};
 #pragma pack(pop)
 
 #if defined(_WIN32)
@@ -93,6 +115,9 @@ static_assert(sizeof(Action) == 24 && sizeof(ActionList) == 616);
 static_assert(sizeof(Download) == 296 && offsetof(Download, owner) == 288);
 static_assert(sizeof(Details) == 9760 && alignof(Details) == 8);
 static_assert(offsetof(Details, file) == 8160 && offsetof(Details, accepted) == 9752);
+static_assert(sizeof(VoteDetails) == 32 && offsetof(VoteDetails, score) == 28);
+static_assert(sizeof(UserVote) == 24 && offsetof(UserVote, vote) == 16);
+static_assert(sizeof(WorkshopList) == 624 && offsetof(WorkshopList, scores) == 416 && offsetof(WorkshopList, start) == 620);
 #else
 static_assert(sizeof(Mutation) == 12 && offsetof(Mutation, id) == 4);
 static_assert(sizeof(Publication) == 16 && offsetof(Publication, agreement) == 12);

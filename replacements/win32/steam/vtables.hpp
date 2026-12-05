@@ -2,7 +2,13 @@
 
 #include "abi.hpp"
 
+#ifdef SendMessage
+#undef SendMessage
+#endif
+
 namespace steam {
+
+void *stub_interface();
 
 // Only the ABI-visible address point and each method signature matter here.
 // These types deliberately have no virtual destructor.
@@ -43,7 +49,7 @@ struct Client017 {
     virtual Handle CreateLocalUser(Handle *, int) { return {}; }  // 3
     virtual void ReleaseUser(Handle, Handle) {}  // 4
     virtual void * GetISteamUser(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 5
-    virtual void * GetISteamGameServer(Handle, Handle, const char *) { return {}; }  // 6
+    virtual void * GetISteamGameServer(Handle, Handle, const char *);  // 6
     virtual void SetLocalIPBinding(std::uint32_t, std::uint16_t) {}  // 7
     virtual void * GetISteamFriends(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 8
     virtual void * GetISteamUtils(Handle hSteamPipe, const char *pchVersion);  // 9
@@ -51,7 +57,7 @@ struct Client017 {
     virtual void * GetISteamMatchmakingServers(Handle, Handle, const char *) { return {}; }  // 11
     virtual void * GetISteamGenericInterface(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 12
     virtual void * GetISteamUserStats(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 13
-    virtual void * GetISteamGameServerStats(Handle, Handle, const char *) { return {}; }  // 14
+    virtual void * GetISteamGameServerStats(Handle, Handle, const char *);  // 14
     virtual void * GetISteamApps(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 15
     virtual void * GetISteamNetworking(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 16
     virtual void * GetISteamRemoteStorage(Handle hSteamuser, Handle hSteamPipe, const char *pchVersion);  // 17
@@ -60,20 +66,19 @@ struct Client017 {
     virtual std::uint32_t GetIPCCallCount() { return {}; }  // 20
     virtual void SetWarningMessageHook(WarningHook) {}  // 21
     virtual bool BShutdownIfAllPipesClosed() { return {}; }  // 22
-    virtual void * GetISteamPS3OverlayRender() { return {}; }  // 23
-    virtual void * GetISteamHTTP(Handle, Handle, const char *) { return {}; }  // 24
-    virtual void * GetISteamUnifiedMessages(Handle, Handle, const char *) { return {}; }  // 25
-    virtual void * GetISteamController(Handle, Handle, const char *) { return {}; }  // 26
-    virtual void * GetISteamUGC(Handle, Handle, const char *) { return {}; }  // 27
-    virtual void * GetISteamAppList(Handle, Handle, const char *) { return {}; }  // 28
-    virtual void * GetISteamMusic(Handle, Handle, const char *) { return {}; }  // 29
-    virtual void * GetISteamMusicRemote(Handle, Handle, const char *) { return {}; }  // 30
-    virtual void * GetISteamHTMLSurface(Handle, Handle, const char *) { return {}; }  // 31
-    virtual void Set_SteamAPI_CPostAPIResultInProcess(PostResultHook) {}  // 32
-    virtual void Remove_SteamAPI_CPostAPIResultInProcess(PostResultHook) {}  // 33
-    virtual void Set_SteamAPI_CCheckCallbackRegisteredInProcess(IsRegisteredHook) {}  // 34
-    virtual void * GetISteamInventory(Handle, Handle, const char *) { return {}; }  // 35
-    virtual void * GetISteamVideo(Handle, Handle, const char *) { return {}; }  // 36
+    virtual void * GetISteamHTTP(Handle, Handle, const char *);  // 23
+    virtual void * GetISteamUnifiedMessages(Handle, Handle, const char *) { return {}; }  // 24
+    virtual void * GetISteamController(Handle, Handle, const char *) { return {}; }  // 25
+    virtual void * GetISteamUGC(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 26
+    virtual void * GetISteamAppList(Handle, Handle, const char *) { return {}; }  // 27
+    virtual void * GetISteamMusic(Handle, Handle, const char *) { return {}; }  // 28
+    virtual void * GetISteamMusicRemote(Handle, Handle, const char *) { return {}; }  // 29
+    virtual void * GetISteamHTMLSurface(Handle, Handle, const char *) { return {}; }  // 30
+    virtual void Set_SteamAPI_CPostAPIResultInProcess(PostResultHook) {}  // 31
+    virtual void Remove_SteamAPI_CPostAPIResultInProcess(PostResultHook) {}  // 32
+    virtual void Set_SteamAPI_CCheckCallbackRegisteredInProcess(IsRegisteredHook) {}  // 33
+    virtual void * GetISteamInventory(Handle, Handle, const char *);  // 34
+    virtual void * GetISteamVideo(Handle, Handle, const char *) { return {}; }  // 35
 };
 
 struct User018 {
@@ -242,9 +247,9 @@ struct Friends015 {
 };
 
 struct Coordinator001 {
-    virtual int SendMessage(std::uint32_t, const void *, std::uint32_t) { return 3; }  // 0
-    virtual bool IsMessageAvailable(std::uint32_t *) { return false; }  // 1
-    virtual int RetrieveMessage(std::uint32_t *, void *, std::uint32_t, std::uint32_t *) { return 1; }  // 2
+    virtual int SendMessage(std::uint32_t unMsgType, const void *pubData, std::uint32_t cubData);  // 0
+    virtual bool IsMessageAvailable(std::uint32_t *pcubMsgSize);  // 1
+    virtual int RetrieveMessage(std::uint32_t *punMsgType, void *pubDest, std::uint32_t cubDest, std::uint32_t *pcubMsgSize);  // 2
 };
 
 struct Matchmaking009 {
@@ -340,14 +345,14 @@ struct UserStats011 {
 };
 
 struct Networking005 {
-    virtual bool SendP2PPacket(SteamId, const void *, std::uint32_t, int, int) { return {}; }  // 0
-    virtual bool IsP2PPacketAvailable(std::uint32_t *, int) { return {}; }  // 1
-    virtual bool ReadP2PPacket(void *, std::uint32_t, std::uint32_t *, SteamId *, int) { return {}; }  // 2
-    virtual bool AcceptP2PSessionWithUser(SteamId) { return {}; }  // 3
-    virtual bool CloseP2PSessionWithUser(SteamId) { return {}; }  // 4
-    virtual bool CloseP2PChannelWithUser(SteamId, int) { return {}; }  // 5
-    virtual bool GetP2PSessionState(SteamId, P2PSessionState_t *) { return {}; }  // 6
-    virtual bool AllowP2PPacketRelay(bool) { return {}; }  // 7
+    virtual bool SendP2PPacket(SteamId, const void *, std::uint32_t, int, int);  // 0
+    virtual bool IsP2PPacketAvailable(std::uint32_t *, int);  // 1
+    virtual bool ReadP2PPacket(void *, std::uint32_t, std::uint32_t *, SteamId *, int);  // 2
+    virtual bool AcceptP2PSessionWithUser(SteamId);  // 3
+    virtual bool CloseP2PSessionWithUser(SteamId);  // 4
+    virtual bool CloseP2PChannelWithUser(SteamId, int);  // 5
+    virtual bool GetP2PSessionState(SteamId, P2PSessionState_t *);  // 6
+    virtual bool AllowP2PPacketRelay(bool);  // 7
     virtual std::uint32_t CreateListenSocket(int, std::uint32_t, std::uint16_t, bool) { return {}; }  // 8
     virtual std::uint32_t CreateP2PConnectionSocket(SteamId, int, int, bool) { return {}; }  // 9
     virtual std::uint32_t CreateConnectionSocket(std::uint32_t, std::uint16_t, int) { return {}; }  // 10
@@ -382,7 +387,7 @@ struct RemoteStorage012 {
     virtual int GetSyncPlatforms(const char *) { return {}; }  // 14
     virtual std::int32_t GetFileCount();  // 15
     virtual const char * GetFileNameAndSize(int iFile, std::int32_t *pnFileSizeInBytes);  // 16
-    virtual bool GetQuota(std::int32_t *, std::int32_t *) { return false; }  // 17
+    virtual bool GetQuota(std::int32_t *total, std::int32_t *available);  // 17
     virtual bool IsCloudEnabledForAccount() { return false; }  // 18
     virtual bool IsCloudEnabledForApp() { return false; }  // 19
     virtual void SetCloudEnabledForApp(bool) {}  // 20
@@ -392,13 +397,12 @@ struct RemoteStorage012 {
     virtual std::int32_t UGCRead(std::uint64_t hContent, void *pvData, std::int32_t cubDataToRead, std::uint32_t cOffset, int eAction);  // 24
     virtual std::int32_t GetCachedUGCCount();  // 25
     virtual std::uint64_t GetCachedUGCHandle(std::int32_t iCachedContent);  // 26
-    virtual void GetFileListFromServer();  // 27
-    virtual bool FileFetch(const char *) { return false; }  // 28
-    virtual bool FilePersist(const char *) { return false; }  // 29
-    virtual bool SynchronizeToClient();  // 30
-    virtual bool SynchronizeToServer();  // 31
-    virtual bool ResetFileRequestState();  // 32
-    virtual Call PublishWorkshopFile(const char *pchFile, const char *pchPreviewFile, AppId nConsumerAppId, const char *pchTitle, const char *pchDescription, int eVisibility, StringArray *pTags, int eWorkshopFileType);  // 33
+    // The six legacy file-sync methods (GetFileListFromServer, FileFetch,
+    // FilePersist, SynchronizeToClient, SynchronizeToServer,
+    // ResetFileRequestState) are guarded by #if defined(_PS3) ||
+    // defined(_SERVER) in the retail header and are absent from the client
+    // vtable. Including them here shifts every workshop slot by six.
+    virtual Call PublishWorkshopFile(const char *pchFile, const char *pchPreviewFile, AppId nConsumerAppId, const char *pchTitle, const char *pchDescription, int eVisibility, StringArray *pTags, int eWorkshopFileType);  // 27
     virtual std::uint64_t CreatePublishedFileUpdateRequest(std::uint64_t unPublishedFileId);  // 34
     virtual bool UpdatePublishedFileFile(std::uint64_t updateHandle, const char *pchFile);  // 35
     virtual bool UpdatePublishedFilePreviewFile(std::uint64_t updateHandle, const char *pchPreviewFile);  // 36
@@ -414,14 +418,14 @@ struct RemoteStorage012 {
     virtual Call EnumerateUserSubscribedFiles(std::uint32_t unStartIndex);  // 46
     virtual Call UnsubscribePublishedFile(std::uint64_t unPublishedFileId);  // 47
     virtual bool UpdatePublishedFileSetChangeDescription(std::uint64_t updateHandle, const char *pchChangeDescription);  // 48
-    virtual Call GetPublishedItemVoteDetails(std::uint64_t) { return {}; }  // 49
-    virtual Call UpdateUserPublishedItemVote(std::uint64_t, bool) { return {}; }  // 50
-    virtual Call GetUserPublishedItemVoteDetails(std::uint64_t) { return {}; }  // 51
-    virtual Call EnumerateUserSharedWorkshopFiles(SteamId, std::uint32_t, StringArray *, StringArray *) { return {}; }  // 52
+    virtual Call GetPublishedItemVoteDetails(std::uint64_t unPublishedFileId);  // 49
+    virtual Call UpdateUserPublishedItemVote(std::uint64_t unPublishedFileId, bool bVoteUp);  // 50
+    virtual Call GetUserPublishedItemVoteDetails(std::uint64_t unPublishedFileId);  // 51
+    virtual Call EnumerateUserSharedWorkshopFiles(SteamId steamId, std::uint32_t unStartIndex, StringArray *pRequiredTags, StringArray *pExcludedTags);  // 52
     virtual Call PublishVideo(int, const char *, const char *, const char *, AppId, const char *, const char *, int, StringArray *) { return {}; }  // 53
     virtual Call SetUserPublishedFileAction(std::uint64_t unPublishedFileId, int eAction);  // 54
     virtual Call EnumeratePublishedFilesByUserAction(int eAction, std::uint32_t unStartIndex);  // 55
-    virtual Call EnumeratePublishedWorkshopFiles(int, std::uint32_t, std::uint32_t, std::uint32_t, StringArray *, StringArray *) { return {}; }  // 56
+    virtual Call EnumeratePublishedWorkshopFiles(int eEnumerationType, std::uint32_t unStartIndex, std::uint32_t unCount, std::uint32_t unDays, StringArray *pTags, StringArray *pUserTags);  // 56
     virtual Call UGCDownloadToLocation(std::uint64_t, const char *, std::uint32_t) { return {}; }  // 57
 };
 
@@ -612,6 +616,128 @@ struct Utils010 {
     virtual bool DismissFloatingGamepadTextInput() { return {}; }  // 37
 };
 
+struct GameStats001 {
+    virtual Call GetNewSession(std::int8_t account_type, std::uint64_t account_id, std::int32_t app, std::uint32_t time_started);  // 0
+    virtual Call EndSession(std::uint64_t session, std::uint32_t time_ended, int reason);  // 1
+    virtual std::int32_t AddSessionAttributeInt(std::uint64_t, const char *, std::int32_t) { return 1; }  // 2
+    virtual std::int32_t AddSessionAttributeString(std::uint64_t, const char *, const char *) { return 1; }  // 3
+    virtual std::int32_t AddSessionAttributeFloat(std::uint64_t, const char *, float) { return 1; }  // 4
+    virtual std::int32_t AddNewRow(std::uint64_t *row, std::uint64_t session, const char *table);  // 5
+    virtual std::int32_t CommitRow(std::uint64_t) { return 1; }  // 6
+    virtual std::int32_t CommitOutstandingRows(std::uint64_t) { return 1; }  // 7
+    virtual std::int32_t AddRowAttributeInt(std::uint64_t, const char *, std::int32_t) { return 1; }  // 8
+    virtual std::int32_t AddRowAtributeString(std::uint64_t, const char *, const char *) { return 1; }  // 9
+    virtual std::int32_t AddRowAttributeFloat(std::uint64_t, const char *, float) { return 1; }  // 10
+    virtual std::int32_t AddSessionAttributeInt64(std::uint64_t, const char *, std::int64_t) { return 1; }  // 11
+    virtual std::int32_t AddRowAttributeInt64(std::uint64_t, const char *, std::int64_t) { return 1; }  // 12
+};
+struct UGC005 {
+    virtual std::uint64_t CreateQueryUserUGCRequest(std::uint32_t unAccountID, int eListType, int eMatchingUGCType, int eSortOrder, AppId nCreatorAppID, AppId nConsumerAppID, std::uint32_t unPage);  // 0
+    virtual std::uint64_t CreateQueryAllUGCRequest(int eQueryType, int eMatchingeMatchingUGCTypeFileType, AppId nCreatorAppID, AppId nConsumerAppID, std::uint32_t unPage);  // 1
+    virtual std::uint64_t CreateQueryUGCDetailsRequest(std::uint64_t *pvecPublishedFileID, std::uint32_t unNumPublishedFileIDs);  // 2
+    virtual Call SendQueryUGCRequest(std::uint64_t handle);  // 3
+    virtual bool GetQueryUGCResult(std::uint64_t handle, std::uint32_t index, void *pDetails);  // 4
+    virtual bool GetQueryUGCPreviewURL(std::uint64_t, std::uint32_t, char *, std::uint32_t) { return false; }  // 5
+    virtual bool GetQueryUGCMetadata(std::uint64_t, std::uint32_t, char *, std::uint32_t) { return false; }  // 6
+    virtual bool GetQueryUGCChildren(std::uint64_t, std::uint32_t, std::uint64_t *, std::uint32_t) { return false; }  // 7
+    virtual bool GetQueryUGCStatistic(std::uint64_t, std::uint32_t, int, std::uint32_t *) { return false; }  // 8
+    virtual std::uint32_t GetQueryUGCNumAdditionalPreviews(std::uint64_t, std::uint32_t) { return 0; }  // 9
+    virtual bool GetQueryUGCAdditionalPreview(std::uint64_t, std::uint32_t, std::uint32_t, char *, std::uint32_t, bool *) { return false; }  // 10
+    virtual bool ReleaseQueryUGCRequest(std::uint64_t handle);  // 11
+    virtual bool AddRequiredTag(std::uint64_t, const char *) { return true; }  // 12
+    virtual bool AddExcludedTag(std::uint64_t, const char *) { return true; }  // 13
+    virtual bool SetReturnLongDescription(std::uint64_t, bool) { return true; }  // 14
+    virtual bool SetReturnMetadata(std::uint64_t, bool) { return true; }  // 15
+    virtual bool SetReturnChildren(std::uint64_t, bool) { return true; }  // 16
+    virtual bool SetReturnAdditionalPreviews(std::uint64_t, bool) { return true; }  // 17
+    virtual bool SetReturnTotalOnly(std::uint64_t, bool) { return true; }  // 18
+    virtual bool SetAllowCachedResponse(std::uint64_t, std::uint32_t) { return true; }  // 19
+    virtual bool SetCloudFileNameFilter(std::uint64_t, const char *) { return true; }  // 20
+    virtual bool SetMatchAnyTag(std::uint64_t, bool) { return true; }  // 21
+    virtual bool SetSearchText(std::uint64_t, const char *) { return true; }  // 22
+    virtual bool SetRankedByTrendDays(std::uint64_t, std::uint32_t) { return true; }  // 23
+    virtual Call RequestUGCDetails(std::uint64_t, std::uint32_t) { return {}; }  // 24
+    virtual Call CreateItem(AppId, int) { return {}; }  // 25
+    virtual std::uint64_t StartItemUpdate(AppId, std::uint64_t) { return 0xffffffffffffffffull; }  // 26
+    virtual bool SetItemTitle(std::uint64_t, const char *) { return false; }  // 27
+    virtual bool SetItemDescription(std::uint64_t, const char *) { return false; }  // 28
+    virtual bool SetItemMetadata(std::uint64_t, const char *) { return false; }  // 29
+    virtual bool SetItemVisibility(std::uint64_t, int) { return false; }  // 30
+    virtual bool SetItemTags(std::uint64_t, const void *) { return false; }  // 31
+    virtual bool SetItemContent(std::uint64_t, const char *) { return false; }  // 32
+    virtual bool SetItemPreview(std::uint64_t, const char *) { return false; }  // 33
+    virtual Call SubmitItemUpdate(std::uint64_t, const char *) { return {}; }  // 34
+    virtual int GetItemUpdateProgress(std::uint64_t, std::uint64_t *, std::uint64_t *) { return 0; }  // 35
+    virtual Call AddItemToFavorites(AppId, std::uint64_t) { return {}; }  // 36
+    virtual Call RemoveItemFromFavorites(AppId, std::uint64_t) { return {}; }  // 37
+    virtual Call SubscribeItem(std::uint64_t nPublishedFileID);  // 38
+    virtual Call UnsubscribeItem(std::uint64_t nPublishedFileID);  // 39
+    virtual std::uint32_t GetNumSubscribedItems();  // 40
+    virtual std::uint32_t GetSubscribedItems(std::uint64_t *pvecPublishedFileID, std::uint32_t cMaxEntries);  // 41
+    virtual std::uint32_t GetItemState(std::uint64_t nPublishedFileID);  // 42
+    virtual bool GetItemInstallInfo(std::uint64_t nPublishedFileID, std::uint64_t *punSizeOnDisk, char *pchFolder, std::uint32_t cchFolderSize, std::uint32_t *punTimeStamp);  // 43
+    virtual bool GetItemDownloadInfo(std::uint64_t, std::uint64_t *, std::uint64_t *) { return false; }  // 44
+    virtual bool DownloadItem(std::uint64_t nPublishedFileID, bool bHighPriority);  // 45
+};
+struct GameServer012 {
+    virtual bool InitGameServer(std::uint32_t, std::uint16_t, std::uint16_t, std::uint32_t, AppId, const char *);  // 0
+    virtual void SetProduct(const char *) {}  // 1
+    virtual void SetGameDescription(const char *) {}  // 2
+    virtual void SetModDir(const char *) {}  // 3
+    virtual void SetDedicatedServer(bool) {}  // 4
+    virtual void LogOn(const char *) {}  // 5
+    virtual void LogOnAnonymous();  // 6
+    virtual void LogOff() {}  // 7
+    virtual bool BLoggedOn();  // 8
+    virtual bool BSecure() { return true; }  // 9
+    virtual SteamId GetSteamID();  // 10
+    virtual bool WasRestartRequested() { return false; }  // 11
+    virtual void SetMaxPlayerCount(int) {}  // 12
+    virtual void SetBotPlayerCount(int) {}  // 13
+    virtual void SetServerName(const char *) {}  // 14
+    virtual void SetMapName(const char *) {}  // 15
+    virtual void SetPasswordProtected(bool) {}  // 16
+    virtual void SetSpectatorPort(std::uint16_t) {}  // 17
+    virtual void SetSpectatorServerName(const char *) {}  // 18
+    virtual void ClearAllKeyValues() {}  // 19
+    virtual void SetKeyValue(const char *, const char *) {}  // 20
+    virtual void SetGameTags(const char *) {}  // 21
+    virtual void SetGameData(const char *) {}  // 22
+    virtual void SetRegion(const char *) {}  // 23
+    virtual bool SendUserConnectAndAuthenticate(std::uint32_t, const void *, std::uint32_t, SteamId *);  // 24
+    virtual SteamId CreateUnauthenticatedUserConnection();  // 25
+    virtual void SendUserDisconnect(SteamId) {}  // 26
+    virtual bool BUpdateUserData(SteamId, const char *, std::uint32_t) { return true; }  // 27
+    virtual Handle GetAuthSessionTicket(void *, int, std::uint32_t *);  // 28
+    virtual int BeginAuthSession(const void *, int, SteamId);  // 29
+    virtual void EndAuthSession(SteamId) {}  // 30
+    virtual void CancelAuthTicket(Handle) {}  // 31
+    virtual int UserHasLicenseForApp(SteamId, AppId) { return 0; }  // 32
+    virtual bool RequestUserGroupStatus(SteamId, SteamId) { return false; }  // 33
+    virtual void GetGameplayStats() {}  // 34
+    virtual Call GetServerReputation() { return {}; }  // 35
+    virtual std::uint32_t GetPublicIP() { return 0x7f000001; }  // 36
+    virtual bool HandleIncomingPacket(const void *, int, std::uint32_t, std::uint16_t) { return false; }  // 37
+    virtual int GetNextOutgoingPacket(void *, int, std::uint32_t *, std::uint16_t *) { return 0; }  // 38
+    virtual void EnableHeartbeats(bool) {}  // 39
+    virtual void SetHeartbeatInterval(int) {}  // 40
+    virtual void ForceHeartbeat() {}  // 41
+    virtual Call AssociateWithClan(SteamId) { return {}; }  // 42
+    virtual Call ComputeNewPlayerCompatibility(SteamId) { return {}; }  // 43
+};
+struct GameServerStats001 {
+    virtual Call RequestUserStats(SteamId) { return {}; }  // 0
+    virtual bool GetUserStatInt(SteamId, const char *, std::int32_t *) { return false; }  // 1
+    virtual bool GetUserStatFloat(SteamId, const char *, float *) { return false; }  // 2
+    virtual bool GetUserAchievement(SteamId, const char *, bool *) { return false; }  // 3
+    virtual bool SetUserStatInt(SteamId, const char *, std::int32_t) { return true; }  // 4
+    virtual bool SetUserStatFloat(SteamId, const char *, float) { return true; }  // 5
+    virtual bool UpdateUserAvgRateStat(SteamId, const char *, float, double) { return true; }  // 6
+    virtual bool SetUserAchievement(SteamId, const char *) { return true; }  // 7
+    virtual bool ClearUserAchievement(SteamId, const char *) { return true; }  // 8
+    virtual Call StoreUserStats(SteamId) { return {}; }  // 9
+};
+
 struct Client020 {
     virtual Handle CreateSteamPipe();  // 0
     virtual bool BReleaseSteamPipe(Handle) { return {}; }  // 1
@@ -619,7 +745,7 @@ struct Client020 {
     virtual Handle CreateLocalUser(Handle *, int) { return {}; }  // 3
     virtual void ReleaseUser(Handle, Handle) {}  // 4
     virtual void * GetISteamUser(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 5
-    virtual void * GetISteamGameServer(Handle, Handle, const char *) { return {}; }  // 6
+    virtual void * GetISteamGameServer(Handle, Handle, const char *);  // 6
     virtual void SetLocalIPBinding(std::uint32_t, std::uint16_t) {}  // 7
     virtual void * GetISteamFriends(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 8
     virtual void * GetISteamUtils(Handle hSteamPipe, const char *pchVersion);  // 9
@@ -627,7 +753,7 @@ struct Client020 {
     virtual void * GetISteamMatchmakingServers(Handle, Handle, const char *) { return {}; }  // 11
     virtual void * GetISteamGenericInterface(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 12
     virtual void * GetISteamUserStats(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 13
-    virtual void * GetISteamGameServerStats(Handle, Handle, const char *) { return {}; }  // 14
+    virtual void * GetISteamGameServerStats(Handle, Handle, const char *);  // 14
     virtual void * GetISteamApps(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 15
     virtual void * GetISteamNetworking(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 16
     virtual void * GetISteamRemoteStorage(Handle hSteamuser, Handle hSteamPipe, const char *pchVersion);  // 17
@@ -637,10 +763,10 @@ struct Client020 {
     virtual std::uint32_t GetIPCCallCount() { return {}; }  // 21
     virtual void SetWarningMessageHook(WarningHook) {}  // 22
     virtual bool BShutdownIfAllPipesClosed() { return {}; }  // 23
-    virtual void * GetISteamHTTP(Handle, Handle, const char *) { return {}; }  // 24
+    virtual void * GetISteamHTTP(Handle, Handle, const char *);  // 24
     virtual void * GetISteamUnifiedMessages(Handle, Handle, const char *) { return {}; }  // 25
     virtual void * GetISteamController(Handle, Handle, const char *) { return {}; }  // 26
-    virtual void * GetISteamUGC(Handle, Handle, const char *) { return {}; }  // 27
+    virtual void * GetISteamUGC(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 27
     virtual void * GetISteamAppList(Handle, Handle, const char *) { return {}; }  // 28
     virtual void * GetISteamMusic(Handle, Handle, const char *) { return {}; }  // 29
     virtual void * GetISteamMusicRemote(Handle, Handle, const char *) { return {}; }  // 30
@@ -648,7 +774,7 @@ struct Client020 {
     virtual void Set_SteamAPI_CPostAPIResultInProcess(PostResultHook) {}  // 32
     virtual void Remove_SteamAPI_CPostAPIResultInProcess(PostResultHook) {}  // 33
     virtual void Set_SteamAPI_CCheckCallbackRegisteredInProcess(IsRegisteredHook) {}  // 34
-    virtual void * GetISteamInventory(Handle, Handle, const char *) { return {}; }  // 35
+    virtual void * GetISteamInventory(Handle, Handle, const char *);  // 35
     virtual void * GetISteamVideo(Handle, Handle, const char *) { return {}; }  // 36
     virtual void * GetISteamParentalSettings(Handle, Handle, const char *) { return {}; }  // 37
     virtual void * GetISteamInput(Handle, Handle, const char *) { return {}; }  // 38

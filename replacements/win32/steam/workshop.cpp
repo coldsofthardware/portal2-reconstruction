@@ -1,26 +1,22 @@
 #include "storage.hpp"
-#include "platform/files.hpp"
-#include "platform/windows.hpp"
 
 #include "async.hpp"
 #include "vtables.hpp"
 #include "workshop_payloads.hpp"
+#include "platform/files.hpp"
+#include "platform/windows.hpp"
 
 #include <algorithm>
 #include <array>
 #include <charconv>
 #include <cstdlib>
+#include <cstdio>
 #include <ctime>
-#include <fcntl.h>
 #include <fstream>
 #include <map>
 #include <mutex>
 #include <sstream>
 #include <string>
-#if !defined(_WIN32)
-#include <sys/file.h>
-#include <unistd.h>
-#endif
 #include <vector>
 
 namespace steam {
@@ -57,63 +53,42 @@ Downloads &current_downloads() {
     return downloads[fs::current_path()];
 }
 
+bool tracing() {
+    static const bool enabled = std::getenv("STEAM_FAKE_TRACE") != nullptr;
+    return enabled;
+}
+
+#define TRACE(...)                                     \
+    do {                                               \
+        if (tracing()) {                               \
+            std::fprintf(stderr, "[steam] " __VA_ARGS__); \
+            std::fputc('\n', stderr);                  \
+        }                                              \
+    } while (0)
+
 class StoreLock {
 public:
     StoreLock() {
+        const fs::path path = workshop_root / "store.lock";
         std::error_code error;
         fs::create_directories(workshop_root, error);
-        if (error)
-            return;
-#if defined(_WIN32)
-        const auto path = fs::weakly_canonical(workshop_root, error);
-        if (error || fs::is_symlink(fs::symlink_status(workshop_root, error)))
-            return;
-        std::uint64_t hash = 14695981039346656037ULL;
-        for (wchar_t c : path.native()) {
-            const auto folded = c >= L'A' && c <= L'Z' ? c + (L'a' - L'A') : c;
-            hash = (hash ^ folded) * 1099511628211ULL;
-        }
-        const auto name = L"Local\\portal2-workshop-" + std::to_wstring(hash);
-        mutex_ = CreateMutexW(nullptr, FALSE, name.c_str());
-        if (mutex_) {
-            const auto result = WaitForSingleObject(mutex_, INFINITE);
-            if (result != WAIT_OBJECT_0 && result != WAIT_ABANDONED) {
-                CloseHandle(mutex_);
-                mutex_ = nullptr;
-            }
-        }
-#else
-        fd_ = open(workshop_root.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
-        if (fd_ >= 0 && flock(fd_, LOCK_EX) == -1) {
-            close(fd_);
-            fd_ = -1;
-        }
-#endif
+        handle_ = CreateFileW(path.c_str(), GENERIC_READ | GENERIC_WRITE,
+                              FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                              nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (handle_ != INVALID_HANDLE_VALUE)
+            locked_ = LockFileEx(handle_, LOCKFILE_EXCLUSIVE_LOCK, 0, 1, 0, &overlapped_) != 0;
     }
     ~StoreLock() {
-#if defined(_WIN32)
-        if (mutex_) {
-            ReleaseMutex(mutex_);
-            CloseHandle(mutex_);
-        }
-#else
-        if (fd_ >= 0)
-            close(fd_);
-#endif
+        if (locked_)
+            UnlockFileEx(handle_, 0, 1, 0, &overlapped_);
+        if (handle_ != INVALID_HANDLE_VALUE)
+            CloseHandle(handle_);
     }
-    explicit operator bool() const {
-#if defined(_WIN32)
-        return mutex_ != nullptr;
-#else
-        return fd_ >= 0;
-#endif
-    }
+    explicit operator bool() const { return locked_; }
 private:
-#if defined(_WIN32)
-    HANDLE mutex_ = nullptr;
-#else
-    int fd_ = -1;
-#endif
+    HANDLE handle_ = INVALID_HANDLE_VALUE;
+    OVERLAPPED overlapped_{};
+    bool locked_ = false;
 };
 
 class StagingDirectory {
@@ -121,10 +96,10 @@ public:
     explicit StagingDirectory(const fs::path &parent) {
         std::error_code error;
         fs::create_directories(parent, error);
-        if (error)
-            return;
-        if (auto path = platform::make_temp_directory(parent))
-            path_ = std::move(*path);
+        if (!error) {
+            if (auto path = platform::make_temp_directory(parent))
+                path_ = std::move(*path);
+        }
     }
     ~StagingDirectory() {
         std::error_code error;
@@ -132,7 +107,6 @@ public:
             fs::remove_all(path_, error);
     }
     const fs::path &path() const { return path_; }
-    void keep() { path_.clear(); }
     explicit operator bool() const { return !path_.empty(); }
 private:
     fs::path path_;
@@ -345,6 +319,27 @@ bool text_change(Id handle, const char *key, const char *value, std::size_t capa
     });
 }
 
+bool move_directory(const fs::path &from, const fs::path &to) {
+    return MoveFileW(from.c_str(), to.c_str()) != 0;
+}
+
+// Windows has no renameat2 directory exchange. The store lock serializes this
+// host-local replacement; rollback restores the original if the second move fails.
+bool exchange_directory(const fs::path &staged, const fs::path &path) {
+    const fs::path backup = path.parent_path() / (path.filename().wstring() + L".replace-old");
+    std::error_code error;
+    fs::remove_all(backup, error);
+    if (!MoveFileW(path.c_str(), backup.c_str()))
+        return false;
+    if (!MoveFileW(staged.c_str(), path.c_str())) {
+        MoveFileW(backup.c_str(), path.c_str());
+        return false;
+    }
+    fs::remove_all(backup, error);
+    return true;
+}
+
+
 bool replace_item(const Update &update, Metadata metadata) {
     const auto path = item_path(update.item);
     StagingDirectory staged(path.parent_path());
@@ -366,27 +361,7 @@ bool replace_item(const Update &update, Metadata metadata) {
     metadata["updated"] = std::to_string(now());
     if (!save_metadata(target / "meta", metadata))
         return false;
-#if defined(_WIN32)
-    // Windows cannot exchange two populated directories. Keep the previous
-    // version under the store lock until the staged directory is installed.
-    StagingDirectory backup(path.parent_path());
-    if (!backup)
-        return false;
-    const auto previous = backup.path() / "previous";
-    std::error_code error;
-    fs::rename(path, previous, error);
-    if (error)
-        return false;
-    fs::rename(target, path, error);
-    if (!error)
-        return true;
-    fs::rename(previous, path, error);
-    if (error)
-        backup.keep();
-    return false;
-#else
-    return renameat2(AT_FDCWD, target.c_str(), AT_FDCWD, path.c_str(), RENAME_EXCHANGE) == 0;
-#endif
+    return exchange_directory(target, path);
 }
 
 }  // namespace
@@ -401,6 +376,7 @@ void storage::reset_updates() {
 Call RemoteStorage012::PublishWorkshopFile(const char *file, const char *preview, AppId app,
                                           const char *title, const char *description,
                                           int visibility, StringArray *tags, int type) {
+    TRACE("PublishWorkshopFile file=%s title=%s", file ? file : "(null)", title ? title : "(null)");
     return respond<Publication>(1309, [&](Publication &reply) {
         const auto joined = join_tags(tags);
         if (!text_valid(file, 260) || !*file || !text_valid(preview, 260) || !*preview ||
@@ -423,13 +399,9 @@ Call RemoteStorage012::PublishWorkshopFile(const char *file, const char *preview
         if (!save_metadata(target / "meta", metadata))
             return;
         auto item = next_item();
-        if (item) {
-            std::error_code error;
-            fs::rename(target, item_path(*item), error);
-            if (!error) {
-                reply.result = ok;
-                reply.id = *item;
-            }
+        if (item && move_directory(target, item_path(*item))) {
+            reply.result = ok;
+            reply.id = *item;
         }
     });
 }
@@ -489,6 +461,7 @@ bool RemoteStorage012::UpdatePublishedFileSetChangeDescription(Id handle, const 
 }
 
 Call RemoteStorage012::CommitPublishedFileUpdate(Id handle) {
+    TRACE("CommitPublishedFileUpdate handle=%llu", static_cast<unsigned long long>(handle));
     return respond<Publication>(1316, [&](Publication &reply) {
         std::lock_guard lock(updates_mutex);
         auto entry = std::find_if(updates.begin(), updates.end(), [handle](const auto &update) {
@@ -511,6 +484,7 @@ Call RemoteStorage012::CommitPublishedFileUpdate(Id handle) {
 }
 
 Call RemoteStorage012::GetPublishedFileDetails(Id id, std::uint32_t) {
+    TRACE("GetPublishedFileDetails id=%llu", static_cast<unsigned long long>(id));
     return respond<Details>(1318, [&](Details &reply) {
         const auto path = item_path(id);
         reply.id = id;
@@ -548,6 +522,7 @@ Call RemoteStorage012::DeletePublishedFile(Id id) {
 }
 
 Call RemoteStorage012::EnumerateUserPublishedFiles(std::uint32_t start) {
+    TRACE("EnumerateUserPublishedFiles start=%u", start);
     return respond<List>(1312, [&](List &reply) {
         const auto ids = item_ids();
         reply.result = ok;
@@ -560,6 +535,7 @@ Call RemoteStorage012::EnumerateUserPublishedFiles(std::uint32_t start) {
 }
 
 Call RemoteStorage012::SubscribePublishedFile(Id id) {
+    TRACE("SubscribePublishedFile id=%llu", static_cast<unsigned long long>(id));
     return respond<Mutation>(1313, [&](Mutation &reply) {
         reply.id = id;
         if (!exists(id)) {
@@ -575,6 +551,7 @@ Call RemoteStorage012::SubscribePublishedFile(Id id) {
 }
 
 Call RemoteStorage012::EnumerateUserSubscribedFiles(std::uint32_t start) {
+    TRACE("EnumerateUserSubscribedFiles start=%u", start);
     return respond<DatedList>(1314, [&](DatedList &reply) {
         if (auto list = read_timeline("subscriptions"))
             dated_page(reply, start, *list);
@@ -582,6 +559,7 @@ Call RemoteStorage012::EnumerateUserSubscribedFiles(std::uint32_t start) {
 }
 
 Call RemoteStorage012::UnsubscribePublishedFile(Id id) {
+    TRACE("UnsubscribePublishedFile id=%llu", static_cast<unsigned long long>(id));
     return respond<Mutation>(1315, [&](Mutation &reply) {
         reply.id = id;
         if (auto list = read_timeline("subscriptions")) {
@@ -622,7 +600,115 @@ Call RemoteStorage012::EnumeratePublishedFilesByUserAction(int action, std::uint
     });
 }
 
+Call RemoteStorage012::GetPublishedItemVoteDetails(Id id) {
+    TRACE("GetPublishedItemVoteDetails id=%llu", (unsigned long long)id);
+    return respond<VoteDetails>(1320, [&](VoteDetails &reply) {
+        reply.id = id;
+        reply.result = exists(id) ? ok : not_found;
+        std::uint32_t vote = 0;
+        if (auto list = read_timeline("uservotes")) {
+            const auto found = list->find(id);
+            if (found != list->end())
+                vote = found->second;
+        }
+        reply.votes_for = vote == 1 ? 1 : 0;
+        reply.votes_against = vote == 2 ? 1 : 0;
+        reply.score = vote == 1 ? 1.0f : 0.5f;
+    });
+}
+
+Call RemoteStorage012::UpdateUserPublishedItemVote(Id id, bool up) {
+    TRACE("UpdateUserPublishedItemVote id=%llu up=%d", (unsigned long long)id, up ? 1 : 0);
+    return respond<Mutation>(1324, [&](Mutation &reply) {
+        reply.id = id;
+        if (!exists(id)) {
+            reply.result = not_found;
+            return;
+        }
+        if (auto list = read_timeline("uservotes")) {
+            (*list)[id] = up ? 1 : 2;
+            if (save_timeline("uservotes", *list))
+                reply.result = ok;
+        }
+    });
+}
+
+Call RemoteStorage012::GetUserPublishedItemVoteDetails(Id id) {
+    TRACE("GetUserPublishedItemVoteDetails id=%llu", (unsigned long long)id);
+    return respond<UserVote>(1325, [&](UserVote &reply) {
+        reply.id = id;
+        reply.result = exists(id) ? ok : not_found;
+        if (auto list = read_timeline("uservotes")) {
+            const auto found = list->find(id);
+            if (found != list->end())
+                reply.vote = found->second;
+        }
+    });
+}
+
+Call RemoteStorage012::EnumerateUserSharedWorkshopFiles(SteamId, std::uint32_t start, StringArray *, StringArray *) {
+    TRACE("EnumerateUserSharedWorkshopFiles start=%u", start);
+    return respond<List>(1326, [&](List &reply) {
+        const auto ids = item_ids();
+        reply.result = ok;
+        reply.total = ids.size();
+        if (start < ids.size()) {
+            reply.returned = std::min<std::size_t>(page_size, ids.size() - start);
+            std::copy_n(ids.data() + start, reply.returned, reply.ids);
+        }
+    });
+}
+
+Call RemoteStorage012::EnumeratePublishedWorkshopFiles(int, std::uint32_t start, std::uint32_t, std::uint32_t, StringArray *required, StringArray *) {
+    TRACE("EnumeratePublishedWorkshopFiles start=%u", start);
+    return respond<WorkshopList>(1319, [&](WorkshopList &reply) {
+        auto ids = item_ids();
+        if (required && required->strings && required->count > 0) {
+            std::vector<Id> filtered;
+            for (const auto id : ids) {
+                auto metadata = read_metadata(item_path(id) / "meta");
+                if (!metadata)
+                    continue;
+                const std::string tags{field(*metadata, "tags")};
+                bool matches = true;
+                for (std::int32_t index = 0; index < required->count; ++index) {
+                    const char *need = required->strings[index];
+                    if (!need || !*need)
+                        continue;
+                    if (tags.find(need) == std::string::npos) {
+                        matches = false;
+                        break;
+                    }
+                }
+                if (matches)
+                    filtered.push_back(id);
+            }
+            ids = std::move(filtered);
+        }
+        std::map<Id, std::uint32_t> updated;
+        for (const auto id : ids) {
+            std::uint32_t stamp = 0;
+            if (auto metadata = read_metadata(item_path(id) / "meta"))
+                stamp = static_cast<std::uint32_t>(std::strtoul(std::string(field(*metadata, "updated")).c_str(), nullptr, 10));
+            updated[id] = stamp;
+        }
+        std::sort(ids.begin(), ids.end(), [&](Id a, Id b) { return updated[a] > updated[b]; });
+        reply.result = ok;
+        reply.total = ids.size();
+        reply.app = app_id;
+        reply.start = start;
+        if (start < ids.size()) {
+            reply.returned = std::min<std::size_t>(page_size, ids.size() - start);
+            for (std::size_t index = 0; index < static_cast<std::size_t>(reply.returned); ++index) {
+                reply.ids[index] = ids[start + index];
+                reply.scores[index] = 0.5f;
+            }
+        }
+    });
+}
+
 Call RemoteStorage012::UGCDownload(Id id, std::uint32_t) {
+    TRACE("UGCDownload id=%llu", (unsigned long long)id);
     return respond<Download>(1317, [&](Download &reply) {
         reply.file = id;
         const auto path = item_path(id);

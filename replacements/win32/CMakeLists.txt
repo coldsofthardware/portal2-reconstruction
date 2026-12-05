@@ -46,12 +46,13 @@ add_library(win32_files STATIC platform/files.cpp)
 target_include_directories(win32_files PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 
 set(steam_sources
-    steam/async.cpp steam/exports.cpp steam/interfaces.cpp steam/remote.cpp
-    steam/matchmaking.cpp steam/stats.cpp steam/workshop.cpp)
+    steam/async.cpp steam/coordinator.cpp steam/exports.cpp steam/gameserver.cpp
+    steam/gamestats.cpp steam/interfaces.cpp steam/matchmaking.cpp steam/networking.cpp
+    steam/remote.cpp steam/stats.cpp steam/stubs.cpp steam/ugc.cpp steam/workshop.cpp)
 add_library(steam_objects OBJECT ${steam_sources})
 target_include_directories(steam_objects PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" steam)
 add_library(steam_api SHARED $<TARGET_OBJECTS:steam_objects> steam/win32.def)
-target_link_libraries(steam_api PRIVATE win32_files)
+target_link_libraries(steam_api PRIVATE win32_files ws2_32)
 
 add_library(localize SHARED localize/localize.cpp localize/text.cpp localize/win32.def)
 target_include_directories(localize PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
@@ -72,6 +73,7 @@ if(BUILD_TESTING)
     endforeach()
     target_include_directories(steam_test PRIVATE steam)
     target_sources(steam_test PRIVATE $<TARGET_OBJECTS:steam_objects>)
+    target_link_libraries(steam_test PRIVATE ws2_32)
     add_test(NAME steam COMMAND steam_test $<TARGET_FILE:steam_api>)
     add_test(NAME localize COMMAND localize_test $<TARGET_FILE:localize>)
     add_test(NAME vaudio COMMAND vaudio_test $<TARGET_FILE:vaudio_speex> --decode-golden)

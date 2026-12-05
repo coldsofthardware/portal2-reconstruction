@@ -123,25 +123,6 @@ std::vector<std::string> cloud_files() {
     return files;
 }
 
-struct SyncStatus {
-    AppId app;
-    std::int32_t result;
-};
-struct SyncComplete {
-    AppId app;
-    std::int32_t result;
-    std::int32_t transferred;
-};
-static_assert(sizeof(SyncStatus) == 8 && sizeof(SyncComplete) == 12);
-
-bool sync(int callback) {
-    auto event = async::Event::broadcast(callback);
-    if (!event)
-        return false;
-    event->publish(SyncComplete{app_id, 1, 0});
-    return true;
-}
-
 }  // namespace
 
 bool RemoteStorage012::FileWrite(const char *name, const void *data, std::int32_t size) {
@@ -203,13 +184,21 @@ const char *RemoteStorage012::GetFileNameAndSize(int index, std::int32_t *size) 
     return name.c_str();
 }
 
-void RemoteStorage012::GetFileListFromServer() {
-    if (auto event = async::Event::broadcast(1305))
-        event->publish(SyncStatus{app_id, 1});
+bool RemoteStorage012::GetQuota(std::int32_t *total, std::int32_t *available) {
+    constexpr std::int64_t capacity = 100ll * 1024 * 1024;
+    std::int64_t used = 0;
+    std::error_code error;
+    for (storage::fs::recursive_directory_iterator directory(storage::cloud_root, error), end;
+         !error && directory != end; directory.increment(error)) {
+        if (storage::regular_file(directory->path()))
+            used += static_cast<std::int64_t>(storage::fs::file_size(directory->path(), error));
+    }
+    const std::int64_t remaining = capacity - used;
+    if (total)
+        *total = static_cast<std::int32_t>(capacity);
+    if (available)
+        *available = static_cast<std::int32_t>(remaining < 0 ? 0 : remaining);
+    return true;
 }
-
-bool RemoteStorage012::SynchronizeToClient() { return sync(1301); }
-bool RemoteStorage012::SynchronizeToServer() { return sync(1302); }
-bool RemoteStorage012::ResetFileRequestState() { return true; }
 
 }  // namespace steam
