@@ -1,7 +1,8 @@
 // Universal benign stub for interfaces the game only checks for non-null
 // presence during its all-or-nothing client initialization chain.
-// On x86 cdecl a single no-arg-shaped function body is ABI-compatible with
-// any signature: caller cleans the stack, eax=0 is the universal result.
+// This is presence-only: x86 virtual methods use callee cleanup, so invoking
+// any stubbed method with stack arguments corrupts the caller's stack. Add a
+// typed vtable before exposing an interface whose methods can actually run.
 #include "vtables.hpp"
 
 #include <array>
