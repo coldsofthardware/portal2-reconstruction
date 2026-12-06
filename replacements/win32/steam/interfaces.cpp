@@ -245,11 +245,5 @@ int Utils010::GetConnectedUniverse() { return enabled() ? 1 : 0; }
 std::uint32_t Utils007::GetAppID() { return enabled() ? app_id : 0; }
 std::uint32_t Utils010::GetAppID() { return enabled() ? app_id : 0; }
 
-const char *Friends015::GetPersonaName() { return ""; }
-const char *Friends017::GetPersonaName() { return ""; }
-const char *Friends015::GetFriendPersonaName(SteamId) { return ""; }
-const char *Friends017::GetFriendPersonaName(SteamId) { return ""; }
-int Friends015::GetPersonaState() { return logged_on() ? 1 : 0; }
-int Friends017::GetPersonaState() { return logged_on() ? 1 : 0; }
 
 }  // namespace steam

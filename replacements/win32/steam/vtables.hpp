@@ -21,12 +21,19 @@ using PostResultHook = void (*)(Call, void *, std::uint32_t, int);
 using IsRegisteredHook = bool (*)(int);
 
 
-struct FriendGameInfo_t;
 #if defined(_WIN32)
 #pragma pack(push, 8)
 #else
 #pragma pack(push, 4)
 #endif
+struct FriendGameInfo_t {
+    std::uint64_t m_gameID;
+    std::uint32_t m_unGameIP;
+    std::uint16_t m_usGamePort;
+    std::uint16_t m_usQueryPort;
+    std::uint64_t m_steamIDLobby;
+};
+static_assert(sizeof(FriendGameInfo_t) == 24);
 struct LeaderboardEntry_t {
     std::uint64_t m_steamIDUser;
     std::int32_t m_nGlobalRank;
@@ -210,12 +217,12 @@ struct Friends015 {
     virtual const char * GetPersonaName();  // 0
     virtual Call SetPersonaName(const char *) { return {}; }  // 1
     virtual int GetPersonaState();  // 2
-    virtual int GetFriendCount(int) { return {}; }  // 3
-    virtual SteamId GetFriendByIndex(int, int) { return {}; }  // 4
-    virtual int GetFriendRelationship(SteamId) { return {}; }  // 5
-    virtual int GetFriendPersonaState(SteamId) { return {}; }  // 6
+    virtual int GetFriendCount(int);  // 3
+    virtual SteamId GetFriendByIndex(int, int);  // 4
+    virtual int GetFriendRelationship(SteamId);  // 5
+    virtual int GetFriendPersonaState(SteamId);  // 6
     virtual const char * GetFriendPersonaName(SteamId steamIDFriend);  // 7
-    virtual bool GetFriendGamePlayed(SteamId, FriendGameInfo_t *) { return {}; }  // 8
+    virtual bool GetFriendGamePlayed(SteamId, FriendGameInfo_t *);  // 8
     virtual const char * GetFriendPersonaNameHistory(SteamId, int) { return {}; }  // 9
     virtual int GetFriendSteamLevel(SteamId) { return {}; }  // 10
     virtual const char * GetPlayerNickname(SteamId) { return {}; }  // 11
@@ -224,7 +231,7 @@ struct Friends015 {
     virtual const char * GetFriendsGroupName(std::int16_t) { return {}; }  // 14
     virtual int GetFriendsGroupMembersCount(std::int16_t) { return {}; }  // 15
     virtual void GetFriendsGroupMembersList(std::int16_t, SteamId *, int) {}  // 16
-    virtual bool HasFriend(SteamId, int) { return {}; }  // 17
+    virtual bool HasFriend(SteamId, int);  // 17
     virtual int GetClanCount() { return {}; }  // 18
     virtual SteamId GetClanByIndex(int) { return {}; }  // 19
     virtual const char * GetClanName(SteamId) { return {}; }  // 20
@@ -250,9 +257,9 @@ struct Friends015 {
     virtual int GetClanOfficerCount(SteamId) { return {}; }  // 40
     virtual SteamId GetClanOfficerByIndex(SteamId, int) { return {}; }  // 41
     virtual std::uint32_t GetUserRestrictions() { return {}; }  // 42
-    virtual bool SetRichPresence(const char *, const char *) { return {}; }  // 43
-    virtual void ClearRichPresence() {}  // 44
-    virtual const char * GetFriendRichPresence(SteamId, const char *) { return {}; }  // 45
+    virtual bool SetRichPresence(const char *, const char *);  // 43
+    virtual void ClearRichPresence();  // 44
+    virtual const char * GetFriendRichPresence(SteamId, const char *);  // 45
     virtual int GetFriendRichPresenceKeyCount(SteamId) { return {}; }  // 46
     virtual const char * GetFriendRichPresenceKeyByIndex(SteamId, int) { return {}; }  // 47
     virtual void RequestFriendRichPresence(SteamId) {}  // 48
@@ -533,12 +540,12 @@ struct Friends017 {
     virtual const char * GetPersonaName();  // 0
     virtual Call SetPersonaName(const char *) { return {}; }  // 1
     virtual int GetPersonaState();  // 2
-    virtual int GetFriendCount(int) { return {}; }  // 3
-    virtual SteamId GetFriendByIndex(int, int) { return {}; }  // 4
-    virtual int GetFriendRelationship(SteamId) { return {}; }  // 5
-    virtual int GetFriendPersonaState(SteamId) { return {}; }  // 6
+    virtual int GetFriendCount(int);  // 3
+    virtual SteamId GetFriendByIndex(int, int);  // 4
+    virtual int GetFriendRelationship(SteamId);  // 5
+    virtual int GetFriendPersonaState(SteamId);  // 6
     virtual const char * GetFriendPersonaName(SteamId steamIDFriend);  // 7
-    virtual bool GetFriendGamePlayed(SteamId, FriendGameInfo_t *) { return {}; }  // 8
+    virtual bool GetFriendGamePlayed(SteamId, FriendGameInfo_t *);  // 8
     virtual const char * GetFriendPersonaNameHistory(SteamId, int) { return {}; }  // 9
     virtual int GetFriendSteamLevel(SteamId) { return {}; }  // 10
     virtual const char * GetPlayerNickname(SteamId) { return {}; }  // 11
@@ -547,7 +554,7 @@ struct Friends017 {
     virtual const char * GetFriendsGroupName(std::int16_t) { return {}; }  // 14
     virtual int GetFriendsGroupMembersCount(std::int16_t) { return {}; }  // 15
     virtual void GetFriendsGroupMembersList(std::int16_t, SteamId *, int) {}  // 16
-    virtual bool HasFriend(SteamId, int) { return {}; }  // 17
+    virtual bool HasFriend(SteamId, int);  // 17
     virtual int GetClanCount() { return {}; }  // 18
     virtual SteamId GetClanByIndex(int) { return {}; }  // 19
     virtual const char * GetClanName(SteamId) { return {}; }  // 20
@@ -573,9 +580,9 @@ struct Friends017 {
     virtual int GetClanOfficerCount(SteamId) { return {}; }  // 40
     virtual SteamId GetClanOfficerByIndex(SteamId, int) { return {}; }  // 41
     virtual std::uint32_t GetUserRestrictions() { return {}; }  // 42
-    virtual bool SetRichPresence(const char *, const char *) { return {}; }  // 43
-    virtual void ClearRichPresence() {}  // 44
-    virtual const char * GetFriendRichPresence(SteamId, const char *) { return {}; }  // 45
+    virtual bool SetRichPresence(const char *, const char *);  // 43
+    virtual void ClearRichPresence();  // 44
+    virtual const char * GetFriendRichPresence(SteamId, const char *);  // 45
     virtual int GetFriendRichPresenceKeyCount(SteamId) { return {}; }  // 46
     virtual const char * GetFriendRichPresenceKeyByIndex(SteamId, int) { return {}; }  // 47
     virtual void RequestFriendRichPresence(SteamId) {}  // 48

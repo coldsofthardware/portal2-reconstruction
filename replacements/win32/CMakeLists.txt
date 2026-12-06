@@ -46,8 +46,8 @@ add_library(win32_files STATIC platform/files.cpp)
 target_include_directories(win32_files PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 
 set(steam_sources
-    steam/async.cpp steam/coordinator.cpp steam/exports.cpp steam/gameserver.cpp
-    steam/gamestats.cpp steam/interfaces.cpp steam/matchmaking.cpp steam/networking.cpp
+    steam/async.cpp steam/coordinator.cpp steam/exports.cpp steam/friends.cpp
+    steam/gameserver.cpp steam/gamestats.cpp steam/interfaces.cpp steam/matchmaking.cpp steam/networking.cpp
     steam/remote.cpp steam/stats.cpp steam/stubs.cpp steam/ugc.cpp steam/workshop.cpp)
 add_library(steam_objects OBJECT ${steam_sources})
 target_include_directories(steam_objects PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" steam)

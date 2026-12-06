@@ -1,6 +1,7 @@
 #include "platform.hpp"
 
 #include "async.hpp"
+#include "vtables.hpp"
 
 #include <array>
 #include <cassert>
@@ -195,8 +196,26 @@ void test_interfaces(void *library) {
         assert(slot<int (*)(void *)>(utils, 2)(utils) == 1);
         assert(slot<unsigned (*)(void *)>(utils, 9)(utils) == 620);
     }
+    auto friends_iface = static_cast<steam::Friends015 *>(find(1, "SteamFriends015"));
+    const std::uint64_t friend_id = 0x0110000100000002ULL;
+    fs::create_directories("steam_fake_presence");
+    std::ofstream("steam_fake_presence/" + std::to_string(friend_id), std::ios::trunc) << "Portal2-2\n";
+    fs::create_directories("steam_fake_lobbies/123");
+    std::ofstream("steam_fake_lobbies/123/members", std::ios::trunc) << friend_id << "\n";
+    const steam::SteamId friend_steam_id{friend_id};
+    assert(friends_iface->GetFriendCount(4) == 1);
+    assert(friends_iface->GetFriendByIndex(0, 4).value == friend_id);
+    assert(friends_iface->GetFriendRelationship(friend_steam_id) == 3);
+    assert(friends_iface->GetFriendPersonaState(friend_steam_id) == 1);
+    assert(std::strcmp(friends_iface->GetFriendPersonaName(friend_steam_id), "Portal2-2") == 0);
+    steam::FriendGameInfo_t game{};
+    assert(friends_iface->GetFriendGamePlayed(friend_steam_id, &game));
+    assert(game.m_gameID == 620 && game.m_steamIDLobby == 123);
+    assert(friends_iface->HasFriend(friend_steam_id, 4));
+    assert(friends_iface->SetRichPresence("status", "testing"));
+    assert(std::strcmp(friends_iface->GetFriendRichPresence(steam::SteamId{0x0110000100000001ULL}, "status"), "testing") == 0);
     auto matchmaking = find(1, "SteamMatchMaking009");
-    assert(slot<GetId>(matchmaking, 35)(matchmaking).value == 0);
+    assert(static_cast<steam::Matchmaking009 *>(matchmaking)->GetLobbyOwner(steam::SteamId{0}).value == 0);
     auto coordinator = find(1, "SteamGameCoordinator001");
     assert(!slot<bool (*)(void *, unsigned *)>(coordinator, 1)(coordinator, nullptr));
     auto apps = find(1, "STEAMAPPS_INTERFACE_VERSION007");

@@ -102,6 +102,10 @@ struct LobbyGameCreated {
     std::uint32_t ip;
     std::uint16_t port;
 };
+struct GameLobbyJoinRequested {
+    std::uint64_t lobby;
+    std::uint64_t friend_id;
+};
 struct LobbyMatchList {
     std::uint32_t count;
 };
@@ -477,7 +481,45 @@ void seed_observed(std::uint64_t id, const std::vector<std::uint64_t> &members) 
     observed[id] = state;
 }
 
+fs::path invite_root() { return fs::path{"steam_fake_invites"}; }
+
+void scan_invites() {
+    // Without a Steam overlay there is no invite acceptance UI. The offline
+    // backend therefore accepts delivered invites automatically unless the
+    // operator explicitly disables that semantic deviation.
+    if (const char *disabled = std::getenv("STEAM_FAKE_INVITE_AUTO_ACCEPT"))
+        if (!std::strcmp(disabled, "0"))
+            return;
+    const fs::path inbox = invite_root() / std::to_string(local_id.value);
+    std::error_code error;
+    if (!fs::exists(inbox, error))
+        return;
+    std::vector<fs::path> delivered;
+    for (const auto &entry : fs::directory_iterator(inbox, error)) {
+        if (!entry.is_regular_file())
+            continue;
+        const std::uint64_t lobby = std::strtoull(entry.path().filename().string().c_str(), nullptr, 10);
+        if (!lobby || !read_meta(lobby).exists)
+            continue;
+        std::uint64_t inviter = 0;
+        {
+            std::ifstream file(entry.path(), std::ios::binary);
+            file >> inviter;
+        }
+        if (auto event = async::Event::broadcast(333))
+            event->publish(GameLobbyJoinRequested{lobby, inviter});
+        if (tracing())
+            std::fprintf(stderr, "[mm] invite auto-accepted: %llx from %llx\n",
+                         static_cast<unsigned long long>(lobby),
+                         static_cast<unsigned long long>(inviter));
+        delivered.push_back(entry.path());
+    }
+    for (const auto &path : delivered)
+        fs::remove(path, error);
+}
+
 void scan() {
+    scan_invites();
     std::vector<std::uint64_t> ids = list_lobbies();
     std::lock_guard lock(watch_mutex);
     for (const auto id : ids) {
@@ -728,9 +770,15 @@ void Matchmaking009::LeaveLobby(SteamId steam_id) {
         destroy_lobby(id);
 }
 
-bool Matchmaking009::InviteUserToLobby(SteamId, SteamId) {
-    TRACE("InviteUserToLobby");
-    return true;
+bool Matchmaking009::InviteUserToLobby(SteamId lobby_id, SteamId invitee) {
+    TRACE("InviteUserToLobby lobby=%llx invitee=%llx",
+          static_cast<unsigned long long>(lobby_id.value),
+          static_cast<unsigned long long>(invitee.value));
+    if (!lobby_id.value || !invitee.value || !read_meta(lobby_id.value).exists)
+        return false;
+    const fs::path inbox = invite_root() / std::to_string(invitee.value);
+    const std::string content = std::to_string(local_id.value) + " " + std::to_string(app_id) + "\n";
+    return atomic_write(inbox / std::to_string(lobby_id.value), content);
 }
 
 int Matchmaking009::GetNumLobbyMembers(SteamId steam_id) {
