@@ -75,7 +75,10 @@ handoff binaries also ran under Wine 11.23 in a Debian QEMU guest.
 Game validation requires a prepared Windows Portal 2 installation.
 Back up the original DLLs used by that installation before substituting
 any of these. The December 2026 validation runtime passed the 63-map
-campaign matrix and the 8/8 systems harness with the replacement
-`steam_api.dll`; workshop publish and two-instance co-op remain active
-validation work rather than completed release claims. PuzzleMaker is the
-headless handoff facade.
+campaign matrix, the 8/8 systems harness, workshop publish/enumerate/
+download/play, real UI co-op invites, and full-chamber two-instance co-op
+completion/transition with the replacement `steam_api.dll`. In-game
+workshop quick-play enumeration, download, and play also passed. External
+Steam-overlay workshop browsing remains unavailable because there is no
+Steam Community In-Game overlay/browser implementation. PuzzleMaker is
+the headless handoff facade.
