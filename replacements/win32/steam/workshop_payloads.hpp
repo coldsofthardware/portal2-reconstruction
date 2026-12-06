@@ -20,6 +20,10 @@ struct Mutation {
     std::int32_t result;
     Id id;
 };
+struct SubscriptionNotification {
+    Id id;
+    AppId app;
+};
 struct Publication {
     std::int32_t result;
     Id id;
@@ -108,6 +112,7 @@ struct WorkshopList {
 
 #if defined(_WIN32)
 static_assert(sizeof(Mutation) == 16 && offsetof(Mutation, id) == 8);
+static_assert(sizeof(SubscriptionNotification) == 16 && offsetof(SubscriptionNotification, app) == 8);
 static_assert(sizeof(Publication) == 24 && offsetof(Publication, agreement) == 16);
 static_assert(sizeof(List) == 416 && offsetof(List, ids) == 16);
 static_assert(sizeof(DatedList) == 616 && offsetof(DatedList, times) == 416);
@@ -120,6 +125,7 @@ static_assert(sizeof(UserVote) == 24 && offsetof(UserVote, vote) == 16);
 static_assert(sizeof(WorkshopList) == 624 && offsetof(WorkshopList, scores) == 416 && offsetof(WorkshopList, start) == 620);
 #else
 static_assert(sizeof(Mutation) == 12 && offsetof(Mutation, id) == 4);
+static_assert(sizeof(SubscriptionNotification) == 12 && offsetof(SubscriptionNotification, app) == 8);
 static_assert(sizeof(Publication) == 16 && offsetof(Publication, agreement) == 12);
 static_assert(sizeof(List) == 412 && offsetof(List, ids) == 12);
 static_assert(sizeof(DatedList) == 612 && offsetof(DatedList, times) == 412);

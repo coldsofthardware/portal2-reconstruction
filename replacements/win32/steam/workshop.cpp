@@ -536,7 +536,8 @@ Call RemoteStorage012::EnumerateUserPublishedFiles(std::uint32_t start) {
 
 Call RemoteStorage012::SubscribePublishedFile(Id id) {
     TRACE("SubscribePublishedFile id=%llu", static_cast<unsigned long long>(id));
-    return respond<Mutation>(1313, [&](Mutation &reply) {
+    bool subscribed = false;
+    const Call call = respond<Mutation>(1313, [&](Mutation &reply) {
         reply.id = id;
         if (!exists(id)) {
             reply.result = not_found;
@@ -544,10 +545,17 @@ Call RemoteStorage012::SubscribePublishedFile(Id id) {
         }
         if (auto list = read_timeline("subscriptions")) {
             list->try_emplace(id, now());
-            if (save_timeline("subscriptions", *list))
+            if (save_timeline("subscriptions", *list)) {
                 reply.result = ok;
+                subscribed = true;
+            }
         }
     });
+    if (subscribed) {
+        if (auto event = async::Event::broadcast(1321))
+            event->publish(SubscriptionNotification{id, app_id});
+    }
+    return call;
 }
 
 Call RemoteStorage012::EnumerateUserSubscribedFiles(std::uint32_t start) {
@@ -560,14 +568,20 @@ Call RemoteStorage012::EnumerateUserSubscribedFiles(std::uint32_t start) {
 
 Call RemoteStorage012::UnsubscribePublishedFile(Id id) {
     TRACE("UnsubscribePublishedFile id=%llu", static_cast<unsigned long long>(id));
-    return respond<Mutation>(1315, [&](Mutation &reply) {
+    bool unsubscribed = false;
+    const Call call = respond<Mutation>(1315, [&](Mutation &reply) {
         reply.id = id;
         if (auto list = read_timeline("subscriptions")) {
-            list->erase(id);
+            unsubscribed = list->erase(id) != 0;
             if (save_timeline("subscriptions", *list))
                 reply.result = ok;
         }
     });
+    if (unsubscribed) {
+        if (auto event = async::Event::broadcast(1322))
+            event->publish(SubscriptionNotification{id, app_id});
+    }
+    return call;
 }
 
 Call RemoteStorage012::SetUserPublishedFileAction(Id id, int action) {
