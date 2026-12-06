@@ -37,10 +37,13 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <sstream>
 #include <map>
 #include <mutex>
+#include <optional>
 #include <set>
 #include <string>
+#include <chrono>
 #include <thread>
 #include <vector>
 
@@ -228,9 +231,47 @@ bool write_meta(std::uint64_t id, const Meta &meta) {
     return atomic_write(lobby_dir(id) / "meta", line);
 }
 
+std::optional<std::string> read_text_shared(const fs::path &path) {
+#if defined(_WIN32)
+    // Readers must permit replacement/delete. MSVC iostreams do not expose
+    // FILE_SHARE_DELETE, and without it a scan can both fail during an atomic
+    // install and block another process's install from completing.
+    for (int attempt = 0; attempt < 20; ++attempt) {
+        const HANDLE handle = CreateFileW(path.c_str(), GENERIC_READ,
+                                          FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                                          nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (handle == INVALID_HANDLE_VALUE) {
+            const DWORD error = GetLastError();
+            if (error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND)
+                return std::nullopt;
+            if (error != ERROR_SHARING_VIOLATION && error != ERROR_LOCK_VIOLATION && error != ERROR_DELETE_PENDING)
+                return std::nullopt;
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            continue;
+        }
+        std::string content;
+        char buffer[4096];
+        DWORD count = 0;
+        while (ReadFile(handle, buffer, sizeof(buffer), &count, nullptr) && count)
+            content.append(buffer, count);
+        CloseHandle(handle);
+        return content;
+    }
+    return std::nullopt;
+#else
+    std::ifstream file(path, std::ios::binary);
+    if (!file)
+        return std::nullopt;
+    return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+#endif
+}
+
 std::vector<std::uint64_t> read_members(std::uint64_t id) {
     std::vector<std::uint64_t> members;
-    std::ifstream file(lobby_dir(id) / "members");
+    const auto content = read_text_shared(lobby_dir(id) / "members");
+    if (!content)
+        return members;
+    std::istringstream file(*content);
     std::uint64_t member;
     while (file >> member)
         members.push_back(member);
@@ -251,6 +292,66 @@ bool member_of(const std::vector<std::uint64_t> &members, std::uint64_t user) {
         if (member == user)
             return true;
     return false;
+}
+
+fs::path heartbeat_path(std::uint64_t lobby, std::uint64_t member) {
+    return lobby_dir(lobby) / "heartbeats" / std::to_string(member);
+}
+
+void touch_heartbeat(std::uint64_t lobby, std::uint64_t member) {
+    const fs::path path = heartbeat_path(lobby, member);
+    std::error_code error;
+    bool write = !fs::exists(path, error);
+    if (!write) {
+        const auto modified = fs::last_write_time(path, error);
+        if (!error && fs::file_time_type::clock::now() - modified > std::chrono::seconds(2))
+            write = true;
+    }
+    if (write)
+        atomic_write(path, "1");
+}
+
+bool lobby_session_ready(std::uint64_t lobby) {
+    std::ifstream file(lobby_dir(lobby) / "data" / key_encode("game:state"));
+    std::string value;
+    return static_cast<bool>(file >> value) && !value.empty();
+}
+
+void prune_stale_members(std::uint64_t lobby, std::vector<std::uint64_t> &members) {
+    // Crashed processes cannot run LeaveLobby. Members heartbeat themselves while
+    // alive; remove only files old enough that a just-created join cannot be
+    // mistaken for a crashed stale member. Reread under the lobby lock so pruning
+    // cannot overwrite a join that completed after the unlocked snapshot.
+    LobbyLock lock(lobby);
+    members = read_members(lobby);
+    const auto now = fs::file_time_type::clock::now();
+    std::error_code error;
+    const auto members_modified = fs::last_write_time(lobby_dir(lobby) / "members", error);
+    bool changed = false;
+    for (auto it = members.begin(); it != members.end();) {
+        const std::uint64_t member = *it;
+        if (member == local_id.value) {
+            ++it;
+            continue;
+        }
+        const fs::path heartbeat = heartbeat_path(lobby, member);
+        const bool exists = fs::exists(heartbeat, error);
+        bool stale = false;
+        if (exists) {
+            const auto modified = fs::last_write_time(heartbeat, error);
+            stale = !error && now - modified > std::chrono::seconds(12);
+        } else if (!error && now - members_modified > std::chrono::seconds(12)) {
+            stale = true;
+        }
+        if (stale) {
+            it = members.erase(it);
+            changed = true;
+        } else {
+            ++it;
+        }
+    }
+    if (changed)
+        write_members(lobby, members);
 }
 
 std::uint64_t allocate_lobby_id() {
@@ -364,14 +465,34 @@ std::size_t count_chat(const fs::path &root) {
     return count;
 }
 
+void seed_observed(std::uint64_t id, const std::vector<std::uint64_t> &members) {
+    std::lock_guard lock(watch_mutex);
+    Observed state{};
+    state.members = members;
+    state.data_fingerprint = fingerprint_tree(lobby_dir(id) / "data") +
+                             fingerprint_tree(lobby_dir(id) / "memberdata");
+    state.chat_count = count_chat(lobby_dir(id) / "chat");
+    state.has_server = read_meta(id).has_server;
+    state.initialized = true;
+    observed[id] = state;
+}
+
 void scan() {
     std::vector<std::uint64_t> ids = list_lobbies();
     std::lock_guard lock(watch_mutex);
     for (const auto id : ids) {
-        const auto members = read_members(id);
+        auto members = read_members(id);
+        prune_stale_members(id, members);
         const bool ours = member_of(members, local_id.value);
+        if (ours)
+            touch_heartbeat(id, local_id.value);
         auto it = observed.find(id);
         if (!ours) {
+            // A valid lobby always has an owner. An empty/unreadable snapshot is
+            // usually an atomic-install race, not proof that we left; retaining
+            // the baseline is what lets the next scan still report the join.
+            if (members.empty() && it != observed.end())
+                continue;
             if (it != observed.end())
                 observed.erase(it);
             continue;
@@ -530,8 +651,9 @@ Call Matchmaking009::CreateLobby(int type, int max_members) {
         meta.joinable = true;
         write_meta(id, meta);
         write_members(id, {local_id.value});
+        touch_heartbeat(id, local_id.value);
     }
-    scan();  // adopt the new lobby into the watcher baseline
+    seed_observed(id, {local_id.value});
     if (auto enter = async::Event::broadcast(504))
         enter->publish(LobbyEnter{id, 0, type == 0, enter_success});
     return event->publish(LobbyCreated{result_ok, id});
@@ -543,25 +665,39 @@ Call Matchmaking009::JoinLobby(SteamId steam_id) {
     if (!event)
         return 0;
     const std::uint64_t id = steam_id.value;
-    LobbyLock lock(id);
-    const Meta meta = read_meta(id);
-    if (!meta.exists) {
-        if (auto enter = async::Event::broadcast(504))
-            enter->publish(LobbyEnter{id, 0, false, enter_does_not_exist});
-        return event->publish(LobbyEnter{id, 0, false, enter_does_not_exist});
-    }
-    auto members = read_members(id);
-    if (!member_of(members, local_id.value)) {
-        if (static_cast<int>(members.size()) >= meta.max_members) {
+    // Same-host joins are much faster than real Steam network delivery. Give the
+    // owner a short bounded window to finish initial lobby metadata before a
+    // client can compress the join handshake into the owner's setup path.
+    for (int attempt = 0; attempt < 50 && !lobby_session_ready(id); ++attempt)
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    Meta meta{};
+    std::vector<std::uint64_t> members;
+    {
+        LobbyLock lock(id);
+        meta = read_meta(id);
+        if (!meta.exists) {
             if (auto enter = async::Event::broadcast(504))
-                enter->publish(LobbyEnter{id, 0, false, 3});
-            return event->publish(LobbyEnter{id, 0, false, 3});
+                enter->publish(LobbyEnter{id, 0, false, enter_does_not_exist});
+            return event->publish(LobbyEnter{id, 0, false, enter_does_not_exist});
         }
-        members.push_back(local_id.value);
-        write_members(id, members);
-        broadcast_chat_update(id, local_id.value, state_entered);
+        members = read_members(id);
+        if (!member_of(members, local_id.value)) {
+            if (static_cast<int>(members.size()) >= meta.max_members) {
+                if (auto enter = async::Event::broadcast(504))
+                    enter->publish(LobbyEnter{id, 0, false, 3});
+                return event->publish(LobbyEnter{id, 0, false, 3});
+            }
+            members.push_back(local_id.value);
+            if (!write_members(id, members)) {
+                if (auto enter = async::Event::broadcast(504))
+                    enter->publish(LobbyEnter{id, 0, false, 2});
+                return event->publish(LobbyEnter{id, 0, false, 2});
+            }
+            touch_heartbeat(id, local_id.value);
+            broadcast_chat_update(id, local_id.value, state_entered);
+        }
     }
-    scan();  // baseline adoption before the watcher notices remotely-written state
+    seed_observed(id, members);
     if (auto enter = async::Event::broadcast(504))
         enter->publish(LobbyEnter{id, 0, meta.type == 0, enter_success});
     return event->publish(LobbyEnter{id, 0, meta.type == 0, enter_success});
