@@ -474,20 +474,20 @@ struct Networking005 {
     virtual bool CloseP2PChannelWithUser(SteamId, int);  // 5
     virtual bool GetP2PSessionState(SteamId, P2PSessionState_t *);  // 6
     virtual bool AllowP2PPacketRelay(bool);  // 7
-    virtual std::uint32_t CreateListenSocket(int, std::uint32_t, std::uint16_t, bool) { return {}; }  // 8
-    virtual std::uint32_t CreateP2PConnectionSocket(SteamId, int, int, bool) { return {}; }  // 9
-    virtual std::uint32_t CreateConnectionSocket(std::uint32_t, std::uint16_t, int) { return {}; }  // 10
-    virtual bool DestroySocket(std::uint32_t, bool) { return {}; }  // 11
-    virtual bool DestroyListenSocket(std::uint32_t, bool) { return {}; }  // 12
-    virtual bool SendDataOnSocket(std::uint32_t, void *, std::uint32_t, bool) { return {}; }  // 13
-    virtual bool IsDataAvailableOnSocket(std::uint32_t, std::uint32_t *) { return {}; }  // 14
-    virtual bool RetrieveDataFromSocket(std::uint32_t, void *, std::uint32_t, std::uint32_t *) { return {}; }  // 15
-    virtual bool IsDataAvailable(std::uint32_t, std::uint32_t *, std::uint32_t *) { return {}; }  // 16
-    virtual bool RetrieveData(std::uint32_t, void *, std::uint32_t, std::uint32_t *, std::uint32_t *) { return {}; }  // 17
-    virtual bool GetSocketInfo(std::uint32_t, SteamId *, int *, std::uint32_t *, std::uint16_t *) { return {}; }  // 18
-    virtual bool GetListenSocketInfo(std::uint32_t, std::uint32_t *, std::uint16_t *) { return {}; }  // 19
-    virtual int GetSocketConnectionType(std::uint32_t) { return 0; }  // 20
-    virtual int GetMaxPacketSize(std::uint32_t) { return {}; }  // 21
+    virtual std::uint32_t CreateListenSocket(int, std::uint32_t, std::uint16_t, bool);  // 8
+    virtual std::uint32_t CreateP2PConnectionSocket(SteamId, int, int, bool);  // 9
+    virtual std::uint32_t CreateConnectionSocket(std::uint32_t, std::uint16_t, int);  // 10
+    virtual bool DestroySocket(std::uint32_t, bool);  // 11
+    virtual bool DestroyListenSocket(std::uint32_t, bool);  // 12
+    virtual bool SendDataOnSocket(std::uint32_t, void *, std::uint32_t, bool);  // 13
+    virtual bool IsDataAvailableOnSocket(std::uint32_t, std::uint32_t *);  // 14
+    virtual bool RetrieveDataFromSocket(std::uint32_t, void *, std::uint32_t, std::uint32_t *);  // 15
+    virtual bool IsDataAvailable(std::uint32_t, std::uint32_t *, std::uint32_t *);  // 16
+    virtual bool RetrieveData(std::uint32_t, void *, std::uint32_t, std::uint32_t *, std::uint32_t *);  // 17
+    virtual bool GetSocketInfo(std::uint32_t, SteamId *, int *, std::uint32_t *, std::uint16_t *);  // 18
+    virtual bool GetListenSocketInfo(std::uint32_t, std::uint32_t *, std::uint16_t *);  // 19
+    virtual int GetSocketConnectionType(std::uint32_t);  // 20
+    virtual int GetMaxPacketSize(std::uint32_t);  // 21
 };
 
 struct RemoteStorage012 {
