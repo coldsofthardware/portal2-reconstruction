@@ -82,6 +82,87 @@ struct Controller003 {
     virtual void TriggerHapticPulse(std::uint64_t, int, std::uint16_t) {}
 };
 
+using HTTPRequestHandle = std::uint32_t;
+using HTTPCookieContainerHandle = std::uint32_t;
+using SteamItemInstanceID = std::uint64_t;
+using SteamItemDef = std::int32_t;
+using SteamInventoryResult = std::int32_t;
+
+struct HTTP002 {
+    virtual HTTPRequestHandle CreateHTTPRequest(int, const char *) { return 0; }  // 0
+    virtual bool SetHTTPRequestContextValue(HTTPRequestHandle, std::uint64_t) { return false; }  // 1
+    virtual bool SetHTTPRequestNetworkActivityTimeout(HTTPRequestHandle, std::uint32_t) { return false; }  // 2
+    virtual bool SetHTTPRequestHeaderValue(HTTPRequestHandle, const char *, const char *) { return false; }  // 3
+    virtual bool SetHTTPRequestGetOrPostParameter(HTTPRequestHandle, const char *, const char *) { return false; }  // 4
+    virtual bool SendHTTPRequest(HTTPRequestHandle, Call *call) { if (call) *call = 0; return false; }  // 5
+    virtual bool SendHTTPRequestAndStreamResponse(HTTPRequestHandle, Call *call) { if (call) *call = 0; return false; }  // 6
+    virtual bool DeferHTTPRequest(HTTPRequestHandle) { return false; }  // 7
+    virtual bool PrioritizeHTTPRequest(HTTPRequestHandle) { return false; }  // 8
+    virtual bool GetHTTPResponseHeaderSize(HTTPRequestHandle, const char *, std::uint32_t *size) { if (size) *size = 0; return false; }  // 9
+    virtual bool GetHTTPResponseHeaderValue(HTTPRequestHandle, const char *, std::uint8_t *, std::uint32_t) { return false; }  // 10
+    virtual bool GetHTTPResponseBodySize(HTTPRequestHandle, std::uint32_t *size) { if (size) *size = 0; return false; }  // 11
+    virtual bool GetHTTPResponseBodyData(HTTPRequestHandle, std::uint8_t *, std::uint32_t) { return false; }  // 12
+    virtual bool GetHTTPStreamingResponseBodyData(HTTPRequestHandle, std::uint32_t, std::uint8_t *, std::uint32_t) { return false; }  // 13
+    virtual bool ReleaseHTTPRequest(HTTPRequestHandle) { return false; }  // 14
+    virtual bool GetHTTPDownloadProgressPct(HTTPRequestHandle, float *percent) { if (percent) *percent = 0.0f; return false; }  // 15
+    virtual bool SetHTTPRequestRawPostBody(HTTPRequestHandle, const char *, std::uint8_t *, std::uint32_t) { return false; }  // 16
+    virtual HTTPCookieContainerHandle CreateCookieContainer(bool) { return 0; }  // 17
+    virtual bool ReleaseCookieContainer(HTTPCookieContainerHandle) { return false; }  // 18
+    virtual bool SetCookie(HTTPCookieContainerHandle, const char *, const char *, const char *) { return false; }  // 19
+    virtual bool SetHTTPRequestCookieContainer(HTTPRequestHandle, HTTPCookieContainerHandle) { return false; }  // 20
+    virtual bool SetHTTPRequestUserAgentInfo(HTTPRequestHandle, const char *) { return false; }  // 21
+    virtual bool SetHTTPRequestRequiresVerifiedCertificate(HTTPRequestHandle, bool) { return false; }  // 22
+    virtual bool SetHTTPRequestAbsoluteTimeoutMS(HTTPRequestHandle, std::uint32_t) { return false; }  // 23
+    virtual bool GetHTTPRequestWasTimedOut(HTTPRequestHandle, bool *timed_out) { if (timed_out) *timed_out = false; return false; }  // 24
+};
+
+struct Inventory001 {
+    virtual int GetResultStatus(SteamInventoryResult) { return 2; }  // 0: generic failure
+    virtual bool GetResultItems(SteamInventoryResult, void *, std::uint32_t *count) { if (count) *count = 0; return false; }  // 1
+    virtual std::uint32_t GetResultTimestamp(SteamInventoryResult) { return 0; }  // 2
+    virtual bool CheckResultSteamID(SteamInventoryResult, SteamId) { return false; }  // 3
+    virtual void DestroyResult(SteamInventoryResult) {}  // 4
+    virtual bool GetAllItems(SteamInventoryResult *result) { if (result) *result = -1; return false; }  // 5
+    virtual bool GetItemsByID(SteamInventoryResult *result, const SteamItemInstanceID *, std::uint32_t) { if (result) *result = -1; return false; }  // 6
+    virtual bool SerializeResult(SteamInventoryResult, void *, std::uint32_t *size) { if (size) *size = 0; return false; }  // 7
+    virtual bool DeserializeResult(SteamInventoryResult *result, const void *, std::uint32_t, bool) { if (result) *result = -1; return false; }  // 8
+    virtual bool GenerateItems(SteamInventoryResult *result, const SteamItemDef *, const std::uint32_t *, std::uint32_t) { if (result) *result = -1; return false; }  // 9
+    virtual bool GrantPromoItems(SteamInventoryResult *result) { if (result) *result = -1; return false; }  // 10
+    virtual bool AddPromoItem(SteamInventoryResult *result, SteamItemDef) { if (result) *result = -1; return false; }  // 11
+    virtual bool AddPromoItems(SteamInventoryResult *result, const SteamItemDef *, std::uint32_t) { if (result) *result = -1; return false; }  // 12
+    virtual bool ConsumeItem(SteamInventoryResult *result, SteamItemInstanceID, std::uint32_t) { if (result) *result = -1; return false; }  // 13
+    virtual bool ExchangeItems(SteamInventoryResult *result, const SteamItemDef *, const std::uint32_t *, std::uint32_t,
+                               const SteamItemInstanceID *, const std::uint32_t *, std::uint32_t) { if (result) *result = -1; return false; }  // 14
+    virtual bool TransferItemQuantity(SteamInventoryResult *result, SteamItemInstanceID, std::uint32_t, SteamItemInstanceID) { if (result) *result = -1; return false; }  // 15
+    virtual void SendItemDropHeartbeat() {}  // 16
+    virtual bool TriggerItemDrop(SteamInventoryResult *result, SteamItemDef) { if (result) *result = -1; return false; }  // 17
+    virtual bool TradeItems(SteamInventoryResult *result, SteamId, const SteamItemInstanceID *, const std::uint32_t *, std::uint32_t,
+                            const SteamItemInstanceID *, const std::uint32_t *, std::uint32_t) { if (result) *result = -1; return false; }  // 18
+    virtual bool LoadItemDefinitions() { return true; }  // 19
+    virtual bool GetItemDefinitionIDs(SteamItemDef *, std::uint32_t *count) { if (count) *count = 0; return true; }  // 20
+    virtual bool GetItemDefinitionProperty(SteamItemDef, const char *, char *, std::uint32_t *size) { if (size) *size = 0; return false; }  // 21
+};
+
+struct MatchmakingServers002 {
+    virtual void *RequestInternetServerList(AppId, void **, std::uint32_t, void *) { return nullptr; }  // 0
+    virtual void *RequestLANServerList(AppId, void *) { return nullptr; }  // 1
+    virtual void *RequestFriendsServerList(AppId, void **, std::uint32_t, void *) { return nullptr; }  // 2
+    virtual void *RequestFavoritesServerList(AppId, void **, std::uint32_t, void *) { return nullptr; }  // 3
+    virtual void *RequestHistoryServerList(AppId, void **, std::uint32_t, void *) { return nullptr; }  // 4
+    virtual void *RequestSpectatorServerList(AppId, void **, std::uint32_t, void *) { return nullptr; }  // 5
+    virtual void ReleaseRequest(void *) {}  // 6
+    virtual void *GetServerDetails(void *, int) { return nullptr; }  // 7
+    virtual void CancelQuery(void *) {}  // 8
+    virtual void RefreshQuery(void *) {}  // 9
+    virtual bool IsRefreshing(void *) { return false; }  // 10
+    virtual int GetServerCount(void *) { return 0; }  // 11
+    virtual void RefreshServer(void *, int) {}  // 12
+    virtual int PingServer(std::uint32_t, std::uint16_t, void *) { return -1; }  // 13
+    virtual int PlayerDetails(std::uint32_t, std::uint16_t, void *) { return -1; }  // 14
+    virtual int ServerRules(std::uint32_t, std::uint16_t, void *) { return -1; }  // 15
+    virtual void CancelServerQuery(int) {}  // 16
+};
+
 struct Client017 {
     virtual Handle CreateSteamPipe();  // 0
     virtual bool BReleaseSteamPipe(Handle) { return {}; }  // 1
@@ -94,7 +175,7 @@ struct Client017 {
     virtual void * GetISteamFriends(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 8
     virtual void * GetISteamUtils(Handle hSteamPipe, const char *pchVersion);  // 9
     virtual void * GetISteamMatchmaking(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 10
-    virtual void * GetISteamMatchmakingServers(Handle, Handle, const char *) { return stub_interface(); }  // 11
+    virtual void * GetISteamMatchmakingServers(Handle, Handle, const char *);  // 11
     virtual void * GetISteamGenericInterface(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 12
     virtual void * GetISteamUserStats(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 13
     virtual void * GetISteamGameServerStats(Handle, Handle, const char *);  // 14
@@ -790,7 +871,7 @@ struct Client020 {
     virtual void * GetISteamFriends(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 8
     virtual void * GetISteamUtils(Handle hSteamPipe, const char *pchVersion);  // 9
     virtual void * GetISteamMatchmaking(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 10
-    virtual void * GetISteamMatchmakingServers(Handle, Handle, const char *) { return stub_interface(); }  // 11
+    virtual void * GetISteamMatchmakingServers(Handle, Handle, const char *);  // 11
     virtual void * GetISteamGenericInterface(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 12
     virtual void * GetISteamUserStats(Handle hSteamUser, Handle hSteamPipe, const char *pchVersion);  // 13
     virtual void * GetISteamGameServerStats(Handle, Handle, const char *);  // 14

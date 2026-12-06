@@ -78,11 +78,13 @@ constexpr Version remote[] = {{"STEAMREMOTESTORAGE_INTERFACE_VERSION012", instan
 constexpr Version ugc[] = {{"STEAMUGC_INTERFACE_VERSION005", instance<UGC005>}};
 constexpr Version controllers[] = {{"SteamController003", instance<Controller003>}};
 constexpr Version coordinator[] = {{"SteamGameCoordinator001", instance<Coordinator001>}};
+constexpr Version http[] = {{"STEAMHTTP002", instance<HTTP002>}};
+constexpr Version inventory[] = {{"STEAMINVENTORY_INTERFACE_V001", instance<Inventory001>}};
 
 void *gamesearch_instance(Handle) { return stub_interface(); }
 constexpr Version gamesearch[] = {{"SteamMatchGameSearch001", gamesearch_instance}};
 constexpr Version gamestats[] = {{"SteamGameStats001", instance<GameStats001>}};
-constexpr Version matchmakingservers[] = {{"SteamMatchMakingServers002", gamesearch_instance}};
+constexpr Version matchmakingservers[] = {{"SteamMatchMakingServers002", instance<MatchmakingServers002>}};
 
 template <std::size_t N>
 void *exact(const Version (&versions)[N], Handle user, const char *version) {
@@ -124,7 +126,7 @@ void *create_interface(const char *version) {
 
 void *user_interface(Handle user, const char *version) {
     trace_interface(version);
-    return known(user, version, users, friends, utils, apps, matchmaking, stats, networking, coordinator, remote, ugc, gamesearch, gamestats, matchmakingservers);
+    return known(user, version, users, friends, utils, apps, matchmaking, stats, networking, coordinator, remote, ugc, gamesearch, gamestats, matchmakingservers, http, inventory);
 }
 
 #define CLIENT_METHODS(Type) \
@@ -191,7 +193,13 @@ CLIENT_GS_METHODS(Client020)
 #undef CLIENT_GS_METHODS
 
 
-#define CLIENT_TRACE_STUB_METHODS(Type)     void *Type::GetISteamHTTP(Handle, Handle, const char *version) {         void *result = stub_interface();         trace_named("client http", version, result);         return result;     }     void *Type::GetISteamInventory(Handle, Handle, const char *version) {         void *result = stub_interface();         trace_named("client inventory", version, result);         return result;     }
+#define CLIENT_MATCHMAKING_SERVERS_METHODS(Type)     void *Type::GetISteamMatchmakingServers(Handle user, Handle pipe, const char *version) {         void *result = valid_handle(pipe) ? exact(matchmakingservers, user, version) : nullptr;         trace_named("client matchmaking-servers", version, result);         return result;     }
+
+CLIENT_MATCHMAKING_SERVERS_METHODS(Client017)
+CLIENT_MATCHMAKING_SERVERS_METHODS(Client020)
+#undef CLIENT_MATCHMAKING_SERVERS_METHODS
+
+#define CLIENT_TRACE_STUB_METHODS(Type)     void *Type::GetISteamHTTP(Handle user, Handle pipe, const char *version) {         void *result = valid_handle(pipe) ? exact(http, user, version) : nullptr;         trace_named("client http", version, result);         return result;     }     void *Type::GetISteamInventory(Handle user, Handle pipe, const char *version) {         void *result = valid_handle(pipe) ? exact(inventory, user, version) : nullptr;         trace_named("client inventory", version, result);         return result;     }
 
 CLIENT_TRACE_STUB_METHODS(Client017)
 CLIENT_TRACE_STUB_METHODS(Client020)

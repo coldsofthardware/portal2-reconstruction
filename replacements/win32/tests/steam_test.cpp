@@ -168,7 +168,8 @@ void test_interfaces(void *library) {
         {8, "SteamFriends017"}, {10, "SteamMatchMaking009"},
         {12, "SteamGameCoordinator001"}, {13, "STEAMUSERSTATS_INTERFACE_VERSION011"},
         {15, "STEAMAPPS_INTERFACE_VERSION007"}, {15, "STEAMAPPS_INTERFACE_VERSION008"},
-        {16, "SteamNetworking005"},
+        {11, "SteamMatchMakingServers002"}, {16, "SteamNetworking005"}, {23, "STEAMHTTP002"},
+        {34, "STEAMINVENTORY_INTERFACE_V001"},
     };
     for (const auto &row : access) {
         auto get = slot<Getter>(client, row.slot);
@@ -218,6 +219,22 @@ void test_interfaces(void *library) {
     assert(static_cast<steam::Matchmaking009 *>(matchmaking)->GetLobbyOwner(steam::SteamId{0}).value == 0);
     auto coordinator = find(1, "SteamGameCoordinator001");
     assert(!slot<bool (*)(void *, unsigned *)>(coordinator, 1)(coordinator, nullptr));
+    auto server_browser = static_cast<steam::MatchmakingServers002 *>(find(1, "SteamMatchMakingServers002"));
+    assert(server_browser && !server_browser->RequestInternetServerList(620, nullptr, 0, nullptr));
+    assert(server_browser->GetServerCount(nullptr) == 0 && !server_browser->IsRefreshing(nullptr));
+    assert(server_browser->PingServer(0, 0, nullptr) == -1);
+    auto http = static_cast<steam::HTTP002 *>(find(1, "STEAMHTTP002"));
+    assert(http && http->CreateHTTPRequest(0, "http://invalid.test/") == 0);
+    steam::Call http_call = 99;
+    assert(!http->SendHTTPRequest(1, &http_call) && http_call == 0);
+    std::uint32_t body_size = 99;
+    assert(!http->GetHTTPResponseBodySize(1, &body_size) && body_size == 0);
+    auto inventory = static_cast<steam::Inventory001 *>(find(1, "STEAMINVENTORY_INTERFACE_V001"));
+    assert(inventory && inventory->GetResultStatus(-1) == 2);
+    steam::SteamInventoryResult inventory_result = 99;
+    assert(!inventory->GetAllItems(&inventory_result) && inventory_result == -1);
+    std::uint32_t definition_count = 99;
+    assert(inventory->GetItemDefinitionIDs(nullptr, &definition_count) && definition_count == 0);
     auto apps = find(1, "STEAMAPPS_INTERFACE_VERSION007");
     assert(!slot<bool (*)(void *)>(apps, 0)(apps));
     assert(slot<GetId>(apps, 20)(apps).value == 0);
